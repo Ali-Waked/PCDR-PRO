@@ -53,7 +53,7 @@ return [
             'legacy_modules' => ['operations'],
             'legacy_permissions' => [
                 'locations.view', 'interventions.view', 'activities.view',
-                'distributions.view', 'inventory.view', 'volunteers.view',
+                'distributions.view', 'inventory.view',
                 'committees.view', 'partners.view', 'partner_contacts.view',
                 'grants.view', 'meal.view', 'assessments.view',
                 'reports.view', 'documents.view',

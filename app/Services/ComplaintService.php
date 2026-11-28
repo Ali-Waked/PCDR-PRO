@@ -240,7 +240,7 @@ final class ComplaintService
             ],
         );
 
-        $this->notifications->statusChanged($updated, (string) $previousStatus);
+        $this->notifications->statusChanged($updated, (string) $previousStatus, $actor);
 
         return $updated->refresh();
     }

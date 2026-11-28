@@ -13,7 +13,6 @@ use App\Models\EmailTemplate;
 use App\Models\Media;
 use App\Models\Publication;
 use App\Models\StrategicPillar;
-use App\Models\VolunteerInquiry;
 use App\Services\CmsAccess;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,7 +33,6 @@ final class DashboardController extends Controller
             ],
             'inquiries' => [
                 'contact' => ContactMessage::query()->where('status', 'new')->count(),
-                'volunteer' => VolunteerInquiry::query()->where('status', 'new')->count(),
             ],
             'recentActivity' => ContentRevision::query()
                 ->with('actor')

@@ -38,7 +38,7 @@ const { t, localPath } = useI18n()
 
         <PublicCta
             :title="t('explore_direction')"
-            :lede="t('volunteer_intro')"
+            :lede="t('strategic_partnerships_intro')"
             :actions="[{ label: t('nav.involve'), url: localPath('get-involved'), primary: true }]"
         />
     </PublicLayout>

@@ -126,44 +126,6 @@ final class DemoOperationsSeeder extends Seeder
         ['code' => 'WH-003', 'location' => 5, 'responsible' => 3, 'status' => 'active', 'capacity_note' => 'مخزن ميداني للمياه والمواد الطبية.'],
     ];
 
-    /** @var list<array{reference: string, location: int, skills: string, availability: string, status: string}> */
-    private const VOLUNTEERS = [
-        ['reference' => 'VOL-001', 'location' => 2, 'skills' => 'Logistics; inventory counting', 'availability' => 'weekday mornings', 'status' => 'active'],
-        ['reference' => 'VOL-002', 'location' => 3, 'skills' => 'Community mobilization', 'availability' => 'weekends', 'status' => 'active'],
-        ['reference' => 'VOL-003', 'location' => 4, 'skills' => 'Basic first aid', 'availability' => 'evenings', 'status' => 'registered'],
-        ['reference' => 'VOL-004', 'location' => 5, 'skills' => 'Data entry; reporting', 'availability' => 'weekday afternoons', 'status' => 'active'],
-        ['reference' => 'VOL-005', 'location' => 6, 'skills' => 'Site coordination', 'availability' => 'weekends', 'status' => 'inactive'],
-        ['reference' => 'VOL-006', 'location' => 7, 'skills' => 'Translation support', 'availability' => 'evenings', 'status' => 'active'],
-        ['reference' => 'VOL-007', 'location' => 2, 'skills' => 'Warehouse packing', 'availability' => 'weekday mornings', 'status' => 'suspended'],
-        ['reference' => 'VOL-008', 'location' => 3, 'skills' => 'Photography; documentation', 'availability' => 'weekends', 'status' => 'active'],
-        ['reference' => 'VOL-009', 'location' => 4, 'skills' => 'Survey enumeration', 'availability' => 'weekday afternoons', 'status' => 'archived'],
-        ['reference' => 'VOL-010', 'location' => 5, 'skills' => 'Transport coordination', 'availability' => 'evenings', 'status' => 'registered'],
-        ['reference' => 'VOL-011', 'location' => 6, 'skills' => 'Listing and filing', 'availability' => 'weekends', 'status' => 'active'],
-        ['reference' => 'VOL-012', 'location' => 7, 'skills' => 'Community liaison', 'availability' => 'weekday mornings', 'status' => 'potential'],
-    ];
-
-    /** @var list<array{code: string, team_type: string, leader: int, location: int, skills: string, status: string}> */
-    private const VOLUNTEER_TEAMS = [
-        ['code' => 'VT-001', 'team_type' => 'field', 'leader' => 1, 'location' => 2, 'skills' => 'Distribution; community liaison', 'status' => 'active'],
-        ['code' => 'VT-002', 'team_type' => 'logistics', 'leader' => 4, 'location' => 3, 'skills' => 'Warehousing; inventory counting', 'status' => 'active'],
-        ['code' => 'VT-003', 'team_type' => 'medical', 'leader' => 3, 'location' => 4, 'skills' => 'Basic first aid; referral', 'status' => 'inactive'],
-        ['code' => 'VT-004', 'team_type' => 'community', 'leader' => 6, 'location' => 7, 'skills' => 'Translation; feedback collection', 'status' => 'archived'],
-    ];
-
-    /** @var list<string> */
-    private const TEAM_MEMBER_ROLES = ['Team lead', 'Logistics support', 'Community liaison'];
-
-    /** @var list<string> */
-    private const ASSIGNMENT_STATUSES = ['planned', 'active', 'completed', 'cancelled'];
-
-    /** @var list<array{code: string, provider: string, training_date: string, hours: string, status: string}> */
-    private const VOLUNTEER_TRAININGS = [
-        ['code' => 'VTR-001', 'provider' => 'وحدة التطوير المؤسسي', 'training_date' => '2026-08-12', 'hours' => '6.00', 'status' => 'completed'],
-        ['code' => 'VTR-002', 'provider' => 'وحدة الجودة والتطوير', 'training_date' => '2026-08-19', 'hours' => '4.50', 'status' => 'completed'],
-        ['code' => 'VTR-003', 'provider' => 'Field coordination unit', 'training_date' => '2026-09-25', 'hours' => '3.00', 'status' => 'planned'],
-        ['code' => 'VTR-004', 'provider' => 'Field coordination unit', 'training_date' => '2026-10-05', 'hours' => '2.00', 'status' => 'cancelled'],
-    ];
-
     /** @var list<array{code: string, committee_type: string, location: int, status: string}> */
     private const COMMITTEES = [
         ['code' => 'COM-001', 'committee_type' => 'committee', 'location' => 2, 'status' => 'established'],
@@ -312,7 +274,6 @@ final class DemoOperationsSeeder extends Seeder
         ['code' => 'OREP-001', 'category' => 'programs', 'program' => 1, 'project' => 1, 'location' => 2, 'status_filter' => 'active', 'format' => 'html', 'status' => 'generated'],
         ['code' => 'OREP-002', 'category' => 'distributions', 'program' => 1, 'project' => 2, 'location' => 3, 'status_filter' => 'reconciled', 'format' => 'csv', 'status' => 'generated'],
         ['code' => 'OREP-003', 'category' => 'inventory', 'program' => 2, 'project' => 3, 'location' => 4, 'status_filter' => 'active', 'format' => 'html', 'status' => 'draft'],
-        ['code' => 'OREP-004', 'category' => 'volunteers', 'program' => 3, 'project' => 4, 'location' => 5, 'status_filter' => 'active', 'format' => 'html', 'status' => 'generated'],
         ['code' => 'OREP-005', 'category' => 'grants', 'program' => 4, 'project' => 5, 'location' => 6, 'status_filter' => 'submitted', 'format' => 'csv', 'status' => 'archived'],
         ['code' => 'OREP-006', 'category' => 'meal', 'program' => 5, 'project' => 6, 'location' => 7, 'status_filter' => 'verified', 'format' => 'html', 'status' => 'draft'],
     ];
@@ -339,8 +300,6 @@ final class DemoOperationsSeeder extends Seeder
         ['resource' => 'distribution_plans', 'index' => 2, 'ar' => ['title' => 'خطة توزيع طرود المأوى', 'summary' => 'خطة لجرد وتوزيع طرود المأوى.'], 'en' => ['title' => 'Shelter kit distribution plan', 'summary' => 'A plan for counting and distributing shelter kits.']],
         ['resource' => 'warehouses', 'index' => 1, 'ar' => ['title' => 'المخزن الرئيسي', 'summary' => 'مخزن للمواد الغذائية ومواد المأوى.'], 'en' => ['title' => 'Main warehouse', 'summary' => 'A warehouse for food and shelter items.']],
         ['resource' => 'warehouses', 'index' => 2, 'ar' => ['title' => 'المخزن الاحتياطي', 'summary' => 'مخزن مغلق مؤقتا لإعادة الترتيب.'], 'en' => ['title' => 'Reserve warehouse', 'summary' => 'A warehouse temporarily closed for reorganisation.']],
-        ['resource' => 'volunteer_teams', 'index' => 1, 'ar' => ['title' => 'فريق التوزيع الميداني', 'summary' => 'فريق لتنسيق الجولات الميدانية.'], 'en' => ['title' => 'Field distribution team', 'summary' => 'A team coordinating field distribution rounds.']],
-        ['resource' => 'volunteer_teams', 'index' => 2, 'ar' => ['title' => 'فريق اللوجستيات', 'summary' => 'فريق للجرد والتخزين.'], 'en' => ['title' => 'Logistics team', 'summary' => 'A team responsible for stock counting and storage.']],
         ['resource' => 'committees', 'index' => 1, 'ar' => ['title' => 'لجنة جودة التوزيع', 'summary' => 'لجنة لمراجعة جودة الجولات.'], 'en' => ['title' => 'Distribution quality committee', 'summary' => 'A committee reviewing distribution round quality.']],
         ['resource' => 'committees', 'index' => 2, 'ar' => ['title' => 'لجنة التنسيق الميداني', 'summary' => 'لجنة لتنسيق الجداول والمواقع.'], 'en' => ['title' => 'Field coordination committee', 'summary' => 'A committee coordinating schedules and sites.']],
     ];
@@ -365,12 +324,6 @@ final class DemoOperationsSeeder extends Seeder
             [null, 'active'],
             [null, 'active', 'inactive'],
             [null, 'inactive', 'active'],
-        ],
-        'volunteer_teams' => [
-            [null, 'proposed', 'active'],
-            [null, 'proposed', 'active'],
-            [null, 'proposed', 'active', 'inactive'],
-            [null, 'proposed', 'archived'],
         ],
         'committees' => [
             [null, 'proposed', 'established'],
@@ -403,8 +356,7 @@ final class DemoOperationsSeeder extends Seeder
         $distribution = $this->seedDistributions($manifest, $projectIds, $interventionIds, $locationIds, $userIds, $inventoryItemIds, $mediaIds);
         $warehouseIds = $this->seedWarehousesAndInventory($manifest, $locationIds, $userIds, $inventoryItemIds, $mediaIds);
 
-        $volunteer = $this->seedVolunteers($manifest, $locationIds, $userIds, $activityIds, $distribution['roundIds'], $mediaIds);
-        $committeeIds = $this->seedCommittees($manifest, $locationIds, $volunteer['volunteerIds'], $mediaIds);
+        $committeeIds = $this->seedCommittees($manifest, $locationIds, $mediaIds);
         $partnerIds = $this->seedPartners($manifest, $locationIds, $projectIds, $mediaIds);
         $grant = $this->seedGrants($manifest, $programIds, $projectIds, $partnerIds, $userIds, $mediaIds);
         $meal = $this->seedMeal($manifest, $programIds, $projectIds, $interventionIds, $userIds, $mediaIds);
@@ -419,7 +371,6 @@ final class DemoOperationsSeeder extends Seeder
             'activities' => array_slice($activityIds, 0, 2),
             'distribution_plans' => array_slice($distribution['planIds'], 0, 2),
             'warehouses' => array_slice($warehouseIds, 0, 2),
-            'volunteer_teams' => array_slice($volunteer['teamIds'], 0, 2),
             'committees' => array_slice($committeeIds, 0, 2),
         ]);
 
@@ -427,7 +378,6 @@ final class DemoOperationsSeeder extends Seeder
             'interventions' => $interventionIds,
             'distribution_plans' => $distribution['planIds'],
             'warehouses' => $warehouseIds,
-            'volunteer_teams' => $volunteer['teamIds'],
             'committees' => $committeeIds,
             'evaluations' => $meal['evaluationIds'],
             'partners' => $partnerIds,
@@ -828,162 +778,12 @@ final class DemoOperationsSeeder extends Seeder
 
     /**
      * @param  list<int>  $locationIds
-     * @param  list<int>  $userIds
-     * @param  list<int>  $activityIds
-     * @param  list<int>  $roundIds
-     * @param  list<int>  $mediaIds
-     * @return array{volunteerIds: list<int>, teamIds: list<int>}
-     */
-    private function seedVolunteers(
-        DemoSeedManifest $manifest,
-        array $locationIds,
-        array $userIds,
-        array $activityIds,
-        array $roundIds,
-        array $mediaIds,
-    ): array {
-        $volunteerIds = [];
-
-        foreach (self::VOLUNTEERS as $index => $definition) {
-            $id = $manifest->ensureRow(
-                'volunteers',
-                'volunteers',
-                $definition['reference'],
-                [
-                    'internal_reference' => $definition['reference'],
-                    'linked_user_id' => null,
-                    'location_id' => $this->pick($locationIds, $definition['location'] - 1),
-                    'skills' => $definition['skills'],
-                    'availability' => $definition['availability'],
-                    'status' => $definition['status'],
-                ] + $this->stampsAt(200 + $index),
-                ['internal_reference' => $definition['reference']],
-            );
-
-            $volunteerIds[] = (int) $id;
-        }
-
-        $teamIds = [];
-
-        foreach (self::VOLUNTEER_TEAMS as $index => $definition) {
-            $id = $manifest->ensureRow(
-                'volunteer_teams',
-                'volunteer_teams',
-                $definition['code'],
-                [
-                    'code' => $definition['code'],
-                    'team_type' => $definition['team_type'],
-                    'leader_volunteer_id' => $this->pick($volunteerIds, $definition['leader'] - 1),
-                    'location_id' => $this->pick($locationIds, $definition['location'] - 1),
-                    'skills' => $definition['skills'],
-                    'status' => $definition['status'],
-                ] + $this->stampsAt(220 + $index),
-                ['code' => $definition['code']],
-            );
-
-            $teamIds[] = (int) $id;
-        }
-
-        foreach ($teamIds as $teamIndex => $teamId) {
-            for ($memberIndex = 0; $memberIndex < 3; $memberIndex++) {
-                $volunteerId = $this->pick($volunteerIds, ($teamIndex * 3) + $memberIndex);
-
-                if ($volunteerId === null) {
-                    continue;
-                }
-
-                $manifest->ensurePivot(
-                    'volunteer_team_members',
-                    ['team_id' => $teamId, 'volunteer_id' => $volunteerId],
-                    [
-                        'member_role' => self::TEAM_MEMBER_ROLES[$memberIndex],
-                        'status' => $teamIndex === 3 && $memberIndex === 2 ? 'inactive' : 'active',
-                        'joined_at' => sprintf('2026-09-%02d', 5 + ($teamIndex * 3) + $memberIndex),
-                    ],
-                );
-            }
-        }
-
-        for ($index = 1; $index <= 10; $index++) {
-            $code = sprintf('VAS-%03d', $index);
-
-            $manifest->ensureRow(
-                'volunteer_assignments',
-                'volunteer_assignments',
-                $code,
-                [
-                    'team_id' => $this->pick($teamIds, $index - 1),
-                    'volunteer_id' => $this->pick($volunteerIds, $index - 1),
-                    'activity_id' => $this->pick($activityIds, $index - 1),
-                    'distribution_round_id' => $this->pick($roundIds, $index - 1),
-                    'scheduled_at' => $this->at(240 + $index),
-                    'hours' => number_format(2 + ($index % 5) + 0.5, 2, '.', ''),
-                    'status' => self::ASSIGNMENT_STATUSES[($index - 1) % 4],
-                ] + $this->stampsAt(240 + $index),
-                [
-                    'team_id' => $this->pick($teamIds, $index - 1),
-                    'volunteer_id' => $this->pick($volunteerIds, $index - 1),
-                    'activity_id' => $this->pick($activityIds, $index - 1),
-                    'distribution_round_id' => $this->pick($roundIds, $index - 1),
-                    'scheduled_at' => $this->at(240 + $index),
-                ],
-            );
-        }
-
-        $trainingIds = [];
-
-        foreach (self::VOLUNTEER_TRAININGS as $index => $definition) {
-            $id = $manifest->ensureRow(
-                'volunteer_trainings',
-                'volunteer_trainings',
-                $definition['code'],
-                [
-                    'code' => $definition['code'],
-                    'provider' => $definition['provider'],
-                    'training_date' => $definition['training_date'],
-                    'hours' => $definition['hours'],
-                    'evidence_media_id' => $definition['status'] === 'completed' ? $this->pick($mediaIds, $index) : null,
-                    'status' => $definition['status'],
-                ] + $this->stampsAt(260 + $index),
-                ['code' => $definition['code']],
-            );
-
-            $trainingIds[] = (int) $id;
-        }
-
-        for ($index = 1; $index <= 8; $index++) {
-            $trainingIndex = ($index - 1) % 4;
-            $trainingStatus = self::VOLUNTEER_TRAININGS[$trainingIndex]['status'];
-            $volunteerId = $this->pick($volunteerIds, $index - 1);
-            $trainingId = $this->pick($trainingIds, $trainingIndex);
-
-            if ($volunteerId === null || $trainingId === null) {
-                continue;
-            }
-
-            $manifest->ensurePivot(
-                'volunteer_training',
-                ['volunteer_id' => $volunteerId, 'training_id' => $trainingId],
-                [
-                    'completion_date' => $trainingStatus === 'completed' ? self::VOLUNTEER_TRAININGS[$trainingIndex]['training_date'] : null,
-                    'status' => $trainingStatus,
-                ],
-            );
-        }
-
-        return ['volunteerIds' => $volunteerIds, 'teamIds' => $teamIds];
-    }
-
-    /**
-     * @param  list<int>  $locationIds
-     * @param  list<int>  $volunteerIds
      * @param  list<int>  $mediaIds
      * @return list<int>
      */
     private function seedCommittees(
         DemoSeedManifest $manifest,
         array $locationIds,
-        array $volunteerIds,
         array $mediaIds,
     ): array {
         $committeeIds = [];
@@ -1016,7 +816,7 @@ final class DemoOperationsSeeder extends Seeder
                         'internal_reference' => sprintf('CM-REF-%03d', $number),
                     ],
                     [
-                        'volunteer_id' => $number <= 6 ? $this->pick($volunteerIds, $number - 1) : null,
+                        'volunteer_id' => null,
                         'member_role' => self::COMMITTEE_MEMBER_ROLES[$memberIndex],
                         'status' => $number === 9 ? 'inactive' : 'active',
                         'joined_at' => sprintf('2026-09-%02d', 2 + $number),

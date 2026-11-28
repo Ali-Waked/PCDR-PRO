@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Console\Commands\AuditCleanupDue;
 use App\Console\Commands\CheckAuditArchiveAutomation;
+use App\Console\Commands\CleanupNotifications;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -32,3 +33,10 @@ Schedule::command(AuditCleanupDue::class)
     ->onOneServer()
     ->runInBackground()
     ->when((bool) config('audit_archive.enabled', true));
+
+Schedule::command(CleanupNotifications::class)
+    ->dailyAt((string) config('notifications.retention.schedule_time', '04:00'))
+    ->withoutOverlapping(30)
+    ->onOneServer()
+    ->runInBackground()
+    ->when((bool) config('notifications.retention.enabled', true));

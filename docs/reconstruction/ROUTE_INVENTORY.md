@@ -50,11 +50,11 @@ All routes are guest-accessible unless noted.
 | `public.transparency` | GET `/{locale}/transparency` | `Public\StaticPageController` | Keep |
 | `public.partners` | GET `/{locale}/partners` | `Public\StaticPageController@partners` | Duplicate alias; keep pending canonical decision |
 | `public.partnerships` | GET `/{locale}/partnerships` | `Public\StaticPageController@partners` | Current canonical nav/sitemap path |
-| `public.involve` | GET `/{locale}/get-involved` | `Public\StaticPageController` | Keep |
+| `public.involve` | GET `/{locale}/get-involved` | `Public\StaticPageController` | Removed — historical only |
 | `public.contact` | GET `/{locale}/contact` | `Public\StaticPageController` | Keep |
 | `public.complaints` | GET `/{locale}/complaints` | `Public\StaticPageController` | Keep |
 | `public.inquiry.contact` | POST `/{locale}/contact/inquiry` | `Public\InquiryController@contact` | Keep |
-| `public.inquiry.volunteer` | POST `/{locale}/volunteer/inquiry` | `Public\InquiryController@volunteer` | Keep |
+| `public.inquiry.volunteer` | POST `/{locale}/volunteer/inquiry` | `Public\InquiryController@volunteer` | Removed — historical only |
 | `public.page` | GET `/{locale}/pages/{page}` | `Public\PageController@show` | Keep; CMS-created public pages |
 | `public.media.download` | GET `/{locale}/media/{uuid}/download` | `Public\MediaController@download` | Signed; restricted media gated |
 
@@ -101,7 +101,7 @@ Legacy Roles/Permissions Vue pages are unrouted but retained; no administrative 
 | Inquiries | `cms.inquiries.index/show/status/assign/note/reply` | `inquiries.*` |
 | Email templates | `cms.email-templates.index/store/preview/send-test/duplicate/status/update/destroy` | `email_templates.*` |
 
-Navigation contract: `config/admin_navigation.php` lists 18 active destinations; `AdminNavigationReorganizationTest.php:32-50` pins them to exact route names.
+Navigation contract: `config/admin_navigation.php` lists 19 active destinations; `AdminNavigationReorganizationTest.php:32-50` pins them to exact route names.
 
 ---
 
@@ -114,13 +114,15 @@ Navigation contract: `config/admin_navigation.php` lists 18 active destinations;
 
 ---
 
-## 6. Class E — Internal/system/hidden operational modules (322)
+## 6. Class E — Internal/system/hidden operational modules (290)
 
-### E1 — Hidden operations resources (240)
+### E1 — Hidden operations resources (208)
 
-`routes/operations.php:62-109` registers 8 routes for each of 30 resources in `config/operations.php`:
+`routes/operations.php:62-109` registers 8 routes for each of 26 active resources in `config/operations.php`:
 
-`locations`, `interventions`, `activities`, `distribution_plans`, `distribution_rounds`, `distribution_records`, `warehouses`, `inventory_items`, `volunteers`, `volunteer_teams`, `volunteer_assignments`, `volunteer_trainings`, `committees`, `committee_meetings`, `community_feedback`, `partners`, `partner_agreements`, `partner_contacts`, `grant_opportunities`, `grant_proposals`, `grant_awards`, `results_frameworks`, `reporting_periods`, `indicators`, `indicator_measurements`, `evaluations`, `corrective_actions`, `assessments`, `data_collection_instruments`, `operational_reports`.
+`locations`, `interventions`, `activities`, `distribution_plans`, `distribution_rounds`, `distribution_records`, `warehouses`, `inventory_items`, `committees`, `committee_meetings`, `community_feedback`, `partners`, `partner_agreements`, `partner_contacts`, `grant_opportunities`, `grant_proposals`, `grant_awards`, `results_frameworks`, `reporting_periods`, `indicators`, `indicator_measurements`, `evaluations`, `corrective_actions`, `assessments`, `data_collection_instruments`, `operational_reports`.
+
+Volunteer resources (`volunteers`, `volunteer_teams`, `volunteer_assignments`, `volunteer_trainings`) are removed from the active catalogue; their database tables are preserved as historical records only.
 
 Per resource the suffixes are `.index`, `.create`, `.store`, `.edit`, `.update`, `.destroy`, `.transition`, `.documents.attach`, with `{family}.view/create/update/transition` and `documents.upload` permissions.
 

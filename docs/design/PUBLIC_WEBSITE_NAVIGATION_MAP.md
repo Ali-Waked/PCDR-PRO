@@ -28,10 +28,10 @@ Locale group: `/{locale}` where `locale` is `ar` or `en`. Root `/` redirects to 
 | `public.publications.download` | `/{locale}/publications/{publication}/download` | `Public\PublicationController@download` | Signed stream |
 | `public.transparency` | `/{locale}/transparency` | `Public\StaticPageController@transparency` | `Public/Transparency` |
 | `public.partnerships` | `/{locale}/partnerships` | `Public\StaticPageController@partnerships` | `Public/Partnerships` |
-| `public.involve` | `/{locale}/get-involved` | `Public\StaticPageController@involve` | `Public/Involve` |
+| `public.involve` | `/{locale}/get-involved` | `Public\StaticPageController@involve` | Removed — historical only |
 | `public.contact` | `/{locale}/contact` | `Public\StaticPageController@contact` | `Public/Contact` |
 | `public.inquiry.contact` | POST `/{locale}/contact/inquiry` | `Public\InquiryController@contact` | Redirect + flash |
-| `public.inquiry.volunteer` | POST `/{locale}/volunteer/inquiry` | `Public\InquiryController@volunteer` | Redirect + flash |
+| `public.inquiry.volunteer` | POST `/{locale}/volunteer/inquiry` | `Public\InquiryController@volunteer` | Removed — historical only |
 | `public.inquiry.partnership` | POST `/{locale}/partnership/inquiry` | `Public\InquiryController@partnership` | Redirect + flash |
 | `public.page` | `/{locale}/pages/{page}` | `Public\PageController@show` | `Public/Page` |
 | `public.media.download` | `/{locale}/media/{uuid}/download` | `Public\MediaController@download` | Signed stream |
@@ -42,7 +42,7 @@ A duplicate same-URI `welcome` homepage route was removed in the isolated base b
 
 ## 2. CMS navigation keys
 
-`WebsiteSeeder` seeds the same ten enabled internal keys into both `primary` and `footer` menus. `NavigationItem::resolvedUrl()` maps them as follows:
+`WebsiteSeeder` seeds the same nine enabled internal keys into both `primary` and `footer` menus. `NavigationItem::resolvedUrl()` maps them as follows; the `involve` key is retained below only as a historical reference and is no longer an active destination:
 
 | Key | Arabic label | English label | Destination |
 |---|---|---|---|
@@ -54,12 +54,12 @@ A duplicate same-URI `welcome` homepage route was removed in the isolated base b
 | `publications` | التقارير والإصدارات | Reports & publications | `/{locale}/publications` |
 | `transparency` | الشفافية والمساءلة | Transparency & accountability | `/{locale}/transparency` |
 | `partnerships` | الشراكات | Partnerships | `/{locale}/partnerships` |
-| `involve` | شارك معنا | Get involved | `/{locale}/get-involved` |
+| `involve` | شارك معنا | Get involved | Removed — historical only |
 | `contact` | اتصل بنا | Contact | `/{locale}/contact` |
 
 Rules:
 
-- Only these ten internal keys are valid. Any other internal key falls back to `public.home`; do not invent one.
+- Only these nine internal keys are valid. Any other internal key falls back to `public.home`; do not invent one. The `involve` key is historical only and does not resolve to a live route.
 - External links must begin with `https://`; otherwise the resolver returns `#`. `javascript:` and `data:` URLs never reach the client.
 - The CMS editor exposes the same key allowlist (`routeKeys`).
 - `SiteHeader.vue` and `SiteFooter.vue` read `navigation.primary`; `SiteFooter.vue` additionally reads `navigation.footer`. A legacy `navigation.header` fallback is retained for older CMS data.
@@ -100,10 +100,10 @@ Each focus receives unique `focus`, `focusTitle`, `focusDescription`, and canoni
 | `#contact` | `localPath('contact')` |
 | `#partners` | `localPath('partnerships')` |
 | `#footer` | `localPath('contact')` |
-| `#community` | `localPath('get-involved')` |
+| `#community` | Removed — historical only (formerly `localPath('get-involved')`) |
 | `#main` | In-page skip link — the only remaining `href="#..."` in the file |
 
-The hero "discover" action now goes to `/{locale}/about`; program tiles go to `/{locale}/programs`; CTA actions go to contact, get-involved, and strategic areas; footer preview links go to their dedicated pages.
+The hero "discover" action now goes to `/{locale}/about`; program tiles go to `/{locale}/programs`; CTA actions go to contact and strategic areas; the former get-involved destination is removed and historical only; footer preview links go to their dedicated pages.
 
 ---
 

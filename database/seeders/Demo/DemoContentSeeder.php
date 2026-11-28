@@ -635,7 +635,6 @@ final class DemoContentSeeder extends Seeder
             ['transparency' => 'donation-sorting'],
             ['transparency' => 'food-packing'],
             ['privacy' => 'soap'],
-            ['volunteer' => 'tree-planting'],
         ];
 
         foreach ($attachments as $index => $attachment) {
@@ -852,27 +851,6 @@ final class DemoContentSeeder extends Seeder
                     'body' => 'Information submitted through website forms is used only to answer enquiries and improve services. Sensitive information is stored in access-controlled systems and personal details are not displayed publicly. Individuals may request review or correction of their information through approved contact channels.',
                     'seo_title' => 'Privacy policy',
                     'seo_description' => 'How information is collected, used and protected on the website.',
-                ],
-            ],
-            [
-                'key' => 'volunteer',
-                'parent' => 'about',
-                'order' => 40,
-                'author' => 'hana.rafiq@pcdr.test',
-                'reviewer' => 'sami.haddad@pcdr.test',
-                'ar' => [
-                    'title' => 'التطوع والمشاركة المجتمعية',
-                    'summary' => 'مسارات المشاركة المتاحة ومبادئ التطوع المجتمعي.',
-                    'body' => 'يمكن للأفراد التعبير عن اهتمامهم بالتطوع من خلال نموذج المشاركة المتاح على الموقع. تتم مراجعة الطلبات وفق المجالات المعلنة والقدرات المطلوبة، مع الالتزام بمبادئ الاحترام والسلامة وحماية البيانات. تستخدم فرق العمل خططاً واضحة لتوزيع المهام وتوثيق المشاركة.',
-                    'seo_title' => 'التطوع والمشاركة المجتمعية',
-                    'seo_description' => 'مسارات التطوع ومبادئ المشاركة المجتمعية الآمنة.',
-                ],
-                'en' => [
-                    'title' => 'Volunteering and community participation',
-                    'summary' => 'Available participation pathways and community volunteering principles.',
-                    'body' => 'Individuals can express interest in volunteering through the participation form on the website. Requests are reviewed against published focus areas and required skills, with respect for safety, dignity and data protection. Teams use clear plans to assign tasks and document participation.',
-                    'seo_title' => 'Volunteering and community participation',
-                    'seo_description' => 'Volunteering pathways and principles for safe community participation.',
                 ],
             ],
         ];

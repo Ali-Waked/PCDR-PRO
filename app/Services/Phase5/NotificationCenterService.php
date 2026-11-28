@@ -11,6 +11,7 @@ use App\Models\Phase5\NotificationPreference;
 use App\Models\User;
 use App\Notifications\Phase5\InAppNotification;
 use App\Services\AuditService;
+use App\Services\RbacService;
 use App\Support\Phase5Support;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ final class NotificationCenterService
         private readonly Phase5Authorization $authorization,
         private readonly ExternalNotificationDispatcher $dispatcher,
         private readonly AuditService $audit,
+        private readonly RbacService $rbac,
     ) {}
 
     /**
@@ -59,9 +61,10 @@ final class NotificationCenterService
         $notified = 0;
         $resourceType = isset($message['resource_type']) ? (string) $message['resource_type'] : null;
         $resourceId = isset($message['resource_id']) ? (int) $message['resource_id'] : null;
+        $isPhase5Resource = $resourceType !== null && isset(self::ROUTES[$resourceType]);
 
         foreach ($users as $user) {
-            if ($resourceType !== null && $resourceId !== null
+            if ($isPhase5Resource && $resourceId !== null
                 && ! $this->authorization->canViewResource($user, $resourceType, $resourceId)) {
                 continue;
             }
@@ -105,7 +108,7 @@ final class NotificationCenterService
             (string) ($message['preview_key'] ?? ''),
             $resourceType,
             $resourceId,
-            $this->urlFor($resourceType, $resourceId),
+            $this->messageUrl($message, $resourceType, $resourceId),
             $dedupeKey,
         );
 
@@ -196,10 +199,29 @@ final class NotificationCenterService
             ->withQueryString();
 
         $paginator->setCollection($paginator->getCollection()->map(
-            fn (object $row): array => $this->presentNotification($row),
+            fn (object $row): array => $this->presentNotification($user, $row),
         ));
 
         return $paginator;
+    }
+
+    /** @return array{unread_count: int, notifications: list<array<string, mixed>>} */
+    public function summary(User $user, int $limit = 6): array
+    {
+        $notifications = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $user->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(min(max($limit, 1), 50))
+            ->get()
+            ->map(fn (object $row): array => $this->presentNotification($user, $row))
+            ->all();
+
+        return [
+            'unread_count' => $this->unreadCount($user),
+            'notifications' => array_values($notifications),
+        ];
     }
 
     public function unreadCount(User $user): int
@@ -331,12 +353,17 @@ final class NotificationCenterService
     }
 
     /** @return array<string, mixed> */
-    private function presentNotification(object $row): array
+    private function presentNotification(User $user, object $row): array
     {
         $data = Phase5Support::decode($row->data !== null ? (string) $row->data : null);
         $titleKey = (string) ($data['title_key'] ?? '');
         $previewKey = (string) ($data['preview_key'] ?? '');
         $url = (string) ($data['url'] ?? '');
+        $internalUrl = str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null;
+
+        if ($internalUrl !== null && ! $this->mayViewDestination($user, (string) ($data['resource_type'] ?? ''))) {
+            $internalUrl = null;
+        }
 
         return [
             'id' => (string) $row->id,
@@ -350,7 +377,7 @@ final class NotificationCenterService
             'preview_key' => $this->safeKey($previewKey),
             'resource_type' => $this->safeKey((string) ($data['resource_type'] ?? '')),
             'resource_id' => isset($data['resource_id']) ? (int) $data['resource_id'] : null,
-            'url' => str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null,
+            'url' => $internalUrl,
             'sensitive' => false,
             'read_at' => $row->read_at,
             'created_at' => $row->created_at,
@@ -360,6 +387,31 @@ final class NotificationCenterService
     private function safeKey(string $key): string
     {
         return preg_match('/^[a-z0-9][a-z0-9_.-]{0,119}$/i', $key) ? $key : '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $message
+     */
+    private function messageUrl(array $message, ?string $type, ?int $id): ?string
+    {
+        $url = $message['url'] ?? null;
+
+        if (is_string($url) && $url !== '') {
+            return str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null;
+        }
+
+        if ($type !== null && isset(self::ROUTES[$type])) {
+            return $this->urlFor($type, $id);
+        }
+
+        return null;
+    }
+
+    private function mayViewDestination(User $user, string $resourceType): bool
+    {
+        $permission = config("phase5.notification.destination_permissions.{$resourceType}");
+
+        return is_string($permission) && $permission !== '' && $this->rbac->has($user, $permission);
     }
 
     private function urlFor(?string $type, ?int $id): ?string

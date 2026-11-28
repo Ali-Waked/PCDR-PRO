@@ -110,7 +110,6 @@ sequenceDiagram
 | `complaint.received` | Complaint stored | Complainant (if contact provided) | Non-critical |
 | `complaint.status_changed` | Status transition | Complainant / assigned officer | Non-critical |
 | `job_application.received` | Application stored | Applicant | Non-critical |
-| `volunteer_application.received` | Application stored | Applicant | Non-critical |
 | `tender.published` | Tender published | Subscribed recipients **[DECISION REQUIRED]** consent basis | Non-critical |
 | `newsletter.dispatched` | Admin bulk send | Opted-in subscribers only | Non-critical |
 | `email.custom` | Administrative message | Explicit recipients | Non-critical |

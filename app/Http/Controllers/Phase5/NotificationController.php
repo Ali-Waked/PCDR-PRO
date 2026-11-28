@@ -36,6 +36,32 @@ final class NotificationController extends Controller
         return response()->json($this->notifications->deliveries($this->actor(), $request->filters()));
     }
 
+    public function summary(): JsonResponse
+    {
+        return response()->json($this->notifications->summary($this->actor()));
+    }
+
+    public function markAllReadJson(): JsonResponse
+    {
+        $user = $this->actor();
+
+        return response()->json([
+            'marked' => $this->notifications->markAllRead($user),
+            'unread_count' => $this->notifications->unreadCount($user),
+        ]);
+    }
+
+    public function markReadJson(Request $request): JsonResponse
+    {
+        $user = $this->actor();
+        $notification = (string) $request->route('notification');
+
+        return response()->json([
+            'ok' => $this->notifications->markRead($user, $notification),
+            'unread_count' => $this->notifications->unreadCount($user),
+        ]);
+    }
+
     public function preferences(): Response
     {
         $user = $this->actor();

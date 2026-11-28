@@ -20,7 +20,6 @@ use App\Models\Publication;
 use App\Models\Role;
 use App\Models\StrategicPillar;
 use App\Models\User;
-use App\Models\VolunteerInquiry;
 use App\Models\WebsiteSetting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -323,7 +322,6 @@ final class AdminDashboardService
             $rows[] = [
                 'key' => 'inquiries',
                 'value' => ContactMessage::query()->where('status', 'new')->count()
-                    + VolunteerInquiry::query()->where('status', 'new')->count()
                     + PartnershipInquiry::query()->where('status', 'new')->count(),
                 'href' => '/cms/inquiries',
                 'icon' => 'mail',
@@ -377,7 +375,7 @@ final class AdminDashboardService
             'recent_events' => $permissions['audit_logs'] ? AuditLog::query()->count() : 0,
             'content_items' => $this->sumRows($content, 'total'),
             'inquiries' => $permissions['inquiries']
-                ? ContactMessage::query()->count() + VolunteerInquiry::query()->count() + PartnershipInquiry::query()->count()
+                ? ContactMessage::query()->count() + PartnershipInquiry::query()->count()
                 : 0,
             'email_templates' => $permissions['email_templates'] ? EmailTemplate::query()->count() : 0,
             'media_items' => $permissions['media'] ? Media::query()->count() : 0,

@@ -89,7 +89,7 @@ final class PrototypeHomepageTest extends TestCase
         );
         $this->assertSame('11', collect($impact['items'])->firstWhere('key', 'stat-axes')['display']);
         $this->assertSame('محوراً', collect($impact['items'])->firstWhere('key', 'stat-axes')['unit']);
-        $this->assertCount(8, collect($impact['items'])->filter(fn (array $item): bool => str_starts_with((string) $item['key'], 'target-')));
+        $this->assertCount(7, collect($impact['items'])->filter(fn (array $item): bool => str_starts_with((string) $item['key'], 'target-')));
 
         $news = $sections->get('news');
         $this->assertSame('أخبار وأنشطة', $news['tabLabels']['news']);

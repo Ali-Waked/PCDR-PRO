@@ -163,7 +163,7 @@ return [
     ],
 
     'notification' => [
-        'categories' => ['task', 'workflow', 'collaboration', 'document', 'accountability', 'referral', 'automation', 'integration', 'system'],
+        'categories' => ['task', 'workflow', 'collaboration', 'document', 'accountability', 'referral', 'automation', 'integration', 'contact', 'complaint', 'content', 'system'],
         'priorities' => ['low', 'normal', 'high', 'urgent'],
         'delivery_statuses' => ['pending', 'queued', 'sending', 'sent', 'delivered', 'failed', 'unknown', 'disabled'],
         'channels' => ['database', 'mail', 'sms', 'whatsapp'],
@@ -172,6 +172,49 @@ return [
         'digest_options' => ['instant', 'daily', 'weekly'],
         'quiet_hours_enabled' => true,
         'safe_preview_max_chars' => 160,
+        /*
+         * Internal notification destinations. Routes are resolved with the
+         * current locale at dispatch time; permissions are rechecked when the
+         * notification is presented.
+         */
+        'destinations' => [
+            'contact' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view'],
+            'complaint' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view'],
+            'news' => ['route' => 'cms.news.index', 'permission' => 'news.view'],
+            'program' => ['route' => 'cms.programs.index', 'permission' => 'programs.view'],
+            'project' => ['route' => 'cms.projects.index', 'permission' => 'projects.view'],
+            'pillar' => ['route' => 'cms.pillars.index', 'permission' => 'pillars.view'],
+            'system' => ['route' => 'admin.settings.index', 'permission' => 'settings.view'],
+        ],
+        'destination_permissions' => [
+            'task' => 'tasks.view',
+            'workflow_instance' => 'workflows.view',
+            'workflow_step' => 'workflows.view',
+            'document_review' => 'documents.review',
+            'accountability_case' => 'accountability.view',
+            'referral' => 'referrals.view',
+            'contact' => 'inquiries.view',
+            'complaint' => 'inquiries.view',
+            'news' => 'news.view',
+            'program' => 'programs.view',
+            'project' => 'projects.view',
+            'pillar' => 'pillars.view',
+            'system' => 'settings.view',
+        ],
+        'content_permissions' => [
+            'news' => ['publish' => 'news.publish', 'view' => 'news.view', 'update' => 'news.update'],
+            'program' => ['publish' => 'programs.publish', 'view' => 'programs.view', 'update' => 'programs.update'],
+            'project' => ['publish' => 'programs.publish', 'view' => 'projects.view', 'update' => 'projects.update'],
+            'pillar' => ['publish' => 'pillars.publish', 'view' => 'pillars.view', 'update' => 'pillars.update'],
+        ],
+        'content_model_types' => [
+            'article' => 'news',
+            'news' => 'news',
+            'program' => 'program',
+            'project' => 'project',
+            'strategicpillar' => 'pillar',
+            'pillar' => 'pillar',
+        ],
         'adapters' => [
             'mail' => MailNotificationAdapter::class,
             'sms' => DisabledNotificationAdapter::class,

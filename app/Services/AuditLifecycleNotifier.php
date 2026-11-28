@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\Notification;
 
 final class AuditLifecycleNotifier
 {
-    public function __construct(private readonly AuditService $audit) {}
+    public function __construct(
+        private readonly AuditService $audit,
+        private readonly NotificationDispatcher $notifications,
+    ) {}
 
     public function archiveCreated(AuditArchive $archive): void
     {
@@ -43,6 +46,8 @@ final class AuditLifecycleNotifier
             'failed',
             ['period' => $archive->period_key, 'error' => str_replace(["\r", "\n"], ' ', $error)],
         );
+
+        $this->notifications->systemFailure('archive:'.$archive->id);
     }
 
     public function cleanupCompleted(AuditCleanupRun $run): void
@@ -81,6 +86,8 @@ final class AuditLifecycleNotifier
                 'error' => str_replace(["\r", "\n"], ' ', $error),
             ],
         );
+
+        $this->notifications->systemFailure('cleanup:'.$run->id);
     }
 
     /** @param array<string, mixed> $extra */

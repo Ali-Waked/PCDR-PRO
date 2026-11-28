@@ -9,7 +9,6 @@ use App\Models\EmailDeliveryLog;
 use App\Models\EmailTemplate;
 use App\Models\InquiryReply;
 use App\Models\PartnershipInquiry;
-use App\Models\VolunteerInquiry;
 use App\Notifications\InquiryReplyMail;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -186,7 +185,6 @@ class InquiryMailService
     {
         return match ($type) {
             'contact' => ContactMessage::class,
-            'volunteer' => VolunteerInquiry::class,
             'partnership' => PartnershipInquiry::class,
             default => abort(404),
         };

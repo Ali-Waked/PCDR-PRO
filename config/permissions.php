@@ -62,7 +62,7 @@ $moduleFor = static function (string $key): string {
         'homepage', 'website_structure', 'directory_partners', 'inquiries', 'complaints', 'email_templates' => 'website',
         'content' => 'content',
         'locations', 'interventions', 'activities', 'distributions', 'inventory',
-        'volunteers', 'committees', 'partners', 'partner_contacts', 'grants',
+        'committees', 'partners', 'partner_contacts', 'grants',
         'meal', 'assessments', 'reports', 'documents' => 'operations',
         'workflows', 'tasks', 'collaboration', 'accountability', 'referrals',
         'notifications', 'automations', 'calendar', 'integrations', 'dashboards' => 'phase5',
@@ -163,7 +163,6 @@ $arabicResources = [
     'activities' => 'الأنشطة',
     'distributions' => 'التوزيعات',
     'inventory' => 'المخزون',
-    'volunteers' => 'سجلات المتطوعين',
     'committees' => 'سجلات المشاركة المجتمعية',
     'partners' => 'علاقات الشركاء والجهات المانحة',
     'partner_contacts' => 'جهات اتصال الشركاء',
@@ -372,11 +371,6 @@ $definitions = [
     'inventory.transfer' => ['Transfer stock', false],
     'inventory.adjust' => ['Adjust stock', false],
     'inventory.reverse' => ['Reverse stock movements', false],
-
-    'volunteers.view' => ['View volunteer program records', false],
-    'volunteers.create' => ['Create volunteer program records', false],
-    'volunteers.update' => ['Update volunteer program records', false],
-    'volunteers.transition' => ['Change volunteer record status', false],
 
     'committees.view' => ['View community participation records', false],
     'committees.create' => ['Create community participation records', false],

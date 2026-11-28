@@ -37,7 +37,7 @@ This README describes repository contents and documented technical status only. 
 - Public pages for home, about, strategic areas, programmes, projects, news, publications, transparency, partnerships, get involved, and contact.
 - Detail views for pillars, programmes, projects, news articles, publications, and managed pages.
 - Structured navigation menus and footer content managed through the CMS.
-- Contact, volunteer, and partnership inquiry forms that persist records for authorized staff.
+- Contact, complaint, and partnership inquiry forms that persist records for authorized staff.
 - Public media and publication download routes.
 - Canonical and `hreflang` metadata, `robots.txt`, and `sitemap.xml`.
 - Responsive public layouts with reduced-motion styles and a skip-to-content link.

@@ -8,12 +8,15 @@ use App\Enums\ContentStatus;
 use App\Exceptions\InvalidWorkflowTransition;
 use App\Models\ContentRevision;
 use App\Models\User;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 final class TransitionContentStatus
 {
+    public function __construct(private readonly NotificationDispatcher $notifications) {}
+
     public function handle(Model $model, ContentStatus|string $target, ?User $actor = null): Model
     {
         $target = $target instanceof ContentStatus ? $target : ContentStatus::from($target);
@@ -49,6 +52,10 @@ final class TransitionContentStatus
                 'created_at' => now(),
             ]);
         });
+
+        if (in_array($target, [ContentStatus::PendingReview, ContentStatus::Published], true)) {
+            $this->notifications->contentStatusChanged($model, $target, $actor?->id);
+        }
 
         return $model;
     }

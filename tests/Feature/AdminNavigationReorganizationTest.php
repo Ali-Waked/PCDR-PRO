@@ -42,6 +42,7 @@ final class AdminNavigationReorganizationTest extends TestCase
         'media' => 'cms.media.index',
         'cms_settings' => 'cms.settings.index',
         'inquiries' => 'cms.inquiries.index',
+        'notifications' => 'phase5.notifications.index',
         'email_templates' => 'cms.email-templates.index',
         'roles' => 'admin.access.index',
         'users' => 'admin.users.index',
@@ -78,6 +79,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             ],
             'communications' => [
                 ['inquiries', '/cms/inquiries'],
+                ['notifications', '/operations/phase5/notifications'],
                 ['email_templates', '/cms/email-templates'],
             ],
             'identity' => [
@@ -108,7 +110,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             }
         }
 
-        $this->assertCount(18, $allKeys);
+        $this->assertCount(19, $allKeys);
         $this->assertSame($allKeys, array_values(array_unique($allKeys)));
         $this->assertSame($allPaths, array_values(array_unique($allPaths)));
     }
@@ -163,7 +165,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'items' => [
                     'overview' => ['لوحة التحكم'],
                     'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الأهداف الاستراتيجية', 'البرامج', 'المشاريع', 'الأخبار', 'الإصدارات', 'دليل الشركاء', 'مكتبة الوسائط', 'إعدادات الموقع'],
-                    'communications' => ['الاستفسارات', 'قوالب البريد الإلكتروني'],
+                    'communications' => ['الاستفسارات', 'الإشعارات', 'قوالب البريد الإلكتروني'],
                     'identity' => ['الأدوار والصلاحيات', 'المستخدمون', 'سجلات التدقيق', 'أرشيف سجلات التدقيق'],
                     'system' => ['إعدادات المنصة'],
                 ],
@@ -174,7 +176,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'items' => [
                     'overview' => ['Dashboard'],
                     'content' => ['Content dashboard', 'Content Management', 'Strategic Goals', 'Programmes', 'Projects', 'News', 'Publications', 'Partners directory', 'Media library', 'Site settings'],
-                    'communications' => ['Inquiries', 'Email templates'],
+                    'communications' => ['Inquiries', 'Notifications', 'Email templates'],
                     'identity' => ['Roles & Permissions', 'Users', 'Audit logs', 'Audit archives'],
                     'system' => ['Platform settings'],
                 ],
@@ -221,6 +223,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             'cms_dashboard' => ['Content dashboard', 'لوحة المحتوى'],
             'media' => ['Media library', 'مكتبة الوسائط'],
             'cms_settings' => ['Site settings', 'إعدادات الموقع'],
+            'notifications' => ['Notifications', 'الإشعارات'],
         ];
 
         foreach ($labels as $key => [$english, $arabic]) {

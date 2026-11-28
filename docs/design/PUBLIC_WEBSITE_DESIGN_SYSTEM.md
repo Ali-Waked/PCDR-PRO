@@ -84,7 +84,7 @@ Do not use Latin letter-spacing on Arabic text. Do not replace the approved font
 | Narrative | `.ps-timeline`, `.ps-quote`, `.ps-values-ledger`, `.ps-value-row`, `.ps-path` | Approach, values, and direction pages |
 | Notices | `.ps-notice`, `.ps-empty`, `.ps-meta`, `.ps-pill` | Restrictions, empty states, metadata |
 | Archives | `.ps-toolbar`, `.ps-article`, `.ps-cover`, `.ps-mini-list`, `.pagination` | News, publications, and article pages |
-| Forms | `.ps-form-card`, `.field` | Contact, volunteer, and partnership inquiries |
+| Forms | `.ps-form-card`, `.field` | Contact, complaint, and partnership inquiries |
 | Closing | `.ps-cta`, `.ps-footer`, `.ps-footer__grid`, `.ps-footer__bottom` | Shared closing action and footer |
 | Page hooks | `.about-page`, `.pillars-page`, `.programs-page`, `.news-page`, `.publications-page`, `.transparency-page`, `.partnerships-page`, `.involve-page` | Page-specific variation inside the shared shell |
 

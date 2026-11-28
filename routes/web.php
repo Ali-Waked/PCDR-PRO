@@ -250,27 +250,27 @@ Route::prefix('{locale}')
 
                 Route::get('/inquiries', [InquiryController::class, 'index'])->middleware('cms:inquiries.view')->name('inquiries.index');
                 Route::get('/inquiries/{type}/{inquiry}', [InquiryController::class, 'show'])
-                    ->whereIn('type', ['contact', 'volunteer', 'complaint'])
+                    ->whereIn('type', ['contact', 'complaint'])
                     ->whereNumber('inquiry')
                     ->middleware('cms:inquiries.view')
                     ->name('inquiries.show');
                 Route::put('/inquiries/{type}/{inquiry}/status', [InquiryController::class, 'status'])
-                    ->whereIn('type', ['contact', 'volunteer'])
+                    ->whereIn('type', ['contact'])
                     ->whereNumber('inquiry')
                     ->middleware('cms:inquiries.update')
                     ->name('inquiries.status');
                 Route::put('/inquiries/{type}/{inquiry}/assign', [InquiryController::class, 'assign'])
-                    ->whereIn('type', ['contact', 'volunteer'])
+                    ->whereIn('type', ['contact'])
                     ->whereNumber('inquiry')
                     ->middleware('cms:inquiries.assign')
                     ->name('inquiries.assign');
                 Route::post('/inquiries/{type}/{inquiry}/notes', [InquiryController::class, 'note'])
-                    ->whereIn('type', ['contact', 'volunteer'])
+                    ->whereIn('type', ['contact'])
                     ->whereNumber('inquiry')
                     ->middleware('cms:inquiries.add_internal_note')
                     ->name('inquiries.note');
                 Route::post('/inquiries/{type}/{inquiry}/reply', [InquiryController::class, 'reply'])
-                    ->whereIn('type', ['contact', 'volunteer'])
+                    ->whereIn('type', ['contact'])
                     ->whereNumber('inquiry')
                     ->middleware('cms:inquiries.reply')
                     ->name('inquiries.reply');

@@ -16,7 +16,6 @@ use App\Models\EmailTemplate;
 use App\Models\InquiryNote;
 use App\Models\InquiryReply;
 use App\Models\User;
-use App\Models\VolunteerInquiry;
 use App\Services\AuditService;
 use App\Services\CmsAccess;
 use App\Services\ComplaintService;
@@ -34,7 +33,7 @@ use Inertia\Response;
 
 final class InquiryController extends Controller
 {
-    private const TYPES = ['contact', 'volunteer'];
+    private const TYPES = ['contact'];
 
     public function __construct(
         private AuditService $audit,
@@ -164,7 +163,6 @@ final class InquiryController extends Controller
             'complaintCategories' => $this->complaintCategories($locale),
             'statusesByType' => [
                 'contact' => $statuses,
-                'volunteer' => $statuses,
                 'complaint' => $complaintStatuses,
             ],
             'complaintCounts' => $complaintCounts,
@@ -449,7 +447,6 @@ final class InquiryController extends Controller
     {
         return match ($type) {
             'contact' => ContactMessage::class,
-            'volunteer' => VolunteerInquiry::class,
             'complaint' => Complaint::class,
             default => abort(404),
         };
@@ -483,7 +480,6 @@ final class InquiryController extends Controller
     {
         return match ($type) {
             'contact' => ['name', 'email', 'subject', 'category'],
-            'volunteer' => ['name', 'email', 'area_of_interest'],
             'complaint' => ['subject', 'description', 'category', 'complainant_name'],
             default => [],
         };
@@ -516,8 +512,6 @@ final class InquiryController extends Controller
         }
 
         $subject = $record->getAttribute('subject')
-            ?: $record->getAttribute('area_of_interest')
-            ?: $record->getAttribute('interest')
             ?: $record->getAttribute('organization')
             ?: $record->getAttribute('name');
 
@@ -531,7 +525,6 @@ final class InquiryController extends Controller
                 ?: $record->getAttribute('name')
                 ?: $record->getAttribute('organization'),
             'context' => $record->getAttribute('category')
-                ?: $record->getAttribute('availability')
                 ?: $record->getAttribute('organization'),
             'email' => $record->getAttribute('email'),
             'status' => $record->getAttribute('status'),
@@ -579,14 +572,6 @@ final class InquiryController extends Controller
                 'subject' => $record->getAttribute('subject'),
                 'message' => $record->getAttribute('message'),
                 'category' => $record->getAttribute('category'),
-            ],
-            'volunteer' => [
-                'name' => $record->getAttribute('name'),
-                'email' => $record->getAttribute('email'),
-                'phone' => $record->getAttribute('phone'),
-                'areaOfInterest' => $record->getAttribute('area_of_interest'),
-                'availability' => $record->getAttribute('availability'),
-                'message' => $record->getAttribute('message'),
             ],
             default => [],
         };

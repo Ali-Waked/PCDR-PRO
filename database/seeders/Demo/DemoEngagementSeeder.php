@@ -10,7 +10,6 @@ use App\Models\Page;
 use App\Models\PartnershipInquiry;
 use App\Models\Setting;
 use App\Models\User;
-use App\Models\VolunteerInquiry;
 use App\Notifications\AuditLifecycleNotification;
 use App\Notifications\ComplaintStatusChangedNotification;
 use App\Notifications\ComplaintSubmittedNotification;
@@ -28,8 +27,6 @@ use Illuminate\Support\Facades\DB;
 final class DemoEngagementSeeder extends Seeder
 {
     private const CONTACT_MODEL = ContactMessage::class;
-
-    private const VOLUNTEER_MODEL = VolunteerInquiry::class;
 
     private const PARTNERSHIP_MODEL = PartnershipInquiry::class;
 
@@ -51,7 +48,6 @@ final class DemoEngagementSeeder extends Seeder
 
         $inquiries = [
             'contact' => $this->seedContactMessages($manifest, $users),
-            'volunteer' => $this->seedVolunteerInquiries($manifest, $users),
             'partnership' => $this->seedPartnershipInquiries($manifest, $users),
         ];
 
@@ -130,8 +126,8 @@ final class DemoEngagementSeeder extends Seeder
                 'category' => 'general',
                 'name' => 'Thomas Berger',
                 'email' => 'thomas.berger@westport.invalid',
-                'subject' => 'Clarification on volunteer requirements',
-                'message' => 'Please clarify whether previous experience is required for the logistics volunteer team and how training is arranged.',
+                'subject' => 'Clarification on field training requirements',
+                'message' => 'Please clarify whether previous experience is required for the field training programme and how places are allocated.',
                 'locale' => 'en',
                 'status' => 'new',
                 'at' => '2026-08-21 16:30:00',
@@ -156,87 +152,6 @@ final class DemoEngagementSeeder extends Seeder
                 'status' => $message['status'],
                 'assigned_to' => $this->assignedUserId($users, $index + 2),
                 ...DemoSeedManifest::stamps($message['at']),
-            ], ['reference' => $reference]);
-        }
-
-        return $ids;
-    }
-
-    /**
-     * @param  list<int>  $users
-     * @return list<int>
-     */
-    private function seedVolunteerInquiries(DemoSeedManifest $manifest, array $users): array
-    {
-        $inquiries = [
-            [
-                'seed' => 'volunteer-1',
-                'name' => 'نورة القحطاني',
-                'email' => 'noura.qahtani@northstar.test',
-                'phone' => '+000 30 5550 1240',
-                'area' => 'community_outreach',
-                'availability' => 'weekday_mornings',
-                'message' => 'أستطيع المساعدة في التواصل مع الأسر وتنظيم الزيارات الميدانية خلال أيام الأسبوع.',
-                'locale' => 'ar',
-                'status' => 'under_review',
-                'at' => '2026-08-05 12:10:00',
-            ],
-            [
-                'seed' => 'volunteer-2',
-                'name' => 'Elena Vasquez',
-                'email' => 'elena.vasquez@bayview.test',
-                'phone' => '+000 41 5550 1281',
-                'area' => 'translation',
-                'availability' => 'weekends',
-                'message' => 'I can help translate Arabic and English materials for community information sessions.',
-                'locale' => 'en',
-                'status' => 'in_progress',
-                'at' => '2026-08-08 09:45:00',
-            ],
-            [
-                'seed' => 'volunteer-3',
-                'name' => 'عمر الشمري',
-                'email' => 'omar.shamri@riverbend.test',
-                'phone' => '+000 20 5550 1317',
-                'area' => 'logistics',
-                'availability' => 'evenings',
-                'message' => 'لدي خبرة في تنظيم المخزون وترتيب عمليات التوزيع، وأود المساعدة في ذلك.',
-                'locale' => 'ar',
-                'status' => 'new',
-                'at' => '2026-08-14 15:25:00',
-            ],
-            [
-                'seed' => 'volunteer-4',
-                'name' => 'Priya Nair',
-                'email' => 'priya.nair@harborlight.test',
-                'phone' => '+000 44 5550 1392',
-                'area' => 'field_support',
-                'availability' => 'weekends',
-                'message' => 'I am available to support field data collection and community needs assessments.',
-                'locale' => 'en',
-                'status' => 'resolved',
-                'at' => '2026-08-19 10:55:00',
-            ],
-        ];
-
-        $ids = [];
-
-        foreach ($inquiries as $index => $inquiry) {
-            $reference = DemoSeedManifest::fixedUlid('volunteer:'.$inquiry['seed']);
-            $ids[] = (int) $manifest->ensureRow('volunteer_inquiries', 'engagement', 'volunteer:'.$inquiry['seed'], [
-                'reference' => $reference,
-                'name' => $inquiry['name'],
-                'email' => $inquiry['email'],
-                'phone' => $inquiry['phone'],
-                'area_of_interest' => $inquiry['area'],
-                'availability' => $inquiry['availability'],
-                'message' => $inquiry['message'],
-                'locale' => $inquiry['locale'],
-                'consent' => true,
-                'ip_hash' => hash('sha256', 'pcdr-demo:volunteer:'.$inquiry['seed']),
-                'status' => $inquiry['status'],
-                'assigned_to' => $this->assignedUserId($users, $index + 3),
-                ...DemoSeedManifest::stamps($inquiry['at']),
             ], ['reference' => $reference]);
         }
 
@@ -325,7 +240,7 @@ final class DemoEngagementSeeder extends Seeder
     }
 
     /**
-     * @param  array{contact: list<int>, volunteer: list<int>, partnership: list<int>}  $inquiries
+     * @param  array{contact: list<int>, partnership: list<int>}  $inquiries
      * @param  list<int>  $users
      */
     private function seedInquiryNotes(DemoSeedManifest $manifest, array $inquiries, array $users): void
@@ -336,9 +251,6 @@ final class DemoEngagementSeeder extends Seeder
             ['kind' => 'contact', 'index' => 2, 'user' => 3, 'at' => '2026-08-09 15:10:00', 'body' => 'تم إحالة الملاحظة إلى فريق المحتوى لمراجعة ترتيب العناوين في صفحات التقارير.'],
             ['kind' => 'contact', 'index' => 3, 'user' => 3, 'at' => '2026-08-12 09:15:00', 'body' => 'Confirmed that the English report is available and approved sharing the published summary. Reply sent.'],
             ['kind' => 'contact', 'index' => 4, 'user' => 2, 'at' => '2026-08-17 11:00:00', 'body' => 'Awaiting the preferred visit date and the name of the coordinating team before arranging the field visit.'],
-            ['kind' => 'volunteer', 'index' => 0, 'user' => 4, 'at' => '2026-08-05 13:00:00', 'body' => 'المهارات المذكورة مناسبة لفريق التواصل المجتمعي. سيتم التواصل لتأكيد التدريب الأساسي.'],
-            ['kind' => 'volunteer', 'index' => 1, 'user' => 4, 'at' => '2026-08-08 10:30:00', 'body' => 'Translation support confirmed for the information-session materials; availability noted for weekends.'],
-            ['kind' => 'volunteer', 'index' => 2, 'user' => 5, 'at' => '2026-08-14 16:05:00', 'body' => 'Logistics experience noted. Inventory and distribution teams have been asked to advise on next steps.'],
             ['kind' => 'partnership', 'index' => 0, 'user' => 5, 'at' => '2026-08-03 14:20:00', 'body' => 'Proposal aligns with the current assessment work. Requested a short concept note before scheduling a meeting.'],
             ['kind' => 'partnership', 'index' => 3, 'user' => 5, 'at' => '2026-08-22 15:00:00', 'body' => 'تم تنسيق الأدوار مع الشريك وإغلاق الطلب بعد الاتفاق على خطة العمل المشتركة.'],
         ];
@@ -365,7 +277,7 @@ final class DemoEngagementSeeder extends Seeder
     }
 
     /**
-     * @param  array{contact: list<int>, volunteer: list<int>, partnership: list<int>}  $inquiries
+     * @param  array{contact: list<int>, partnership: list<int>}  $inquiries
      * @param  list<int>  $users
      */
     private function seedInquiryReplies(DemoSeedManifest $manifest, array $inquiries, array $users): void
@@ -374,9 +286,7 @@ final class DemoEngagementSeeder extends Seeder
             ['kind' => 'contact', 'index' => 0, 'recipient' => 'layla.mansour@northstar.test', 'locale' => 'ar', 'status' => 'sent', 'at' => '2026-08-04 11:30:00', 'subject' => 'رد على استفسارك حول التدريب الميداني', 'body' => 'مرحبًا ليلى، نود إبلاغك بأن الدفعة القادمة تبدأ في شهر أكتوبر، والتسجيل مفتوح للمشاركين من جميع المناطق. سنرسل تفاصيل التقديم قريبًا.'],
             ['kind' => 'contact', 'index' => 3, 'recipient' => 'amara.okafor@harborlight.test', 'locale' => 'en', 'status' => 'sent', 'at' => '2026-08-12 10:45:00', 'subject' => 'Re: Media enquiry about the annual report', 'body' => 'Dear Amara, the annual report is available in English. You are welcome to quote the published summary with attribution.'],
             ['kind' => 'contact', 'index' => 1, 'recipient' => 'daniel.reyes@bayview.test', 'locale' => 'en', 'status' => 'pending', 'at' => '2026-08-07 09:10:00', 'subject' => 'Additional information about your programme enquiry', 'body' => 'Dear Daniel, could you let us know which programme areas you would like us to cover in the overview?'],
-            ['kind' => 'contact', 'index' => 5, 'recipient' => 'thomas.berger@westport.invalid', 'locale' => 'en', 'status' => 'failed', 'at' => '2026-08-21 17:00:00', 'subject' => 'Clarification on volunteer requirements', 'body' => 'Dear Thomas, previous experience is not required; training is arranged before the first field assignment.', 'error' => 'Temporary delivery failure; queued for retry.'],
-            ['kind' => 'volunteer', 'index' => 1, 'recipient' => 'elena.vasquez@bayview.test', 'locale' => 'en', 'status' => 'sent', 'at' => '2026-08-08 13:15:00', 'subject' => 'Thank you for your volunteer interest', 'body' => 'Dear Elena, thank you for offering translation support. Our team will contact you before the next information session.'],
-            ['kind' => 'volunteer', 'index' => 3, 'recipient' => 'priya.nair@harborlight.test', 'locale' => 'en', 'status' => 'sent', 'at' => '2026-08-19 12:00:00', 'subject' => 'Volunteer placement confirmed', 'body' => 'Dear Priya, your support for field data collection has been noted and the coordination team will follow up with details.'],
+            ['kind' => 'contact', 'index' => 5, 'recipient' => 'thomas.berger@westport.invalid', 'locale' => 'en', 'status' => 'failed', 'at' => '2026-08-21 17:00:00', 'subject' => 'Re: Clarification on field training requirements', 'body' => 'Dear Thomas, previous experience is not required; places are allocated according to the published criteria and training is arranged before the first field activity.', 'error' => 'Temporary delivery failure; queued for retry.'],
             ['kind' => 'partnership', 'index' => 0, 'recipient' => 'hanan.farouk@northstar.test', 'locale' => 'en', 'status' => 'sent', 'at' => '2026-08-04 16:00:00', 'subject' => 'Re: Joint assessment proposal', 'body' => 'Dear Hanan, thank you for the proposal. Please share a short concept note so we can schedule an introductory meeting.'],
             ['kind' => 'partnership', 'index' => 2, 'recipient' => 'martin.cole@riverbend.test', 'locale' => 'en', 'status' => 'queued', 'at' => '2026-08-16 10:20:00', 'subject' => 'Regarding your research enquiry', 'body' => 'Dear Martin, we are reviewing your request and will confirm the available material for your study shortly.'],
         ];
@@ -412,7 +322,7 @@ final class DemoEngagementSeeder extends Seeder
     }
 
     /**
-     * @param  array{contact: list<int>, volunteer: list<int>, partnership: list<int>}  $inquiries
+     * @param  array{contact: list<int>, partnership: list<int>}  $inquiries
      * @param  list<int>  $users
      */
     private function seedEmailDeliveryLogs(DemoSeedManifest $manifest, array $inquiries, array $users): void
@@ -433,7 +343,7 @@ final class DemoEngagementSeeder extends Seeder
             $locale = $locales[$index % 2];
             $recipient = 'recipient'.($index + 1).'@mailbox'.($index % 4 + 1).'.test';
             $idempotencyKey = 'mail-'.DemoSeedManifest::fixedUlid('delivery:'.$index);
-            $kind = ['contact', 'volunteer', 'partnership'][$index % 3];
+            $kind = ['contact', 'partnership'][$index % 2];
             $inquiryId = $inquiries[$kind][$index % count($inquiries[$kind])] ?? null;
             $at = sprintf('2026-08-%02d %02d:%02d:00', 2 + intdiv($index, 2), 8 + ($index % 8), ($index * 3) % 60);
 
@@ -813,7 +723,6 @@ final class DemoEngagementSeeder extends Seeder
     {
         return match ($kind) {
             'contact' => self::CONTACT_MODEL,
-            'volunteer' => self::VOLUNTEER_MODEL,
             'partnership' => self::PARTNERSHIP_MODEL,
             default => self::CONTACT_MODEL,
         };

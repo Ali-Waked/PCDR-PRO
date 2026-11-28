@@ -48,6 +48,7 @@ return [
             'feature' => 'engagement',
             'items' => [
                 ['key' => 'inquiries', 'label' => 'inquiries', 'path' => '/cms/inquiries', 'permission' => 'inquiries.view'],
+                ['key' => 'notifications', 'label' => 'notifications', 'path' => '/operations/phase5/notifications', 'permission' => 'notifications.view'],
                 ['key' => 'email_templates', 'label' => 'email_templates', 'path' => '/cms/email-templates', 'permission' => 'email_templates.view'],
             ],
         ],

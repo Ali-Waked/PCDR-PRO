@@ -36,7 +36,9 @@ final class Phase4OperationsTest extends TestCase
             'locations', 'interventions', 'activities', 'distribution_plans',
             'distribution_rounds', 'distribution_records', 'warehouses',
             'inventory_items', 'inventory_balances', 'inventory_movements',
-            'volunteers', 'volunteer_teams', 'volunteer_assignments',
+            'volunteers', 'volunteer_inquiries', 'volunteer_teams',
+            'volunteer_team_members', 'volunteer_assignments', 'volunteer_trainings',
+            'volunteer_training',
             'committees', 'committee_meetings', 'community_feedback',
             'partners', 'partner_agreements', 'partner_contacts',
             'grant_opportunities', 'grant_proposals', 'grant_awards',
@@ -58,6 +60,42 @@ final class Phase4OperationsTest extends TestCase
         ] as $table) {
             $this->assertFalse(Schema::hasTable($table), "Prohibited table [{$table}] exists.");
         }
+    }
+
+    public function test_volunteer_records_are_historical_and_not_exposed_as_active_operations(): void
+    {
+        foreach ([
+            'volunteers', 'volunteer_inquiries', 'volunteer_teams',
+            'volunteer_team_members', 'volunteer_assignments',
+            'volunteer_trainings', 'volunteer_training',
+        ] as $table) {
+            $this->assertTrue(Schema::hasTable($table), "Missing historical table [{$table}].");
+        }
+
+        foreach ([
+            'volunteers', 'volunteer_teams', 'volunteer_assignments', 'volunteer_trainings',
+        ] as $resource) {
+            $this->assertArrayNotHasKey($resource, (array) config('operations.resources', []));
+            $this->assertArrayNotHasKey($resource, (array) config('operations.transitions', []));
+            $this->assertNotContains($resource, (array) config('operations.sensitive_resources', []));
+        }
+
+        $this->assertNotContains('volunteers', (array) config('operations.report_categories', []));
+        $this->assertArrayNotHasKey('volunteers', (array) config('operations.report_sources', []));
+        $this->assertArrayNotHasKey('volunteers.view', (array) config('cms.permissions', []));
+        $this->assertNotContains(
+            'volunteers.view',
+            (array) config('dashboard_features.features.operations.legacy_permissions', []),
+        );
+
+        $hiddenPaths = collect((array) config('admin_navigation_hidden.groups', []))
+            ->flatMap(fn (array $group): array => (array) ($group['items'] ?? []))
+            ->pluck('path');
+
+        $this->assertFalse($hiddenPaths->contains(
+            fn (mixed $path): bool => is_string($path) && str_contains($path, 'volunteer'),
+        ));
+        $this->assertFalse(class_exists('App\\Models\\VolunteerInquiry', false));
     }
 
     public function test_privacy_and_authority_gates_are_closed_and_no_approval_permission_exists(): void

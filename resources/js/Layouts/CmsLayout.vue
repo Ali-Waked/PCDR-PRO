@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3'
 import AdminLanguageSwitcher from '../Components/AdminLanguageSwitcher.vue'
 import FlashMessages from '../Components/FlashMessages.vue'
 import UiIcon from '../Components/Dashboard/UiIcon.vue'
+import NotificationBell from '../Components/Dashboard/NotificationBell.vue'
 import { useI18n } from '../composables/useI18n'
 import { useLocale } from '../Composables/useLocale'
 import { usePermission } from '../Composables/usePermission'
@@ -15,7 +16,7 @@ defineProps({
 
 const { page, t: siteT, localPath, direction, locale, site } = useI18n()
 const { t } = useLocale()
-const { canInstitutionalApprove } = usePermission()
+const { can, canInstitutionalApprove } = usePermission()
 const mobileNavigationOpen = ref(false)
 const userMenuOpen = ref(false)
 const toggleRef = ref(null)
@@ -26,6 +27,7 @@ let mql = null
 let onMql = null
 
 const user = computed(() => page.props.auth?.user || null)
+const canViewNotifications = computed(() => can('notifications.view'))
 const brandLogo = computed(() => site.value?.logo || '/assets/pcdr-homepage/logo/pcdr-logo.png')
 const brandName = computed(() => site.value?.shortName || 'PCDR')
 const currentPath = computed(() => (page.url || '/').split('?')[0])
@@ -52,6 +54,7 @@ const iconFor = {
     navigation: 'link',
     homepage: 'home',
     inquiries: 'mail',
+    notifications: 'bell',
     email_templates: 'template',
     cms_settings: 'settings',
 }
@@ -182,6 +185,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="admin-topbar__actions">
+                    <NotificationBell v-if="canViewNotifications" />
                     <div class="admin-topbar__lang-desktop">
                         <AdminLanguageSwitcher />
                     </div>

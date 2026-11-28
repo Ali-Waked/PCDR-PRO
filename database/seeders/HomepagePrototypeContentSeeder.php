@@ -473,11 +473,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'ar' => ['title' => 'شاب وشابة في التدريب', 'body' => 'شاب وشابة في التدريب', 'display_value' => '200'],
                 'en' => ['title' => 'young men and women in training', 'body' => 'young men and women in training', 'display_value' => '200'],
             ],
-            'target-volunteers' => [
-                'order' => 8, 'value' => 100,
-                'ar' => ['title' => 'متطوع مسجل', 'body' => 'متطوع مسجل', 'display_value' => '100'],
-                'en' => ['title' => 'registered volunteers', 'body' => 'registered volunteers', 'display_value' => '100'],
-            ],
             'target-committees' => [
                 'order' => 9, 'value' => 10,
                 'ar' => ['title' => 'لجان مجتمعية نشطة', 'body' => 'لجان مجتمعية نشطة', 'display_value' => '10'],

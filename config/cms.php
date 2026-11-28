@@ -84,7 +84,6 @@ return [
         'activities.view' => 'View activities',
         'distributions.view' => 'View distributions',
         'inventory.view' => 'View inventory',
-        'volunteers.view' => 'View volunteer program records',
         'committees.view' => 'View community participation records',
         'partners.view' => 'View partners and donors',
         'partner_contacts.view' => 'View restricted partner contacts',

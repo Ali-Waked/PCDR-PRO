@@ -26,7 +26,6 @@ const libraryMetrics = computed(() => [
 
 const inquiryMetrics = computed(() => [
     { key: 'contact', label: t('ui.cms_inquiries_contact'), value: props.inquiries.contact, icon: 'mail' },
-    { key: 'volunteer', label: t('ui.cms_inquiries_volunteer'), value: props.inquiries.volunteer, icon: 'users', tone: 'sand' },
 ])
 
 const quickActions = computed(() => [

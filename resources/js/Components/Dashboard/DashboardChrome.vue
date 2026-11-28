@@ -7,6 +7,7 @@ import ThemeSelector from './ThemeSelector.vue'
 import AdminHintBox from './AdminHintBox.vue'
 import PageHeader from './PageHeader.vue'
 import UiIcon from './UiIcon.vue'
+import NotificationBell from './NotificationBell.vue'
 import AdminToastProvider from './AdminToastProvider.vue'
 
 const props = defineProps({
@@ -41,6 +42,10 @@ const brandLogo = computed(() => site.value?.logo || '/assets/pcdr-homepage/logo
 const brandName = computed(() => site.value?.shortName || 'PCDR')
 const workspaceLabel = computed(() => t(isCms.value ? 'ui.dashboard_content_studio' : 'ui.dashboard'))
 const user = computed(() => page.props.auth?.user ?? {})
+const canViewNotifications = computed(() => {
+    const permissions = Array.isArray(page.props.auth?.permissions) ? page.props.auth.permissions : []
+    return permissions.includes('*') || permissions.includes('notifications.view')
+})
 const currentPath = computed(() => (page.url || '').split('?')[0])
 const initials = computed(() => {
     const name = String(user.value.name || '').trim()
@@ -74,6 +79,7 @@ const iconFor = {
     navigation: 'link',
     homepage: 'home',
     inquiries: 'mail',
+    notifications: 'bell',
     email_templates: 'template',
     cms_settings: 'settings',
     projects: 'folder',
@@ -325,6 +331,7 @@ onBeforeUnmount(() => {
                     <div class="pc-topbar__spacer" />
 
                     <div class="pc-topbar__actions">
+                        <NotificationBell v-if="canViewNotifications" />
                         <LanguageSwitcher />
 
                         <div ref="userMenuRef" class="pc-user">

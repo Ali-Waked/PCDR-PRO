@@ -51,12 +51,6 @@ const groups = computed(() => [
         total: Number(props.pagination?.contact?.total ?? 0),
     },
     {
-        key: 'volunteer',
-        label: t('cms_inquiries_volunteer'),
-        icon: 'users',
-        total: Number(props.pagination?.volunteer?.total ?? 0),
-    },
-    {
         key: 'complaints',
         label: t('ui.cms_inquiries_complaints', t('cms_inquiries_complaints')),
         icon: 'shield',

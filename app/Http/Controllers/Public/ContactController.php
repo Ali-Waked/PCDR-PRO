@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public;
 use App\Http\Requests\StoreContactMessageRequest;
 use App\Models\ContactMessage;
 use App\Services\InquiryMailService;
+use App\Services\NotificationDispatcher;
 use App\Services\PublicContentService;
 use App\Services\SubmissionConfirmationMailService;
 use Illuminate\Http\RedirectResponse;
@@ -49,6 +50,7 @@ final class ContactController extends PublicController
         StoreContactMessageRequest $request,
         InquiryMailService $mailService,
         SubmissionConfirmationMailService $confirmations,
+        NotificationDispatcher $notifications,
     ): RedirectResponse {
         $this->assertPageVisible('contact');
 
@@ -75,6 +77,7 @@ final class ContactController extends PublicController
 
         $mailService->sendInternalNotification($message, 'contact');
         $confirmations->send('contact', $message, $locale, $message->email);
+        $notifications->contactReceived($message->id);
 
         return back()->with('flash', [
             'success' => $locale === 'ar'

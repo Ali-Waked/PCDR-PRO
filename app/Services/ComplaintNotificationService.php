@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\ComplaintCategory;
 use App\Enums\ComplaintContactMethod;
+use App\Enums\ComplaintPriority;
 use App\Enums\ComplaintStatus;
 use App\Models\Complaint;
 use App\Models\User;
@@ -20,10 +21,15 @@ use Illuminate\Support\Facades\Notification;
  */
 final class ComplaintNotificationService
 {
-    public function __construct(private readonly RbacService $rbac) {}
+    public function __construct(
+        private readonly RbacService $rbac,
+        private readonly NotificationDispatcher $dispatcher,
+    ) {}
 
     public function submitted(Complaint $complaint): void
     {
+        $this->dispatcher->complaintSubmitted($complaint->id, $this->requiresAttention($complaint));
+
         $recipients = $this->staffRecipients();
 
         if ($recipients->isEmpty()) {
@@ -39,8 +45,18 @@ final class ComplaintNotificationService
         ));
     }
 
-    public function statusChanged(Complaint $complaint, string $previousStatus): void
+    public function statusChanged(Complaint $complaint, string $previousStatus, ?User $actor = null): void
     {
+        $currentStatus = $complaint->status instanceof ComplaintStatus
+            ? $complaint->status->value
+            : (string) $complaint->status;
+        $this->dispatcher->complaintStatusChanged(
+            $complaint->id,
+            $complaint->assigned_to !== null ? (int) $complaint->assigned_to : null,
+            $actor?->id,
+            $previousStatus.'-'.$currentStatus,
+        );
+
         if (! (bool) config('complaints.notifications.status_email_enabled', false)) {
             return;
         }
@@ -67,6 +83,14 @@ final class ComplaintNotificationService
         );
 
         Notification::route('mail', $email)->notify($notification->locale($locale));
+    }
+
+    private function requiresAttention(Complaint $complaint): bool
+    {
+        $priority = $complaint->priority;
+
+        return $priority instanceof ComplaintPriority
+            && in_array($priority, [ComplaintPriority::High, ComplaintPriority::Urgent], true);
     }
 
     /** @return Collection<int, User> */

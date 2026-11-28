@@ -49,7 +49,7 @@ final class HomepageBackendIntegrationTest extends TestCase
             self::SECTION_KEYS,
             HomepageSection::query()->orderBy('display_order')->pluck('key')->all(),
         );
-        $this->assertSame(32, HomepageSectionItem::query()->count());
+        $this->assertSame(31, HomepageSectionItem::query()->count());
 
         $targets = $this->section('targets');
         $labels = $targets->items->map(fn (HomepageSectionItem $item): ?string => $item->t('title', 'ar'))->all();

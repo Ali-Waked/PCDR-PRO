@@ -414,14 +414,14 @@ final class HomepageContentSeeder extends Seeder
                         'title' => 'التغيير المستدام يبدأ من المجتمع',
                         'body' => 'يشارك المجتمع في تحديد الاحتياجات وتصميم التدخلات ومتابعة تنفيذها وتقييم أثرها، بما يعزز الشفافية والعدالة ويحد من الازدواجية.',
                         'cta_label' => null,
-                        'cta_link' => '/ar/get-involved',
+                        'cta_link' => null,
                     ],
                     'en' => [
                         'eyebrow' => 'Participatory approach',
                         'title' => 'Lasting change starts with the community',
                         'body' => 'Communities help identify needs, design interventions, follow their implementation and evaluate their impact — which strengthens transparency and fairness and avoids duplication.',
                         'cta_label' => null,
-                        'cta_link' => '/en/get-involved',
+                        'cta_link' => null,
                     ],
                 ],
                 'items' => [
@@ -518,33 +518,12 @@ final class HomepageContentSeeder extends Seeder
                         'cta_link' => '/en/contact',
                     ],
                 ],
-                'legacy' => [
-                    'ar' => [
-                        'title' => 'إبداء الاهتمام بالمشاركة',
-                        'body' => 'تُسجل طلبات المشاركة وتراجع، ولا يُؤكد أي تكليف عبر هذا النموذج.',
-                        'cta_label' => 'نموذج إبداء الاهتمام بالتطوع',
-                        'cta_link' => '/ar/get-involved',
-                    ],
-                    'en' => [
-                        'title' => 'Expressions of interest',
-                        'body' => 'Expressions of interest are recorded and reviewed. No placement is confirmed through this form.',
-                        'cta_label' => 'Volunteer interest form',
-                        'cta_link' => '/en/get-involved',
-                    ],
-                ],
                 'items' => [
                     'contact' => [
                         'type' => 'inline', 'order' => 0,
                         'translations' => [
                             'ar' => ['label' => 'تواصل معنا', 'url' => '/ar/contact'],
                             'en' => ['label' => 'Contact us', 'url' => '/en/contact'],
-                        ],
-                    ],
-                    'volunteer' => [
-                        'type' => 'inline', 'order' => 1,
-                        'translations' => [
-                            'ar' => ['label' => 'كن متطوعاً', 'url' => '/ar/get-involved'],
-                            'en' => ['label' => 'Become a volunteer', 'url' => '/en/get-involved'],
                         ],
                     ],
                     'explore' => [
