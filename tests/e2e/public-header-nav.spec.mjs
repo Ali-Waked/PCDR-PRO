@@ -1,285 +1,323 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 
-const widths = [1024, 1100, 1180, 1280, 1366, 1440, 1536, 1600, 1920]
-const scales = [1, 1.25, 1.5]
+const desktopWidths = [1024, 1280, 1440]
+const mobileWidths = [768, 390, 360]
 const locales = ['ar', 'en']
 const outputDir = 'tests/e2e/screenshots/nav'
 
-const prototypeLabels = {
-    ar: ['من نحن', 'برامجنا', 'المركز الإعلامي', 'شركاؤنا', 'اتصل بنا'],
-    en: ['About us', 'Our programmes', 'Media centre', 'Our partners', 'Contact us'],
-}
-
-function intersects(a, b) {
-    return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
-}
-
 function inside(box, container) {
-    return box.left >= container.left - 0.5
+    return Boolean(box && container)
+        && box.left >= container.left - 0.5
         && box.right <= container.right + 0.5
         && box.top >= container.top - 0.5
         && box.bottom <= container.bottom + 0.5
 }
 
-async function prototypeState(page) {
+async function gotoPage(page, locale, path = '') {
+    await page.goto(`/${locale}${path}`, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+    await page.locator('.pcdr-prototype .head').waitFor()
+}
+
+async function gotoHome(page, locale) {
+    await gotoPage(page, locale)
+}
+
+async function headerState(page) {
     return page.locator('.pcdr-prototype').evaluate((root) => {
         const rect = (element) => {
-            if (!element || element.getClientRects().length === 0) return null
+            if (!element || element.getClientRects().length === 0) {
+                return null
+            }
             const box = element.getBoundingClientRect()
             return {
                 left: box.left, right: box.right, top: box.top, bottom: box.bottom,
                 width: box.width, height: box.height,
             }
         }
-        const burger = root.querySelector('.burger')
+        const navItems = Array.from(root.querySelectorAll('.desktop-nav .nav-link, .desktop-nav .nav-trigger'))
+            .map(rect)
+            .filter(Boolean)
 
         return {
             shell: rect(root),
             pill: rect(root.querySelector('.pill')),
             brand: rect(root.querySelector('.brand')),
-            burger: rect(burger),
-            burgerExpanded: burger?.getAttribute('aria-expanded') ?? null,
+            burger: rect(root.querySelector('.burger')),
+            desktopNav: rect(root.querySelector('.desktop-nav')),
+            navActions: rect(root.querySelector('.nav-actions')),
+            navItems,
             menuHidden: root.querySelector('.menu')?.hidden === true,
-            menu: rect(root.querySelector('.menu')),
-            footer: rect(root.querySelector('footer.foot#contact')),
             scrollWidth: document.documentElement.scrollWidth,
             innerWidth: window.innerWidth,
         }
     })
 }
 
-async function gotoHome(page, locale) {
-    await page.goto(`/${locale}`, { waitUntil: 'domcontentloaded', timeout: 60_000 })
-    await page.locator('.pcdr-prototype').waitFor()
-    await expect(page.locator('.pcdr-prototype .burger')).toBeVisible()
+async function expectNoHorizontalScroll(page) {
+    const { scrollWidth, innerWidth } = await headerState(page)
+    expect(scrollWidth, 'document horizontal scroll').toBeLessThanOrEqual(innerWidth)
 }
 
-for (const scale of scales) {
-    test.describe(`prototype header layout at deviceScaleFactor ${scale}`, () => {
-        test.use({ deviceScaleFactor: scale })
+function desktopTrigger(page, key) {
+    return page.locator(`.pcdr-prototype .nav-dropdown[data-nav-key="${key}"] > .nav-trigger`)
+}
 
-        for (const locale of locales) {
-            test(`${locale}: pill, burger and menu fit at every width`, async ({ page }) => {
-                const rows = []
+function desktopPanel(page, key) {
+    return page.locator(`.pcdr-prototype [data-dropdown="${key}"]`)
+}
 
-                for (const width of widths) {
-                    await page.setViewportSize({ width, height: 900 })
-                    await gotoHome(page, locale)
-                    const state = await prototypeState(page)
+test.describe('desktop horizontal navigation', () => {
+    for (const locale of locales) {
+        test(`${locale}: all widths fit one row without the hamburger`, async ({ page }) => {
+            for (const width of desktopWidths) {
+                await page.setViewportSize({ width, height: 900 })
+                await gotoHome(page, locale)
+                const state = await headerState(page)
 
-                    expect(state.scrollWidth, `${locale} ${width} horizontal scroll`).toBeLessThanOrEqual(state.innerWidth)
-                    expect(state.footer, `${locale} ${width} prototype footer`).not.toBeNull()
+                expect(state.scrollWidth, `${width} horizontal scroll`).toBeLessThanOrEqual(state.innerWidth)
+                expect(state.burger, `${width} hamburger`).toBeNull()
+                expect(state.desktopNav, `${width} desktop nav`).not.toBeNull()
+                expect(state.navActions, `${width} nav actions`).not.toBeNull()
+                expect(state.menuHidden, `${width} drawer hidden`).toBe(true)
+                expect(state.navItems.length, `${width} inline links`).toBeGreaterThanOrEqual(5)
 
-                    for (const [name, box] of [['pill', state.pill], ['brand', state.brand], ['burger', state.burger]]) {
-                        expect(box, `${locale} ${width} ${name}`).not.toBeNull()
-                        expect(inside(box, state.shell), `${locale} ${width} ${name} inside shell`).toBe(true)
-                    }
-                    expect(inside(state.brand, state.pill), `${locale} ${width} brand inside pill`).toBe(true)
-                    expect(inside(state.burger, state.pill), `${locale} ${width} burger inside pill`).toBe(true)
-                    expect(intersects(state.brand, state.burger), `${locale} ${width} brand/burger overlap`).toBe(false)
-                    expect(state.burgerExpanded, `${locale} ${width} burger state`).toBe('false')
-                    expect(state.menuHidden, `${locale} ${width} menu initially hidden`).toBe(true)
-
-                    const burger = page.locator('.pcdr-prototype .burger')
-                    const menu = page.locator('.pcdr-prototype .menu')
-                    await burger.click()
-                    await expect(menu).toBeVisible()
-                    const openState = await prototypeState(page)
-                    expect(openState.menu, `${locale} ${width} open menu`).not.toBeNull()
-                    expect(openState.menu.left, `${locale} ${width} menu left`).toBeGreaterThanOrEqual(-0.5)
-                    expect(openState.menu.right, `${locale} ${width} menu right`).toBeLessThanOrEqual(width + 0.5)
-                    expect(openState.burgerExpanded, `${locale} ${width} expanded burger`).toBe('true')
-
-                    await page.keyboard.press('Escape')
-                    await expect(menu).toBeHidden()
-                    await expect(burger).toBeFocused()
-
-                    rows.push({ locale, scale, width, pill: state.pill, menu: openState.menu })
+                for (const [name, box] of [
+                    ['pill', state.pill], ['brand', state.brand],
+                    ['desktop nav', state.desktopNav], ['actions', state.navActions],
+                ]) {
+                    expect(box, `${width} ${name}`).not.toBeNull()
+                    expect(inside(box, state.shell), `${width} ${name} inside shell`).toBe(true)
+                    expect(inside(box, state.pill), `${width} ${name} inside pill`).toBe(true)
                 }
 
-                mkdirSync(outputDir, { recursive: true })
-                writeFileSync(`${outputDir}/prototype-measurements-${locale}-${scale}.json`, JSON.stringify({
-                    locale, scale, rows,
-                }, null, 2))
-                console.log(`${locale} scale=${scale}: prototype pill/menu measured at ${widths.length} widths`)
-            })
-        }
-    })
-}
+                const tops = state.navItems.map((box) => box.top)
+                expect(Math.max(...tops) - Math.min(...tops), `${width} single row`).toBeLessThan(2)
 
-test.describe('prototype pill menu', () => {
-    test.use({ colorScheme: 'light' })
+                await expect(page.locator('.pcdr-prototype .burger')).toBeHidden()
+                await expect(page.locator('.pcdr-prototype .desktop-nav')).toBeVisible()
+            }
+        })
+    }
 
-    test('burger toggles the menu; outside click and Escape close it', async ({ page }) => {
-        await page.setViewportSize({ width: 1600, height: 900 })
-        await gotoHome(page, 'ar')
-        const burger = page.locator('.pcdr-prototype .burger')
-        const menu = page.locator('.pcdr-prototype .menu')
+    test('dropdowns open on hover, click and keyboard, with one open at a time', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await gotoHome(page, 'en')
+        const aboutTrigger = desktopTrigger(page, 'about')
+        const mediaTrigger = desktopTrigger(page, 'media')
+        const aboutPanel = desktopPanel(page, 'about')
+        const mediaPanel = desktopPanel(page, 'media')
 
-        await expect(menu).toBeHidden()
-        await expect(burger).toHaveAttribute('aria-expanded', 'false')
+        await aboutTrigger.hover()
+        await expect(aboutPanel).toBeVisible()
+        await page.mouse.move(4, 600, { steps: 5 })
+        await expect(aboutPanel).toBeHidden()
 
-        await burger.click()
-        await expect(menu).toBeVisible()
-        await expect(burger).toHaveAttribute('aria-expanded', 'true')
+        await aboutTrigger.click()
+        await expect(aboutPanel).toBeVisible()
+        await aboutTrigger.click()
+        await expect(aboutPanel).toBeHidden()
 
-        await burger.click()
-        await expect(menu).toBeHidden()
-        await expect(burger).toHaveAttribute('aria-expanded', 'false')
-
-        await burger.click()
-        await page.locator('footer.foot#contact').click({ position: { x: 5, y: 5 }, force: true })
-        await expect(menu).toBeHidden()
-        await expect(burger).toHaveAttribute('aria-expanded', 'false')
-
-        await burger.click()
+        await aboutTrigger.focus()
+        await page.keyboard.press('ArrowDown')
+        await expect(aboutPanel).toBeVisible()
+        await expect(aboutPanel.locator('a').first()).toBeFocused()
+        await page.keyboard.press('ArrowDown')
+        await expect(aboutPanel.locator('a').nth(1)).toBeFocused()
         await page.keyboard.press('Escape')
-        await expect(menu).toBeHidden()
-        await expect(burger).toBeFocused()
+        await expect(aboutPanel).toBeHidden()
+        await expect(aboutTrigger).toBeFocused()
+
+        await aboutTrigger.click()
+        await expect(aboutPanel).toBeVisible()
+        await mediaTrigger.click()
+        await expect(mediaPanel).toBeVisible()
+        await expect(aboutPanel).toBeHidden()
+
+        await page.mouse.click(640, 700)
+        await expect(mediaPanel).toBeHidden()
+        await expectNoHorizontalScroll(page)
     })
 
-    test('group toggles reveal only their own submenu and inert links stay spans', async ({ page }) => {
-        await page.setViewportSize({ width: 1600, height: 900 })
-        await gotoHome(page, 'en')
-        await page.locator('.pcdr-prototype .burger').click()
+    for (const locale of locales) {
+        test(`${locale}: dropdown panels stay inside the viewport`, async ({ page }) => {
+            for (const width of desktopWidths) {
+                await page.setViewportSize({ width, height: 900 })
+                await gotoHome(page, locale)
+                const trigger = desktopTrigger(page, 'about')
+                await trigger.click()
+                const panel = desktopPanel(page, 'about')
+                await expect(panel).toBeVisible()
+                const box = await panel.boundingBox()
+                expect(box.x, `${width} panel left`).toBeGreaterThanOrEqual(-0.5)
+                expect(box.x + box.width, `${width} panel right`).toBeLessThanOrEqual(width + 0.5)
+                await expectNoHorizontalScroll(page)
+                await page.keyboard.press('Escape')
+            }
+        })
+    }
 
-        const aboutTrigger = page.locator('.pcdr-prototype .mi-h[aria-controls="sub-about"]')
-        const mediaTrigger = page.locator('.pcdr-prototype .mi-h[aria-controls="sub-media"]')
-        await expect(aboutTrigger).toHaveAttribute('aria-expanded', 'true')
-        await expect(page.locator('#sub-about')).toBeVisible()
-        await expect(mediaTrigger).toHaveAttribute('aria-expanded', 'false')
-        await expect(page.locator('#sub-media')).toBeHidden()
+    test('compact lg layout collapses actions into a more dropdown', async ({ page }) => {
+        for (const locale of locales) {
+            await page.setViewportSize({ width: 1024, height: 900 })
+            await gotoHome(page, locale)
+            const more = desktopTrigger(page, 'more')
+            await expect(more).toBeVisible()
+            await expect(page.locator('.pcdr-prototype .cta--contact')).toBeHidden()
 
-        await mediaTrigger.click()
-        await expect(mediaTrigger).toHaveAttribute('aria-expanded', 'true')
-        await expect(page.locator('#sub-media')).toBeVisible()
-        await expect(aboutTrigger).toHaveAttribute('aria-expanded', 'false')
-        await expect(page.locator('#sub-about')).toBeHidden()
-
-        await mediaTrigger.click()
-        await expect(page.locator('#sub-media')).toBeHidden()
-
-        const inertAbout = page.locator('#sub-about .sub-inert').first()
-        await expect(inertAbout).toHaveCount(1)
-        expect(await inertAbout.evaluate((el) => el.tagName)).toBe('SPAN')
-        expect(await inertAbout.evaluate((el) => el.getAttribute('href'))).toBeNull()
-        for (const inert of await page.locator('.pcdr-prototype .mi-h.mi-inert').all()) {
-            expect(await inert.evaluate((el) => el.tagName)).toBe('SPAN')
+            await more.click()
+            const panel = desktopPanel(page, 'more')
+            await expect(panel).toBeVisible()
+            await expect(panel.locator('[data-nav-key="contact"]')).toHaveCount(1)
+            await expect(panel.locator('[data-nav-key="complaints"]')).toHaveCount(1)
         }
+
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await gotoHome(page, 'en')
+        await expect(desktopTrigger(page, 'more')).toBeHidden()
+        await expect(page.locator('.pcdr-prototype .cta--contact')).toBeVisible()
+        await expect(page.locator('.pcdr-prototype .cta--complaints')).toBeVisible()
     })
 
-    test('language row exposes both locales and marks the current one', async ({ page }) => {
-        await page.setViewportSize({ width: 1600, height: 900 })
-        await gotoHome(page, 'en')
-        await page.locator('.pcdr-prototype .burger').click()
+    test('active route highlights links and their parent group', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
 
-        const row = page.locator('.pcdr-prototype .lang-row')
-        await expect(row).toBeVisible()
+        await gotoPage(page, 'en', '/about/vision')
+        await expect(page.locator('.pcdr-prototype .nav-dropdown[data-nav-key="about"]'))
+            .toHaveClass(/is-active/)
+        await expect(desktopTrigger(page, 'about')).toHaveAttribute('aria-current', 'true')
+        await desktopTrigger(page, 'about').click()
+        await expect(desktopPanel(page, 'about').locator('[data-nav-key="about_vision"]'))
+            .toHaveAttribute('aria-current', 'page')
+
+        await gotoPage(page, 'en', '/programs')
+        await expect(page.locator('.pcdr-prototype .desktop-nav a[data-nav-key="programs"]'))
+            .toHaveAttribute('aria-current', 'page')
+        await expect(page.locator('.pcdr-prototype .desktop-nav li[data-nav-key="programs"]'))
+            .toHaveClass(/is-active/)
+
+        await gotoPage(page, 'ar', '/media/news')
+        await expect(page.locator('.pcdr-prototype .nav-dropdown[data-nav-key="media"]'))
+            .toHaveClass(/is-active/)
+        await desktopTrigger(page, 'media').click()
+        await expect(desktopPanel(page, 'media').locator('[data-nav-key="media_news"]'))
+            .toHaveAttribute('aria-current', 'page')
+    })
+
+    test('language switcher is available and marks the current locale', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await gotoHome(page, 'en')
+        const row = page.locator('.pcdr-prototype .lang-switch')
         await expect(row.locator('a')).toHaveCount(2)
-        await expect(row.locator('a[aria-current="page"]')).toHaveCount(1)
-        await expect(row.locator('a[lang="en"]')).toHaveAttribute('aria-current', 'page')
+        await expect(row.locator('a[aria-current="page"]')).toHaveAttribute('lang', 'en')
         await expect(row.locator('a[lang="ar"]')).toHaveAttribute('href', /\/ar\/?$/)
     })
+})
 
-    test('submenu links switch the matching prototype tabs', async ({ page }) => {
-        await page.setViewportSize({ width: 1600, height: 900 })
+test.describe('mobile drawer below lg', () => {
+    for (const locale of locales) {
+        for (const width of mobileWidths) {
+            test(`${locale} ${width}: hamburger drawer uses the same menu data`, async ({ page }) => {
+                await page.setViewportSize({ width, height: 844 })
+                await gotoHome(page, locale)
+                const burger = page.locator('.pcdr-prototype .burger')
+                const menu = page.locator('.pcdr-prototype .menu')
+
+                await expect(burger).toBeVisible()
+                await expect(page.locator('.pcdr-prototype .desktop-nav')).toBeHidden()
+                await expect(menu).toBeHidden()
+
+                await burger.click()
+                await expect(menu).toBeVisible()
+                await expect(menu.locator(':scope > .mi[data-nav-key]')).toHaveCount(7)
+                await expect(menu.locator('.lang-row a')).toHaveCount(2)
+                await expectNoHorizontalScroll(page)
+            })
+        }
+    }
+
+    test('groups open as accordions and the active child is route-driven', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
         await gotoHome(page, 'en')
-        const burger = page.locator('.pcdr-prototype .burger')
-        const menu = page.locator('.pcdr-prototype .menu')
-
-        await burger.click()
-        await page.locator('#sub-about a[href="#about"]').first().click()
-        await expect(page.locator('#about-vision')).toBeVisible()
-        await expect(page.locator('#about-mission')).toBeHidden()
-        await expect(menu).toBeHidden()
-
-        await burger.click()
-        await page.locator('#sub-media a[href="#news"]').nth(1).click()
-        await expect(page.locator('#tab-publications')).toHaveAttribute('aria-selected', 'true')
-        await expect(page.locator('#p-publications')).toBeVisible()
-        await expect(menu).toBeHidden()
-    })
-
-    test('open menu stays readable over the pill', async ({ page }) => {
-        await page.setViewportSize({ width: 1600, height: 900 })
-        await gotoHome(page, 'ar')
-        await expect(page.locator('.pcdr-prototype .pill')).toBeVisible()
         await page.locator('.pcdr-prototype .burger').click()
+        const menu = page.locator('.pcdr-prototype .menu')
+        const about = menu.locator('.mi[data-nav-key="about"] > .mi-h')
+        const media = menu.locator('.mi[data-nav-key="media"] > .mi-h')
 
-        const style = await page.locator('.pcdr-prototype .menu').evaluate((el) => {
-            const cs = getComputedStyle(el)
-            return { background: cs.backgroundColor, color: cs.color }
-        })
-        expect(style.background).toBe('rgb(255, 255, 255)')
-        expect(style.color).toBe('rgb(20, 33, 59)')
+        await about.click()
+        await expect(about).toHaveAttribute('aria-expanded', 'true')
+        await expect(menu.locator('#mobile-sub-about')).toBeVisible()
+        await expect(media).toHaveAttribute('aria-expanded', 'false')
+
+        await media.click()
+        await expect(media).toHaveAttribute('aria-expanded', 'true')
+        await expect(menu.locator('#mobile-sub-media')).toBeVisible()
+        await expect(about).toHaveAttribute('aria-expanded', 'false')
+        await expect(menu.locator('#mobile-sub-about')).toBeHidden()
+
+        await page.keyboard.press('Escape')
+        await expect(menu).toBeHidden()
+        await expect(page.locator('.pcdr-prototype .burger')).toBeFocused()
+
+        await gotoPage(page, 'ar', '/about/vision')
+        await page.locator('.pcdr-prototype .burger').click()
+        await expect(menu.locator('.mi[data-nav-key="about"] > .mi-h'))
+            .toHaveAttribute('aria-expanded', 'true')
+        await expect(menu.locator('[data-nav-key="about_vision"]'))
+            .toHaveAttribute('aria-current', 'page')
+    })
+
+    test('outside click closes the drawer', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 844 })
+        await gotoHome(page, 'ar')
+        await page.locator('.pcdr-prototype .burger').click()
+        const menu = page.locator('.pcdr-prototype .menu')
+        await expect(menu).toBeVisible()
+        await page.mouse.click(180, 700)
+        await expect(menu).toBeHidden()
     })
 })
 
-test.describe('prototype menu and footer on mobile', () => {
-    test.use({ viewport: { width: 390, height: 844 } })
+test.describe('axe-core on the public header', () => {
+    test('desktop header with the dropdown closed and open', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await gotoHome(page, 'en')
+        const analyze = () => new AxeBuilder({ page })
+            .include('.pcdr-prototype .head')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
 
-    for (const locale of locales) {
-        test(`${locale}: burger labels, language row and prototype footer`, async ({ page }) => {
-            await gotoHome(page, locale)
-            const burger = page.locator('.pcdr-prototype .burger')
-            const menu = page.locator('.pcdr-prototype .menu')
+        expect((await analyze()).violations).toEqual([])
+        await desktopTrigger(page, 'about').click()
+        await expect(desktopPanel(page, 'about')).toBeVisible()
+        expect((await analyze()).violations).toEqual([])
+    })
 
-            await expect(burger).toBeVisible()
-            await expect(menu).toBeHidden()
-            await burger.click()
-            await expect(menu).toBeVisible()
+    test('mobile drawer closed and open', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await gotoHome(page, 'ar')
+        const analyze = () => new AxeBuilder({ page })
+            .include('.pcdr-prototype .head')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
 
-            const labels = (await menu.locator(':scope > .mi > .mi-h').allTextContents()).map((label) => label.trim())
-            expect(labels).toEqual(prototypeLabels[locale])
-            await expect(menu.locator('.lang-row')).toBeVisible()
-            await expect(page.locator('footer.foot#contact')).toHaveCount(1)
-            await expect(page.locator('footer.ps-footer')).toHaveCount(0)
-        })
-    }
+        expect((await analyze()).violations).toEqual([])
+        await page.locator('.pcdr-prototype .burger').click()
+        await expect(page.locator('.pcdr-prototype .menu')).toBeVisible()
+        expect((await analyze()).violations).toEqual([])
+    })
 })
 
-test.describe('axe-core on the prototype header', () => {
-    for (const locale of locales) {
-        test(`${locale}: no violations with the menu closed and open`, async ({ page }) => {
-            await page.setViewportSize({ width: 1600, height: 900 })
-            await gotoHome(page, locale)
-
-            const closed = await new AxeBuilder({ page })
-                .include('.pcdr-prototype .head')
-                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-                .analyze()
-            expect(closed.violations, 'closed menu').toEqual([])
-
-            await page.locator('.pcdr-prototype .burger').click()
-            await expect(page.locator('.pcdr-prototype .menu')).toBeVisible()
-            const open = await new AxeBuilder({ page })
-                .include('.pcdr-prototype .head')
-                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-                .analyze()
-            expect(open.violations, 'open menu').toEqual([])
-        })
-    }
-})
-
-test('save before/after screenshots of the prototype header at 1280, 1366 and 1600', async ({ page }) => {
+test('capture header screenshots for visual review', async ({ page }) => {
     mkdirSync(`${outputDir}/after`, { recursive: true })
     for (const locale of locales) {
-        for (const width of [1280, 1366, 1600]) {
+        for (const width of [1024, 1280, 1440, 390]) {
             await page.setViewportSize({ width, height: 900 })
             await gotoHome(page, locale)
-            await expect(page.locator('.pcdr-prototype .burger')).toBeVisible()
             await page.screenshot({
-                path: `${outputDir}/after/${locale}-${width}-prototype-closed.png`,
-                clip: { x: 0, y: 0, width, height: 90 },
-            })
-            await page.locator('.pcdr-prototype .burger').click()
-            await expect(page.locator('.pcdr-prototype .menu')).toBeVisible()
-            await page.waitForTimeout(200)
-            await page.screenshot({
-                path: `${outputDir}/after/${locale}-${width}-prototype-open.png`,
-                clip: { x: 0, y: 0, width, height: 420 },
+                path: `${outputDir}/after/${locale}-${width}-header.png`,
+                clip: { x: 0, y: 0, width, height: 130 },
             })
         }
     }
