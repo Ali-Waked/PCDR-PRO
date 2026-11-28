@@ -31,11 +31,11 @@ final class WorkflowFeedback
 
         return [
             'type' => 'invalid_transition',
-            'title' => __('website.ui.cms_pillars_page.alert.invalid_title', [], $locale),
-            'message' => __('website.ui.cms_pillars_page.alert.invalid_message', [], $locale),
+            'title' => __('website.ui.cms_workflow.alert.invalid_title', [], $locale),
+            'message' => __('website.ui.cms_workflow.alert.invalid_message', [], $locale),
             'current' => ['value' => $current->value, 'label' => $currentLabel],
             'requested' => ['value' => $requested->value, 'label' => $requestedLabel],
-            'reason' => __('website.ui.cms_pillars_page.alert.invalid_reason', [
+            'reason' => __('website.ui.cms_workflow.alert.invalid_reason', [
                 'current' => $currentLabel,
                 'requested' => $requestedLabel,
             ], $locale),
@@ -44,13 +44,13 @@ final class WorkflowFeedback
                 $path,
             ),
             'nextAction' => $nextAction,
-            'nextLabel' => __('website.ui.cms_pillars_page.alert.next_action_label', [], $locale),
-            'noNextLabel' => __('website.ui.cms_pillars_page.alert.no_next_available', [], $locale),
-            'sequenceLabel' => __('website.ui.cms_pillars_page.alert.required_sequence', [], $locale),
-            'currentLabel' => __('website.ui.cms_pillars_page.alert.current_status', [], $locale),
-            'requestedLabel' => __('website.ui.cms_pillars_page.alert.requested_status', [], $locale),
-            'understoodLabel' => __('website.ui.cms_pillars_page.alert.understood', [], $locale),
-            'detailsLabel' => __('website.ui.cms_pillars_page.alert.view_details', [], $locale),
+            'nextLabel' => __('website.ui.cms_workflow.alert.next_action_label', [], $locale),
+            'noNextLabel' => __('website.ui.cms_workflow.alert.no_next_available', [], $locale),
+            'sequenceLabel' => __('website.ui.cms_workflow.alert.required_sequence', [], $locale),
+            'currentLabel' => __('website.ui.cms_workflow.alert.current_status', [], $locale),
+            'requestedLabel' => __('website.ui.cms_workflow.alert.requested_status', [], $locale),
+            'understoodLabel' => __('website.ui.cms_workflow.alert.understood', [], $locale),
+            'detailsLabel' => __('website.ui.cms_workflow.alert.view_details', [], $locale),
         ];
     }
 
@@ -166,10 +166,10 @@ final class WorkflowFeedback
     {
         return [
             'type' => $type,
-            'title' => __("website.ui.cms_pillars_page.alert.{$titleKey}", [], $locale),
-            'message' => __("website.ui.cms_pillars_page.alert.{$type}_message", [], $locale),
-            'understoodLabel' => __('website.ui.cms_pillars_page.alert.understood', [], $locale),
-            'detailsLabel' => __('website.ui.cms_pillars_page.alert.view_details', [], $locale),
+            'title' => __("website.ui.cms_workflow.alert.{$titleKey}", [], $locale),
+            'message' => __("website.ui.cms_workflow.alert.{$type}_message", [], $locale),
+            'understoodLabel' => __('website.ui.cms_workflow.alert.understood', [], $locale),
+            'detailsLabel' => __('website.ui.cms_workflow.alert.view_details', [], $locale),
         ];
     }
 }

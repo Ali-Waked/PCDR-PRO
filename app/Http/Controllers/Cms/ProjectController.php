@@ -143,10 +143,10 @@ final class ProjectController extends ContentController
             [
                 'key' => 'pillar',
                 'label' => (string) __('website.ui.cms_content_page.filters.pillar', [], $locale),
-                'options' => StrategicPillar::query()->with('translations')->orderBy('code')->get()
+                'options' => StrategicPillar::query()->with('translations')->orderBy('display_order')->orderBy('id')->get()
                     ->map(fn (StrategicPillar $pillar): array => [
                         'value' => $pillar->id,
-                        'label' => (string) ($pillar->t('title', $locale) ?: $pillar->t('title') ?: $pillar->code),
+                        'label' => (string) ($pillar->t('title', $locale) ?: $pillar->t('title')),
                     ])->all(),
             ],
             [
@@ -170,7 +170,7 @@ final class ProjectController extends ContentController
                     'id' => $program->id,
                     'label' => (string) ($program->t('title', $locale) ?: $program->t('title')),
                 ])->all(),
-            'pillars' => StrategicPillar::query()->with('translations')->orderBy('code')->get()
+            'pillars' => StrategicPillar::query()->with('translations')->orderBy('display_order')->orderBy('id')->get()
                 ->map(fn (StrategicPillar $pillar): array => [
                     'id' => $pillar->id,
                     'label' => (string) ($pillar->t('title', $locale) ?: $pillar->t('title')),

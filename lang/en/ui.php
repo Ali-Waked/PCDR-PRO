@@ -494,7 +494,7 @@ return [
         'platform_settings' => 'Platform settings',
         'cms_dashboard' => 'Content dashboard',
         'content_management' => 'Content Management',
-        'pillars' => 'Strategic pillars',
+        'pillars' => 'Strategic Goals',
         'programs' => 'Programmes',
         'projects' => 'Projects',
         'news' => 'News',
@@ -621,7 +621,7 @@ return [
             'programs' => 'Programs',
             'projects' => 'Projects',
             'publications' => 'Publications',
-            'pillars' => 'Strategic pillars',
+            'pillars' => 'Strategic Goals',
             'media' => 'Media library',
         ],
         'pending' => [

@@ -1222,6 +1222,46 @@
     box-shadow: var(--pc-shadow-sm);
 }
 
+.pc-tab__error-dot {
+    display: inline-block;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-start: 7px;
+    border-radius: 50%;
+    background: var(--pc-danger, #c0392b);
+    vertical-align: middle;
+}
+
+.pc-field__hint {
+    display: block;
+    margin-block-start: 5px;
+    font-size: 0.75rem;
+    color: var(--pc-muted);
+}
+
+.pc-preview-disabled {
+    display: inline-flex;
+    cursor: not-allowed;
+}
+
+.pc-revisions {
+    border: 1px solid var(--pc-border);
+    border-radius: 12px;
+    background: var(--pc-surface);
+}
+
+.pc-revisions > summary {
+    padding: 12px 14px;
+    color: var(--pc-teal);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pc-revisions > summary:focus-visible {
+    outline: 2px solid var(--pc-teal);
+    outline-offset: 2px;
+}
+
 /* ---------- Toolbars, tables and pagination ---------- */
 
 .pc-toolbar {
@@ -3558,6 +3598,31 @@ html[lang='ar'] .auth-intro__identity strong {
     .pc-card__head > *,
     .pc-card__body > * {
         min-inline-size: 0;
+    }
+
+    .pc-goals-form {
+        padding-block-end: 84px;
+    }
+
+    .pc-goals-form-actions {
+        position: sticky;
+        inset-inline: 0;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        z-index: 20;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-inline: -12px;
+        padding: 10px 12px;
+        border: 1px solid var(--pc-border);
+        border-radius: 14px;
+        background: var(--pc-surface-elevated);
+        box-shadow: var(--pc-shadow);
+    }
+
+    .pc-goals-form-actions .pc-btn {
+        justify-content: center;
+        inline-size: 100%;
     }
 
     .pc-search {

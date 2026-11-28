@@ -20,7 +20,7 @@ const { t, localPath, formatDate } = useI18n()
 const libraryMetrics = computed(() => [
     { key: 'articles', label: t('ui.articles'), value: props.metrics.articles, icon: 'newspaper', href: localPath('cms/news') },
     { key: 'publications', label: t('ui.documents'), value: props.metrics.publications, icon: 'folder', href: localPath('cms/publications') },
-    { key: 'pillars', label: t('ui.cms_pillars'), value: props.metrics.pillars, icon: 'layers', tone: 'sand', href: localPath('cms/pillars') },
+    { key: 'pillars', label: t('ui.cms_goals_page.title'), value: props.metrics.pillars, icon: 'layers', tone: 'sand', href: localPath('cms/pillars') },
     { key: 'media', label: t('ui.cms_media'), value: props.metrics.media, icon: 'image', tone: 'navy', href: localPath('cms/media') },
 ])
 

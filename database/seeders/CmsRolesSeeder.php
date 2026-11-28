@@ -34,7 +34,7 @@ final class CmsRolesSeeder extends Seeder
         $publish = [
             'news.publish', 'news.unpublish',
             'programs.publish', 'programs.unpublish', 'projects.publish', 'projects.unpublish',
-            'publications.publish', 'publications.unpublish', 'pillars.publish',
+            'publications.publish', 'publications.unpublish', 'pillars.publish', 'pillars.unpublish',
             'directory_partners.publish', 'directory_partners.unpublish',
         ];
         $inquiries = [

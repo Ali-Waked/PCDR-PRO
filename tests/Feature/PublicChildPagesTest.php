@@ -42,8 +42,8 @@ final class PublicChildPagesTest extends TestCase
             'page' => 'about_objectives',
             'group' => 'about',
             'sibling' => '/about/vision',
-            'labels' => ['ar' => 'أهدافنا الاستراتيجية', 'en' => 'Our strategic objectives'],
-            'contentKeys' => ['objectives', 'values', 'pillars'],
+            'labels' => ['ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Goals'],
+            'contentKeys' => ['goals'],
         ],
         [
             'path' => '/about/achievements',
@@ -52,7 +52,7 @@ final class PublicChildPagesTest extends TestCase
             'group' => 'about',
             'sibling' => '/about/board',
             'labels' => ['ar' => 'إنجازاتنا بالأرقام', 'en' => 'Our achievements in numbers'],
-            'contentKeys' => ['achievements', 'pillars'],
+            'contentKeys' => ['achievements', 'goals'],
         ],
         [
             'path' => '/about/board',

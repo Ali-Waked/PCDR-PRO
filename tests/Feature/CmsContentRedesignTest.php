@@ -64,15 +64,13 @@ final class CmsContentRedesignTest extends TestCase
     private function createPillar(string $code, string $title): StrategicPillar
     {
         $pillar = StrategicPillar::create([
-            'code' => $code,
             'status' => ContentStatus::Published->value,
             'display_order' => 1,
         ]);
 
-        foreach (['ar' => $title, 'en' => $code.' pillar'] as $locale => $value) {
+        foreach (['ar' => $title, 'en' => $code.' goal'] as $locale => $value) {
             $pillar->translations()->create([
                 'locale' => $locale,
-                'slug' => strtolower($code).'-'.$locale,
                 'title' => $value,
             ]);
         }

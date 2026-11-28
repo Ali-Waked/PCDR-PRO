@@ -10,8 +10,6 @@ use App\Models\Concerns\Publishable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -23,8 +21,7 @@ class StrategicPillar extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'code', 'status', 'published_at', 'featured_image_id',
-        'display_order', 'is_featured',
+        'status', 'published_at', 'display_order',
     ];
 
     protected function casts(): array
@@ -32,13 +29,12 @@ class StrategicPillar extends Model
         return [
             'status' => ContentStatus::class,
             'published_at' => 'datetime',
-            'is_featured' => 'boolean',
             'display_order' => 'integer',
         ];
     }
 
     /**
-     * Search code and translated title, short title, slug and description.
+     * Search translated goal titles and plain-text descriptions.
      * Values are bound by Eloquent; LIKE wildcards in user input are escaped.
      */
     public function scopeSearch(Builder $query, ?string $term): Builder
@@ -51,14 +47,9 @@ class StrategicPillar extends Model
 
         $needle = '%'.addcslashes($term, '%_\\').'%';
 
-        return $query->where(function (Builder $query) use ($needle): void {
-            $query->where('code', 'like', $needle)
-                ->orWhereHas('translations', function (Builder $query) use ($needle): void {
-                    $query->where('title', 'like', $needle)
-                        ->orWhere('short_title', 'like', $needle)
-                        ->orWhere('description', 'like', $needle)
-                        ->orWhere('slug', 'like', $needle);
-                });
+        return $query->whereHas('translations', function (Builder $query) use ($needle): void {
+            $query->where('title', 'like', $needle)
+                ->orWhere('description', 'like', $needle);
         });
     }
 
@@ -83,16 +74,6 @@ class StrategicPillar extends Model
         return 'strategic_pillar_id';
     }
 
-    public function featuredImage(): BelongsTo
-    {
-        return $this->belongsTo(Media::class, 'featured_image_id');
-    }
-
-    public function media(): BelongsToMany
-    {
-        return $this->belongsToMany(Media::class, 'pillar_media')->withPivot('usage', 'sort_order');
-    }
-
     public function programs(): HasMany
     {
         return $this->hasMany(Program::class);
@@ -111,24 +92,5 @@ class StrategicPillar extends Model
     public function publications(): HasMany
     {
         return $this->hasMany(Publication::class);
-    }
-
-    public function objectiveLines(): array
-    {
-        return $this->splitLines($this->t('objectives'));
-    }
-
-    public function targetGroupLines(): array
-    {
-        return $this->splitLines($this->t('target_groups'));
-    }
-
-    private function splitLines(?string $value): array
-    {
-        if (! $value) {
-            return [];
-        }
-
-        return array_values(array_filter(array_map('trim', preg_split('/\R+/u', $value) ?: [])));
     }
 }

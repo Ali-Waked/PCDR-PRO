@@ -300,11 +300,10 @@ final class CmsEditorialToolsTest extends TestCase
                     && $options->firstWhere('id', $restrictedDocument->getKey())['restricted'] === true
                     && str_contains($options->firstWhere('id', $restrictedDocument->getKey())['url'], 'signature=')));
 
-        $pillar = StrategicPillar::create(['code' => 'ED', 'status' => 'draft', 'display_order' => 0]);
+        $pillar = StrategicPillar::create(['status' => 'draft', 'display_order' => 0]);
         $pillar->translations()->create([
             'locale' => self::LOCALE,
-            'slug' => 'editorial-pillar',
-            'title' => 'Pillar title',
+            'title' => 'Goal title',
         ]);
 
         $this->actingAs($this->userWith(['pillars.view']))

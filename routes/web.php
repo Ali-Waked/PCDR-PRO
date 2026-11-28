@@ -173,6 +173,7 @@ Route::prefix('{locale}')
                     Route::get('/pillars/{content}/edit', [CmsPillarController::class, 'edit'])->name('pillars.edit');
                     Route::put('/pillars/{content}', [CmsPillarController::class, 'update'])->name('pillars.update');
                     Route::delete('/pillars/{content}', [CmsPillarController::class, 'destroy'])->name('pillars.destroy');
+                    Route::post('/pillars/reorder', [CmsPillarController::class, 'reorder'])->name('pillars.reorder');
                     Route::post('/pillars/{content}/status', [CmsPillarController::class, 'status'])->name('pillars.status');
                 });
 

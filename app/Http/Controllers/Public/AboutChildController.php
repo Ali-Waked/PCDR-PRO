@@ -28,15 +28,15 @@ final class AboutChildController extends PublicController
             'page' => 'about_objectives',
             'component' => 'Public/About/Objectives',
             'method' => 'aboutObjectives',
-            'title' => ['ar' => 'أهدافنا الاستراتيجية', 'en' => 'Our strategic objectives'],
-            'description' => ['ar' => 'الأهداف والمحاور الاستراتيجية المعتمدة لعمل الجمعية.', 'en' => 'The published strategic objectives and focus areas of PCDR.'],
+            'title' => ['ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Goals'],
+            'description' => ['ar' => 'الأهداف الاستراتيجية المعتمدة لعمل الجمعية كما تنشرها المصادر المعتمدة.', 'en' => 'The published strategic goals of PCDR.'],
         ],
         'achievements' => [
             'page' => 'about_achievements',
             'component' => 'Public/About/Achievements',
             'method' => 'aboutAchievements',
             'title' => ['ar' => 'إنجازاتنا بالأرقام', 'en' => 'Our achievements in numbers'],
-            'description' => ['ar' => 'إنجازات الجمعية ومحاور العمل كما تنشرها المصادر المعتمدة.', 'en' => 'Published achievements and focus areas of PCDR.'],
+            'description' => ['ar' => 'إنجازات الجمعية وأهدافها الاستراتيجية كما تنشرها المصادر المعتمدة.', 'en' => 'Published achievements and strategic goals of PCDR.'],
         ],
         'board' => [
             'page' => 'about_board',

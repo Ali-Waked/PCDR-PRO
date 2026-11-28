@@ -39,7 +39,6 @@ final class DirectionalIconsTest extends TestCase
             'js/Pages/Cms/Inquiries/Show.vue',
             'js/Pages/Cms/Content/Preview.vue',
             'js/Pages/Cms/Content/Edit.vue',
-            'js/Components/Dashboard/WorkflowAlert.vue',
             'js/Components/Dashboard/AccountActivityWidget.vue',
             'js/Components/EmailTemplates/TemplateWizard.vue',
         ];

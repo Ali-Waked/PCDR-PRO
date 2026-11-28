@@ -494,7 +494,7 @@ return [
         'platform_settings' => 'إعدادات المنصة',
         'cms_dashboard' => 'لوحة المحتوى',
         'content_management' => 'إدارة محتوى الموقع',
-        'pillars' => 'المحاور الاستراتيجية',
+        'pillars' => 'الأهداف الاستراتيجية',
         'programs' => 'البرامج',
         'projects' => 'المشاريع',
         'news' => 'الأخبار',
@@ -621,7 +621,7 @@ return [
             'programs' => 'البرامج',
             'projects' => 'المشاريع',
             'publications' => 'الإصدارات',
-            'pillars' => 'المحاور الاستراتيجية',
+            'pillars' => 'الأهداف الاستراتيجية',
             'media' => 'مكتبة الوسائط',
         ],
         'pending' => [

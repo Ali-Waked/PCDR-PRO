@@ -9,8 +9,6 @@ import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import MetricCard from '../../../Components/Dashboard/MetricCard.vue'
 import StatusSelect from '../../../Components/Selection/StatusSelect.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
-import WorkflowAlert from '../../../Components/Dashboard/WorkflowAlert.vue'
-import WorkflowTransitionDialog from '../../../Components/Dashboard/WorkflowTransitionDialog.vue'
 import { useI18n } from '../../../composables/useI18n'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 
@@ -25,36 +23,33 @@ const props = defineProps({
     counts: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({ search: '', status: 'all' }) },
     statuses: { type: Array, default: () => [] },
-    workflow: { type: Object, default: () => ({ actions: {}, paths: {}, statusLabels: {} }) },
     can: { type: Object, default: () => ({}) },
 })
 
-const { t, localPath, formatDate, flash, page } = useI18n()
+const { t, localPath, formatDate, page } = useI18n()
 const { confirmDelete, finishConfirmation } = useAdminNotifications()
 
 const basePath = computed(() => localPath('cms/pillars'))
-const title = computed(() => props.pageTitle || props.label || t('ui.cms_pillars'))
-const description = computed(() => props.pageDescription || t('ui.cms_pillars_page.description'))
+const title = computed(() => props.pageTitle || props.label || t('ui.cms_goals_page.title'))
+const description = computed(() => props.pageDescription || t('ui.cms_goals_page.description'))
 const breadcrumb = computed(() => [
-    { label: t('ui.cms_pillars_page.breadcrumb'), href: localPath('cms') },
+    { label: t('ui.cms_goals_page.breadcrumb'), href: localPath('cms') },
     { label: title.value },
 ])
 
 const searchTerm = ref(props.filters?.search ?? '')
 const selectedStatus = ref(props.filters?.status ?? 'all')
 const processing = ref(false)
-const transitionBusy = ref(false)
+const reordering = ref(false)
+const togglingId = ref(null)
 const deleteBusy = ref(false)
-const workflowOpen = ref(false)
-const workflowItem = ref(null)
-const selectedTarget = ref('')
 let debounceTimer = null
 
 const hasFilters = computed(() => Boolean(searchTerm.value.trim()) || selectedStatus.value !== 'all')
 const filtered = computed(() => Boolean(props.filters?.search) || props.filters?.status !== 'all')
 
 const statusOptions = computed(() => [
-    { value: 'all', label: t('ui.cms_pillars_page.all_statuses'), description: '', tone: 'slate' },
+    { value: 'all', label: t('ui.cms_goals_page.all_statuses'), description: '', tone: 'slate' },
     ...props.statuses.map((status) => ({
         value: status.value,
         label: status.label,
@@ -65,34 +60,31 @@ const statusOptions = computed(() => [
 const stats = computed(() => [
     { key: 'all', label: t('ui.all'), value: props.counts?.all ?? 0, icon: 'layers', tone: 'teal' },
     { key: 'published', label: t('ui.published'), value: props.counts?.published ?? 0, icon: 'check', tone: 'teal' },
-    { key: 'pending_review', label: t('ui.pending_review'), value: props.counts?.pending_review ?? 0, icon: 'clock', tone: 'sand' },
-    { key: 'approved', label: t('ui.approved'), value: props.counts?.approved ?? 0, icon: 'shield', tone: 'navy' },
-    { key: 'draft', label: t('ui.draft'), value: props.counts?.draft ?? 0, icon: 'file', tone: 'teal' },
-    { key: 'archived', label: t('ui.archived'), value: props.counts?.archived ?? 0, icon: 'inbox', tone: 'navy' },
+    { key: 'draft', label: t('ui.cms_goals_page.hidden'), value: props.counts?.draft ?? 0, icon: 'eye-off', tone: 'slate' },
 ])
 
 const columns = computed(() => [
-    { key: 'code', label: t('ui.cms_pillars_page.code') },
-    { key: 'pillar', label: t('ui.cms_pillars_page.pillar') },
-    { key: 'status', label: t('ui.cms_pillars_page.status') },
-    { key: 'locales', label: t('ui.cms_pillars_page.locales') },
-    { key: 'updated', label: t('ui.cms_pillars_page.updated') },
+    { key: 'order', label: t('ui.cms_goals_page.order') },
+    { key: 'goal', label: t('ui.cms_goals_page.goal') },
+    { key: 'status', label: t('ui.cms_goals_page.status') },
+    { key: 'locales', label: t('ui.cms_goals_page.locales') },
+    { key: 'updated', label: t('ui.cms_goals_page.updated') },
     { key: 'actions', label: t('ui.cms_actions'), align: 'end' },
 ])
 
-const summary = computed(() => translate('ui.cms_pillars_page.showing', {
+const summary = computed(() => translate('ui.cms_goals_page.showing', {
     from: props.pagination?.from ?? 0,
     to: props.pagination?.to ?? 0,
     total: props.pagination?.total ?? 0,
 }))
 
 const emptyTitle = computed(() => filtered.value
-    ? t('ui.cms_pillars_page.empty_filtered_title')
-    : t('ui.cms_pillars_page.empty_title'))
+    ? t('ui.cms_goals_page.empty_filtered_title')
+    : t('ui.cms_goals_page.empty_title'))
 
 const emptyMessage = computed(() => filtered.value
-    ? t('ui.cms_pillars_page.empty_filtered_message')
-    : t('ui.cms_pillars_page.empty_message'))
+    ? t('ui.cms_goals_page.empty_filtered_message')
+    : t('ui.cms_goals_page.empty_message'))
 
 function translate(key, replacements = {}) {
     let value = String(t(key) ?? '')
@@ -155,56 +147,31 @@ function clearFilters() {
     applyFilters(true)
 }
 
-function actionsFor(item) {
-    return props.workflow?.actions?.[item.status] ?? []
+function canToggle(item) {
+    const permission = item.status === 'published' ? 'unpublish' : 'publish'
+
+    return props.can?.[permission] !== false && togglingId.value === null && ! page.processing
 }
 
-function openWorkflow(item, target = '') {
-    if (transitionBusy.value) {
+function toggleStatus(item) {
+    if (! canToggle(item)) {
         return
     }
 
-    const actions = actionsFor(item)
-    workflowItem.value = item
-    selectedTarget.value = target && actions.some((action) => action.value === target)
-        ? target
-        : (actions[0]?.value ?? '')
-    workflowOpen.value = true
-}
-
-function closeWorkflow() {
-    if (transitionBusy.value) {
-        return
-    }
-    workflowOpen.value = false
-    workflowItem.value = null
-    selectedTarget.value = ''
-}
-
-function submitTransition(target) {
-    if (!workflowItem.value || !target || transitionBusy.value) {
-        return
-    }
-
-    transitionBusy.value = true
-    router.post(`${basePath.value}/${workflowItem.value.id}/status`, {
-        status: target,
+    togglingId.value = item.id
+    router.post(`${basePath.value}/${item.id}/status`, {
+        status: item.status === 'published' ? 'draft' : 'published',
         filters: filterPayload(),
     }, {
         preserveScroll: true,
         preserveState: true,
-        onFinish: () => {
-            transitionBusy.value = false
-            workflowOpen.value = false
-            workflowItem.value = null
-            selectedTarget.value = ''
-        },
+        onFinish: () => { togglingId.value = null },
     })
 }
 
 async function remove(item) {
-    if (! (await confirmDelete(item.title || `#${item.id}`, {
-        message: t('ui.cms_pillars_page.delete_confirm'),
+    if (deleteBusy.value || ! (await confirmDelete(item.title || `#${item.id}`, {
+        message: t('ui.cms_goals_page.delete_confirm'),
     }))) {
         return
     }
@@ -216,6 +183,36 @@ async function remove(item) {
             deleteBusy.value = false
             finishConfirmation()
         },
+    })
+}
+
+function canMove(item, direction) {
+    const index = props.items.findIndex((entry) => entry.id === item.id)
+    const target = index + direction
+
+    return props.can?.update !== false
+        && ! reordering.value
+        && ! page.processing
+        && index >= 0
+        && target >= 0
+        && target < props.items.length
+}
+
+function move(item, direction) {
+    if (! canMove(item, direction)) {
+        return
+    }
+
+    const ids = props.items.map((entry) => entry.id)
+    const index = ids.indexOf(item.id)
+    const target = index + direction
+    ;[ids[index], ids[target]] = [ids[target], ids[index]]
+
+    reordering.value = true
+    router.post(`${basePath.value}/reorder`, { ids }, {
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => { reordering.value = false },
     })
 }
 
@@ -232,12 +229,10 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
         :title="title"
         :subtitle="description"
         :breadcrumb="breadcrumb"
-        :eyebrow="t('ui.cms_pillars_page.breadcrumb')"
+        :eyebrow="t('ui.cms_goals_page.breadcrumb')"
     >
         <div class="pc-stack pc-pillars-page pcdr-enter">
-            <WorkflowAlert :workflow="flash.workflow || {}" compact />
-
-            <section class="pc-pillars-stats" :aria-label="t('ui.cms_pillars_page.workflow')">
+            <section class="pc-pillars-stats" :aria-label="t('ui.cms_goals_page.title')">
                 <MetricCard
                     v-for="stat in stats"
                     :key="stat.key"
@@ -250,13 +245,13 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
 
             <div class="pc-pillars-toolbar">
                 <label class="pc-pillars-search">
-                    <span class="sr-only">{{ t('ui.cms_pillars_page.search') }}</span>
+                    <span class="sr-only">{{ t('ui.cms_goals_page.search') }}</span>
                     <UiIcon name="search" :size="17" />
                     <input
                         v-model="searchTerm"
                         type="search"
                         autocomplete="off"
-                        :placeholder="t('ui.cms_pillars_page.search')"
+                        :placeholder="t('ui.cms_goals_page.search')"
                         :disabled="processing || page.processing"
                         @input="queueSearch"
                     >
@@ -265,12 +260,12 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
 
                 <StatusSelect
                     v-model="selectedStatus"
-                    :label="t('ui.cms_pillars_page.status_filter')"
+                    :label="t('ui.cms_goals_page.status_filter')"
                     :options="statusOptions"
-                    :placeholder="t('ui.cms_pillars_page.all_statuses')"
+                    :placeholder="t('ui.cms_goals_page.all_statuses')"
                     :empty-text="t('ui.no_results')"
-                    :clear-label="t('ui.cms_pillars_page.clear_filters')"
-                    :searchable="true"
+                    :clear-label="t('ui.cms_goals_page.clear_filters')"
+                    :searchable="false"
                     clearable
                     :loading="processing"
                     :disabled="page.processing"
@@ -284,12 +279,12 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                     @click="clearFilters"
                 >
                     <UiIcon name="refresh" :size="15" />
-                    {{ t('ui.cms_pillars_page.clear_filters') }}
+                    {{ t('ui.cms_goals_page.clear_filters') }}
                 </button>
 
                 <Link v-if="can.create" :href="`${basePath}/create`" class="pc-btn pc-btn--primary pc-pillars-create">
                     <UiIcon name="plus" :size="16" />
-                    {{ t('ui.cms_pillars_page.new_pillar') }}
+                    {{ t('ui.cms_goals_page.new_goal') }}
                 </Link>
             </div>
 
@@ -302,22 +297,19 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                     <span class="pc-badge pc-badge--teal">{{ pagination.total ?? items.length }}</span>
                 </div>
 
-                <div v-if="processing" class="pc-pillars-loading" role="status">
+                <div v-if="processing || reordering" class="pc-pillars-loading" role="status">
                     <span class="pc-btn__spinner" aria-hidden="true" />
-                    {{ t('ui.cms_pillars_page.loading') }}
+                    {{ t('ui.cms_goals_page.loading') }}
                 </div>
 
                 <template v-if="items.length">
                     <div class="pc-pillars-desktop">
                         <DataTable :columns="columns">
                             <tr v-for="item in items" :key="item.id">
-                                <td class="pc-directional pc-table__secondary">{{ item.code }}</td>
+                                <td class="pc-directional pc-table__secondary">{{ String(item.order).padStart(2, '0') }}</td>
                                 <td class="pc-table__primary">
                                     <Link :href="`${basePath}/${item.id}/edit`" class="pc-link">{{ item.title || `#${item.id}` }}</Link>
                                     <span v-if="item.description" class="pc-table__secondary">{{ item.description }}</span>
-                                    <span v-if="item.isFeatured" class="pc-badge pc-badge--sand pc-pillars-featured">
-                                        {{ t('ui.featured_image') }}
-                                    </span>
                                 </td>
                                 <td><CmsStatusBadge :status="item.status" /></td>
                                 <td>
@@ -329,29 +321,39 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                                 <td>
                                     <div class="pc-table__actions pc-pillars-actions">
                                         <button
-                                            v-if="item.nextAction"
                                             type="button"
-                                            class="pc-btn pc-btn--secondary pc-btn--sm"
-                                            :disabled="transitionBusy || page.processing"
-                                            @click="openWorkflow(item, item.nextAction.value)"
+                                            class="pc-btn pc-btn--ghost pc-btn--sm"
+                                            :disabled="!canMove(item, -1)"
+                                            :aria-label="t('ui.cms_goals_page.move_up')"
+                                            :title="t('ui.cms_goals_page.move_up')"
+                                            @click="move(item, -1)"
                                         >
-                                            <UiIcon name="refresh" :size="14" />
-                                            {{ item.nextAction.label }}
+                                            <UiIcon name="chevronBack" :size="14" />
                                         </button>
                                         <button
                                             type="button"
                                             class="pc-btn pc-btn--ghost pc-btn--sm"
-                                            :disabled="transitionBusy || page.processing"
-                                            :aria-label="t('ui.cms_pillars_page.workflow')"
-                                            @click="openWorkflow(item)"
+                                            :disabled="!canMove(item, 1)"
+                                            :aria-label="t('ui.cms_goals_page.move_down')"
+                                            :title="t('ui.cms_goals_page.move_down')"
+                                            @click="move(item, 1)"
                                         >
-                                            <UiIcon name="layers" :size="14" />
+                                            <UiIcon name="chevronForward" :size="14" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="pc-btn pc-btn--secondary pc-btn--sm"
+                                            :disabled="!canToggle(item)"
+                                            @click="toggleStatus(item)"
+                                        >
+                                            <UiIcon :name="item.status === 'published' ? 'eyeOff' : 'check'" :size="14" />
+                                            {{ item.status === 'published' ? t('ui.cms_goals_page.hide') : t('ui.cms_goals_page.publish') }}
                                         </button>
                                         <Link
                                             v-if="can.update"
                                             :href="`${basePath}/${item.id}/edit`"
                                             class="pc-btn pc-btn--ghost pc-btn--sm"
-                                            :aria-label="t('ui.cms_pillars_page.edit')"
+                                            :aria-label="t('ui.cms_goals_page.edit')"
                                         >
                                             <UiIcon name="edit" :size="14" />
                                         </Link>
@@ -360,7 +362,7 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                                             type="button"
                                             class="pc-btn pc-btn--danger pc-btn--sm"
                                             :disabled="deleteBusy || page.processing"
-                                            :aria-label="t('ui.cms_pillars_page.delete')"
+                                            :aria-label="t('ui.cms_goals_page.delete')"
                                             @click="remove(item)"
                                         >
                                             <UiIcon name="trash" :size="14" />
@@ -372,56 +374,38 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                     </div>
 
                     <div class="pc-pillars-mobile">
-                        <article v-for="item in items" :key="item.id" class="pc-pillars-card">
+                        <article v-for="item in items" :key="`mobile-${item.id}`" class="pc-pillars-card">
                             <div class="pc-pillars-card__head">
                                 <div>
-                                    <span class="pc-pillars-card__code pc-directional">{{ item.code }}</span>
+                                    <span class="pc-pillars-card__code pc-directional">{{ String(item.order).padStart(2, '0') }}</span>
                                     <Link :href="`${basePath}/${item.id}/edit`" class="pc-pillars-card__title">{{ item.title || `#${item.id}` }}</Link>
                                 </div>
                                 <CmsStatusBadge :status="item.status" />
                             </div>
                             <p v-if="item.description" class="pc-pillars-card__description">{{ item.description }}</p>
                             <div class="pc-pillars-card__meta">
-                                <span>{{ t('ui.cms_pillars_page.locales') }}: {{ item.locales.map((code) => String(code).toUpperCase()).join(' · ') }}</span>
-                                <span>{{ t('ui.cms_pillars_page.updated') }}: {{ formatDate(item.updatedAt) }}</span>
+                                <span>{{ t('ui.cms_goals_page.locales') }}: {{ item.locales.map((code) => String(code).toUpperCase()).join(' · ') }}</span>
+                                <span>{{ t('ui.cms_goals_page.updated') }}: {{ formatDate(item.updatedAt) }}</span>
                             </div>
                             <div class="pc-pillars-card__actions">
-                                <button
-                                    v-if="item.nextAction"
-                                    type="button"
-                                    class="pc-btn pc-btn--secondary pc-btn--sm"
-                                    :disabled="transitionBusy || page.processing"
-                                    @click="openWorkflow(item, item.nextAction.value)"
-                                >
-                                    <UiIcon name="refresh" :size="14" />
-                                    {{ item.nextAction.label }}
+                                <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :disabled="!canMove(item, -1)" @click="move(item, -1)">
+                                    <UiIcon name="chevronBack" :size="14" />
+                                    {{ t('ui.cms_goals_page.move_up') }}
                                 </button>
-                                <button
-                                    type="button"
-                                    class="pc-btn pc-btn--ghost pc-btn--sm"
-                                    :disabled="transitionBusy || page.processing"
-                                    @click="openWorkflow(item)"
-                                >
-                                    <UiIcon name="layers" :size="14" />
-                                    {{ t('ui.cms_pillars_page.workflow') }}
+                                <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :disabled="!canMove(item, 1)" @click="move(item, 1)">
+                                    <UiIcon name="chevronForward" :size="14" />
+                                    {{ t('ui.cms_goals_page.move_down') }}
                                 </button>
-                                <Link
-                                    v-if="can.update"
-                                    :href="`${basePath}/${item.id}/edit`"
-                                    class="pc-btn pc-btn--ghost pc-btn--sm"
-                                >
+                                <button type="button" class="pc-btn pc-btn--secondary pc-btn--sm" :disabled="!canToggle(item)" @click="toggleStatus(item)">
+                                    {{ item.status === 'published' ? t('ui.cms_goals_page.hide') : t('ui.cms_goals_page.publish') }}
+                                </button>
+                                <Link v-if="can.update" :href="`${basePath}/${item.id}/edit`" class="pc-btn pc-btn--ghost pc-btn--sm">
                                     <UiIcon name="edit" :size="14" />
-                                    {{ t('ui.cms_pillars_page.edit') }}
+                                    {{ t('ui.cms_goals_page.edit') }}
                                 </Link>
-                                <button
-                                    v-if="can.delete"
-                                    type="button"
-                                    class="pc-btn pc-btn--danger pc-btn--sm"
-                                    :disabled="deleteBusy || page.processing"
-                                    @click="remove(item)"
-                                >
+                                <button v-if="can.delete" type="button" class="pc-btn pc-btn--danger pc-btn--sm" :disabled="deleteBusy || page.processing" @click="remove(item)">
                                     <UiIcon name="trash" :size="14" />
-                                    {{ t('ui.cms_pillars_page.delete') }}
+                                    {{ t('ui.cms_goals_page.delete') }}
                                 </button>
                             </div>
                         </article>
@@ -437,33 +421,14 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                     icon="layers"
                 >
                     <button v-if="filtered" type="button" class="pc-btn pc-btn--secondary" @click="clearFilters">
-                        {{ t('ui.cms_pillars_page.clear_filters') }}
+                        {{ t('ui.cms_goals_page.clear_filters') }}
                     </button>
                     <Link v-else-if="can.create" :href="`${basePath}/create`" class="pc-btn pc-btn--primary">
                         <UiIcon name="plus" :size="16" />
-                        {{ t('ui.cms_pillars_page.new_pillar') }}
+                        {{ t('ui.cms_goals_page.new_goal') }}
                     </Link>
                 </EmptyState>
             </section>
         </div>
-
-        <WorkflowTransitionDialog
-            :open="workflowOpen"
-            :item="workflowItem"
-            :actions="workflowItem ? actionsFor(workflowItem) : []"
-            :paths="workflow.paths || {}"
-            :status-labels="workflow.statusLabels || {}"
-            :selected="selectedTarget"
-            :busy="transitionBusy"
-            :confirm-label="t('ui.cms_pillars_page.confirm')"
-            :cancel-label="t('ui.cancel')"
-            :title-label="t('ui.cms_pillars_page.workflow')"
-            :sequence-label="workflow.sequenceLabel || t('ui.cms_pillars_page.workflow_sequence')"
-            :forbidden-hint="workflow.forbiddenHint || t('ui.cms_pillars_page.forbidden_hint')"
-            :no-action-label="t('ui.cms_pillars_page.no_next_action')"
-            @close="closeWorkflow"
-            @update:selected="selectedTarget = $event"
-            @confirm="submitTransition"
-        />
     </CmsDashboardLayout>
 </template>

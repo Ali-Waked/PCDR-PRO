@@ -27,8 +27,12 @@ return [
 
     'permissions' => [
         'dashboard' => 'pillars.view',
-        'pillars.view' => 'View strategic pillars',
-        'pillars.update' => 'Edit strategic pillars',
+        'pillars.view' => 'View strategic goals',
+        'pillars.create' => 'Create strategic goals',
+        'pillars.update' => 'Edit strategic goals',
+        'pillars.delete' => 'Delete strategic goals',
+        'pillars.publish' => 'Publish strategic goals',
+        'pillars.unpublish' => 'Unpublish strategic goals',
         'programs.view' => 'View programmes and projects',
         'programs.update' => 'Edit programmes and projects',
         'news.view' => 'View news',

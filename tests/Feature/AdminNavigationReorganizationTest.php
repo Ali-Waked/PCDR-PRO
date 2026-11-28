@@ -164,7 +164,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['نظرة عامة', 'المحتوى والموقع', 'التواصل', 'الهوية والأمان', 'النظام'],
                 'items' => [
                     'overview' => ['لوحة التحكم'],
-                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'المحاور الاستراتيجية', 'البرامج', 'المشاريع', 'الأخبار', 'الإصدارات', 'دليل الشركاء', 'مكتبة الوسائط', 'إعدادات الموقع'],
+                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الأهداف الاستراتيجية', 'البرامج', 'المشاريع', 'الأخبار', 'الإصدارات', 'دليل الشركاء', 'مكتبة الوسائط', 'إعدادات الموقع'],
                     'communications' => ['الاستفسارات', 'قوالب البريد الإلكتروني', 'رسائل تأكيد الإرسال'],
                     'identity' => ['الأدوار والصلاحيات', 'المستخدمون', 'سجلات التدقيق', 'أرشيف سجلات التدقيق'],
                     'system' => ['إعدادات المنصة'],
@@ -175,7 +175,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['Overview', 'Content & Website', 'Communications', 'Identity & Security', 'System'],
                 'items' => [
                     'overview' => ['Dashboard'],
-                    'content' => ['Content dashboard', 'Content Management', 'Strategic pillars', 'Programmes', 'Projects', 'News', 'Publications', 'Partners directory', 'Media library', 'Site settings'],
+                    'content' => ['Content dashboard', 'Content Management', 'Strategic Goals', 'Programmes', 'Projects', 'News', 'Publications', 'Partners directory', 'Media library', 'Site settings'],
                     'communications' => ['Inquiries', 'Email templates', 'Submission confirmations'],
                     'identity' => ['Roles & Permissions', 'Users', 'Audit logs', 'Audit archives'],
                     'system' => ['Platform settings'],

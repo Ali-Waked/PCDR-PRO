@@ -26,8 +26,7 @@ const COPY = {
         mission: 'رسالتنا',
         objectives: 'أهدافنا الاستراتيجية',
         achievements: 'إنجازاتنا ومحاور العمل',
-        pillars: 'المحاور الاستراتيجية',
-        pillarIntro: ' أحد عشر محوراً موجهاً للعمل المؤسسي في قطاع غزة.',
+        goalsIntro: 'الأهداف الاستراتيجية التي توجه عمل الجمعية في قطاع غزة.',
         board: 'مجلس الإدارة',
         empty: 'لا توجد محتويات منشورة بعد.',
         jump: 'انتقال سريع',
@@ -49,8 +48,7 @@ const COPY = {
         mission: 'Our mission',
         objectives: 'Strategic objectives',
         achievements: 'Achievements and focus areas',
-        pillars: 'Strategic pillars',
-        pillarIntro: 'Eleven pillars guiding our institutional work in the Gaza Strip.',
+        goalsIntro: 'Strategic goals guiding the association’s work in the Gaza Strip.',
         board: 'Board of directors',
         empty: 'No published content yet.',
         jump: 'Quick links',
@@ -73,7 +71,6 @@ const mission = computed(() => props.about?.mission ?? {})
 const objectives = computed(() => Array.isArray(props.about?.objectives) ? props.about.objectives : [])
 const board = computed(() => Array.isArray(props.about?.board) ? props.about.board : [])
 const achievements = computed(() => Array.isArray(props.about?.achievements) ? props.about.achievements : [])
-const pillars = computed(() => Array.isArray(props.about?.pillars) ? props.about.pillars : [])
 const image = computed(() => props.about?.image ?? null)
 const heroTitle = computed(() => props.about?.title || copy.value.title)
 const heroBody = computed(() => props.about?.body || copy.value.lead)
@@ -181,15 +178,8 @@ const anchors = computed(() => [
                 <div class="wrap">
                     <p class="eyebrow"><b>06</b> {{ copy.achievements }}</p>
                     <h2 id="about-achievements-title" class="about-section-title">{{ copy.achievements }}</h2>
-                    <p class="fine">{{ copy.pillarIntro }}</p>
-                    <div v-if="pillars.length" class="about-pillars">
-                        <article v-for="pillar in pillars" :key="pillar.id" class="panel about-pillar">
-                            <b>{{ pillar.code }}</b>
-                            <h3>{{ pillar.title || pillar.shortTitle }}</h3>
-                            <p v-if="pillar.description">{{ pillar.description }}</p>
-                        </article>
-                    </div>
-                    <div v-else-if="achievements.length" class="about-pillars">
+                    <p class="fine">{{ copy.goalsIntro }}</p>
+                    <div v-if="achievements.length" class="about-pillars">
                         <article v-for="(item, index) in achievements" :key="item.key || index" class="panel about-pillar">
                             <h3>{{ item.title || item.body }}</h3>
                         </article>

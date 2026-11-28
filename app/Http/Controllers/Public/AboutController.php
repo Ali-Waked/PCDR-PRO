@@ -17,11 +17,11 @@ final class AboutController extends PublicController
         $copy = $locale === 'ar'
             ? [
                 'title' => 'من نحن',
-                'description' => 'رؤية جمعية العمل التشاركي ورسالتها وأهدافها ومحاورها الاستراتيجية ومجلس إدارتها.',
+                'description' => 'رؤية جمعية العمل التشاركي ورسالتها وأهدافها الاستراتيجية ومجلس إدارتها.',
             ]
             : [
                 'title' => 'About us',
-                'description' => 'The vision, mission, objectives, strategic pillars and board of PCDR.',
+                'description' => 'The vision, mission, strategic goals and board of PCDR.',
             ];
 
         return Inertia::render('Public/About', [

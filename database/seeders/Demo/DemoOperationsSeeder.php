@@ -1772,7 +1772,7 @@ final class DemoOperationsSeeder extends Seeder
 
     private function firstPillarId(): ?int
     {
-        $id = DB::table('strategic_pillars')->where('code', '01')->value('id');
+        $id = DB::table('strategic_pillars')->where('display_order', 1)->value('id');
 
         return $id === null ? null : (int) $id;
     }

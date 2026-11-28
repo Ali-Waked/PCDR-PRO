@@ -39,6 +39,15 @@ function items(block) {
     return Array.isArray(block?.items) ? block.items : []
 }
 
+function goals(block) {
+    return items(block)
+        .slice()
+        .sort((left, right) => {
+            const order = Number(left?.order ?? 0) - Number(right?.order ?? 0)
+            return order !== 0 ? order : Number(left?.id ?? 0) - Number(right?.id ?? 0)
+        })
+}
+
 function hasItems(block) {
     return items(block).length > 0
 }
@@ -173,10 +182,15 @@ function date(value) {
                             </article>
                         </div>
 
-                        <div v-else-if="block.type === 'pillars' && hasItems(block)" class="standalone-grid">
-                            <article v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="panel standalone-card">
-                                <b v-if="item.code">{{ item.code }}</b>
-                                <h3>{{ item.title || item.shortTitle }}</h3>
+                        <div v-else-if="block.type === 'goals' && hasItems(block)" class="standalone-grid">
+                            <article
+                                v-for="(item, itemIndex) in goals(block)"
+                                :id="`goal-${item.id}`"
+                                :key="keyFor(item, itemIndex)"
+                                class="panel standalone-card standalone-goal"
+                            >
+                                <b aria-hidden="true">{{ pad(itemIndex + 1) }}</b>
+                                <h3>{{ item.title }}</h3>
                                 <p v-if="item.description">{{ item.description }}</p>
                             </article>
                         </div>
@@ -202,6 +216,8 @@ function date(value) {
 .standalone-card,.standalone-article,.standalone-member{border-block-start:0;box-shadow:var(--shadow);overflow:hidden}
 .standalone-card{display:grid;gap:8px;align-content:start}
 .standalone-card b{font:800 14px var(--f-head);color:var(--sand-ink)}
+.standalone-goal{min-inline-size:0;overflow-wrap:anywhere}
+.standalone-goal p{white-space:pre-line}
 .standalone-card h3,.standalone-article h3,.standalone-member h3{font:700 18px/1.5 var(--f-head)}
 .standalone-card p,.standalone-article p,.standalone-member p{color:var(--ink-soft);font-size:14px;line-height:1.75}
 .standalone-list{margin-block-start:24px;gap:12px 36px}
@@ -214,4 +230,5 @@ function date(value) {
 .standalone-member{display:flex;gap:14px;align-items:start;padding:18px}
 .standalone-avatar{flex:none;display:grid;place-items:center;inline-size:52px;block-size:52px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 24px var(--f-head)}
 .standalone-empty{margin-block-start:24px;border-block-start:0;text-align:center;color:var(--ink-soft)}
+@media (max-width: 640px){.standalone-body{padding-block-end:calc(96px + env(safe-area-inset-bottom,0px))}}
 </style>

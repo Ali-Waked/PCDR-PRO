@@ -10,7 +10,6 @@ use App\Models\Page;
 use App\Models\Program;
 use App\Models\Project;
 use App\Models\Publication;
-use App\Models\StrategicPillar;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,28 +21,6 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class ContentQuery
 {
-    public function publishedPillars(int $limit = 11): Collection
-    {
-        return StrategicPillar::query()
-            ->published()
-            ->with('translations', 'featuredImage')
-            ->orderBy('display_order')
-            ->orderBy('code')
-            ->limit($limit)
-            ->get();
-    }
-
-    public function featuredPillars(int $limit = 4): Collection
-    {
-        return StrategicPillar::query()
-            ->published()
-            ->where('is_featured', true)
-            ->with('translations')
-            ->orderBy('display_order')
-            ->limit($limit)
-            ->get();
-    }
-
     public function publishedArticles(array $filters = [], int $perPage = 12): LengthAwarePaginator
     {
         $query = Article::query()
@@ -55,7 +32,8 @@ final class ContentQuery
         }
 
         if (! empty($filters['pillar'])) {
-            $query->whereHas('pillar', fn (Builder $q) => $q->where('code', $filters['pillar']));
+            $area = (string) $filters['pillar'];
+            $query->whereHas('pillar', fn (Builder $q) => $q->whereKey(ctype_digit($area) ? (int) $area : 0));
         }
 
         if (! empty($filters['search'])) {

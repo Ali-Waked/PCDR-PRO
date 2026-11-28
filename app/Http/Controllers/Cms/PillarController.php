@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Cms;
 
 use App\Enums\ContentStatus;
-use App\Exceptions\InvalidWorkflowTransition;
+use App\Http\Requests\Cms\PillarRequest;
 use App\Models\StrategicPillar;
-use App\Models\User;
 use App\Services\CmsAccess;
-use App\Support\WorkflowFeedback;
+use App\Services\PublicContentService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,27 +24,87 @@ final class PillarController extends ContentController
 
     protected string $resource = 'pillars';
 
-    protected string $label = 'Strategic pillars';
+    protected string $label = 'Strategic goals';
 
     protected string $routeBase = 'cms.pillars';
 
     protected string $foreignKey = 'strategic_pillar_id';
 
-    protected array $translationFields = [
-        'title', 'slug', 'short_title', 'description', 'objectives',
-        'target_groups', 'seo_title', 'seo_description',
-    ];
+    /** @var list<string> */
+    protected array $translationFields = ['title', 'description'];
 
-    protected array $extraFillable = ['code', 'featured_image_id', 'is_featured'];
+    /** @return class-string<PillarRequest> */
+    protected function validationRequestClass(): ?string
+    {
+        return PillarRequest::class;
+    }
 
-    protected array $extraRules = [
-        'code' => ['required', 'string', 'size:2'],
-        'featured_image_id' => ['nullable', 'exists:media,id'],
-        'is_featured' => ['boolean'],
-    ];
+    protected function usesMediaOptions(): bool
+    {
+        return false;
+    }
+
+    /** @return array<string, string> */
+    protected function previewUrls(string $locale, ?Model $record): array
+    {
+        if ($record === null) {
+            return [];
+        }
+
+        $urls = [];
+        foreach (config('website.locales', ['ar', 'en']) as $code) {
+            $urls[(string) $code] = route('public.about.objectives', ['locale' => $code])
+                .'#goal-'.$record->getKey();
+        }
+
+        return $urls;
+    }
 
     /**
-     * Dedicated, backend-filtered index for the strategic pillars page.
+     * Strategic goals expose a single visibility toggle, so published_at is
+     * derived from status instead of being accepted from the form.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function prepareData(array $data, ?Model $record = null): array
+    {
+        $published = ContentStatus::valueOf($data['status']) === ContentStatus::Published->value;
+        $data['published_at'] = $published
+            ? ($record?->published_at?->toDateTimeString() ?? now()->toDateTimeString())
+            : null;
+
+        return $data;
+    }
+
+    protected function savesStatusOnUpdate(): bool
+    {
+        return true;
+    }
+
+    protected function authorizeUpdateStatus(ContentStatus $target, ?Model $record): void
+    {
+        if ($record === null) {
+            return;
+        }
+
+        $current = ContentStatus::from(ContentStatus::valueOf($record->status));
+        if ($target === $current) {
+            return;
+        }
+
+        $this->authorizeCms($target === ContentStatus::Published
+            ? $this->resource.'.publish'
+            : $this->resource.'.unpublish');
+    }
+
+    protected function afterSave(Model $record, array $data): void
+    {
+        PublicContentService::forgetGoalsCache();
+    }
+
+    /**
+     * Dedicated, backend-filtered index for the strategic goals page.
      */
     public function index(string $locale): Response
     {
@@ -51,7 +113,9 @@ final class PillarController extends ContentController
         $request = request();
         $search = trim((string) $request->query('search', ''));
         $requestedStatus = (string) $request->query('status', 'all');
-        $status = in_array($requestedStatus, ContentStatus::values(), true) ? $requestedStatus : 'all';
+        $status = in_array($requestedStatus, ['all', ContentStatus::Draft->value, ContentStatus::Published->value], true)
+            ? $requestedStatus
+            : 'all';
 
         $query = StrategicPillar::query()->with('translations');
 
@@ -60,41 +124,29 @@ final class PillarController extends ContentController
         }
 
         if ($status !== 'all') {
-            $query->workflowStatus($status);
+            $query->where('status', $status);
         }
 
-        $items = $query->orderByDesc('updated_at')->paginate(12);
-        $items->withQueryString();
+        $items = $query->orderBy('display_order')->orderBy('id')->paginate(12)->withQueryString();
 
         $access = app(CmsAccess::class);
         $user = $request->user();
-        $graph = WorkflowFeedback::graph();
-        $statuses = $this->statusOptions($locale);
-        $actions = $this->transitionActions($graph, $statuses, $access, $user, $locale);
-        $paths = $this->transitionPaths($graph);
-        $counts = $this->statusCounts();
 
         return Inertia::render('Cms/Pillars/Index', [
             'resource' => $this->resource,
             'label' => $this->label,
             'routeBase' => $this->routeBase,
-            'pageTitle' => __('website.ui.cms_pillars_page.title', [], $locale),
-            'pageDescription' => __('website.ui.cms_pillars_page.description', [], $locale),
-            'items' => $items->through(function (StrategicPillar $item) use ($locale, $actions): array {
-                $statusValue = ContentStatus::valueOf($item->status);
-                $available = $actions[$statusValue] ?? [];
-
+            'pageTitle' => __('website.ui.cms_goals_page.title', [], $locale),
+            'pageDescription' => __('website.ui.cms_goals_page.description', [], $locale),
+            'items' => $items->through(function (StrategicPillar $item) use ($locale): array {
                 return [
                     'id' => $item->getKey(),
-                    'code' => $item->code,
+                    'order' => (int) $item->display_order,
                     'title' => $item->t('title', $locale) ?: $item->t('title'),
                     'description' => Str::limit(strip_tags((string) ($item->t('description', $locale) ?: $item->t('description'))), 160),
-                    'status' => $statusValue,
-                    'publishedAt' => $item->published_at?->toDateString(),
-                    'updatedAt' => $item->updated_at?->toDateString(),
+                    'status' => ContentStatus::valueOf($item->status),
                     'locales' => $item->availableLocales(),
-                    'isFeatured' => (bool) $item->is_featured,
-                    'nextAction' => $available[0] ?? null,
+                    'updatedAt' => $item->updated_at?->toDateString(),
                 ];
             })->items(),
             'pagination' => [
@@ -111,20 +163,9 @@ final class PillarController extends ContentController
                         'active' => (bool) $link['active'],
                     ])->all(),
             ],
-            'counts' => $counts,
+            'counts' => $this->statusCounts(),
             'filters' => ['search' => $search, 'status' => $status],
-            'statuses' => array_values($statuses),
-            'workflow' => [
-                'graph' => $graph,
-                'paths' => $paths,
-                'actions' => $actions,
-                'statusLabels' => array_map(
-                    static fn (array $status): string => $status['label'],
-                    $statuses,
-                ),
-                'sequenceLabel' => __('website.ui.cms_pillars_page.workflow_sequence', [], $locale),
-                'forbiddenHint' => __('website.ui.cms_pillars_page.forbidden_hint', [], $locale),
-            ],
+            'statuses' => $this->statusOptions($locale),
             'can' => [
                 'view' => true,
                 'create' => $user !== null && $access->allows($user, $this->resource.'.create'),
@@ -137,155 +178,101 @@ final class PillarController extends ContentController
     }
 
     /**
-     * Keep the user's current page and filters when the domain rejects a
-     * transition, and return an Inertia-compatible localized redirect.
+     * Direct published/hidden switch for goals. It deliberately bypasses the
+     * editorial workflow graph used by other CMS content types.
      */
     public function status(string $locale, Request $request, int $content): RedirectResponse
     {
-        try {
-            return parent::status($locale, $request, $content);
-        } catch (InvalidWorkflowTransition $exception) {
-            // Non-Inertia clients keep the existing 409/JSON contract. Only
-            // Inertia visits receive the localized redirect with workflow data.
-            if (! $request->inertia()) {
-                throw $exception;
-            }
+        $validated = $request->validate([
+            'status' => ['required', Rule::in([ContentStatus::Draft->value, ContentStatus::Published->value])],
+        ]);
 
-            $user = $request->user();
-            $graph = WorkflowFeedback::graph();
-            $actions = $this->transitionActions(
-                $graph,
-                $this->statusOptions($locale),
-                app(CmsAccess::class),
-                $user,
-                $locale,
-            );
-            $nextAction = $actions[$exception->from->value][0] ?? null;
+        /** @var StrategicPillar $record */
+        $record = StrategicPillar::query()->findOrFail($content);
+        $target = ContentStatus::from($validated['status']);
+        $current = ContentStatus::from(ContentStatus::valueOf($record->status));
 
-            $feedback = WorkflowFeedback::invalidTransition($exception, $locale, $nextAction);
-
-            return to_route('cms.pillars.index', $this->redirectQuery($locale, $request))
-                ->with('flash', [
-                    'error' => $feedback['title'],
-                    'workflow' => $feedback,
-                ])
-                ->setStatusCode(303);
+        if ($target === $current) {
+            return back()->with('flash', ['success' => __('website.cms.status_updated')]);
         }
+
+        $this->authorizeCms($target === ContentStatus::Published
+            ? $this->resource.'.publish'
+            : $this->resource.'.unpublish');
+
+        $before = ['status' => $current->value];
+        $record->forceFill([
+            'status' => $target,
+            'published_at' => $target === ContentStatus::Published
+                ? ($record->published_at ?? now())
+                : null,
+        ])->save();
+
+        $this->revision($record, $request, 'status_changed');
+        $this->recordAudit('status_changed', $record, $before, ['status' => $target->value]);
+        PublicContentService::forgetGoalsCache();
+
+        return back()->with('flash', ['success' => __('website.cms.status_updated')]);
     }
 
-    /** @return array<string, string> */
-    private function redirectQuery(string $locale, Request $request): array
+    public function reorder(string $locale, Request $request): RedirectResponse
     {
-        $query = ['locale' => $locale];
-        $filters = $request->input('filters');
+        $this->authorizeCms($this->resource.'.update');
 
-        if (is_array($filters)) {
-            $search = trim((string) ($filters['search'] ?? ''));
-            if ($search !== '') {
-                $query['search'] = Str::limit($search, 255, '');
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'distinct'],
+            'ids.*' => ['required', 'integer', Rule::exists('strategic_pillars', 'id')],
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            foreach (array_values($validated['ids']) as $index => $id) {
+                StrategicPillar::query()->whereKey($id)->update(['display_order' => $index + 1]);
             }
+        });
 
-            $status = (string) ($filters['status'] ?? 'all');
-            if (in_array($status, ContentStatus::values(), true)) {
-                $query['status'] = $status;
-            }
+        PublicContentService::forgetGoalsCache();
 
-            $page = max(1, (int) ($filters['page'] ?? 1));
-            if ($page > 1) {
-                $query['page'] = (string) $page;
-            }
-        }
-
-        return $query;
+        return back()->with('flash', ['success' => __('website.cms.saved')]);
     }
 
-    /** @return array<string, array{value: string, label: string, description: string}> */
-    private function statusOptions(string $locale): array
+    public function destroy(string $locale, int $content): RedirectResponse
     {
-        $statuses = [];
+        $response = parent::destroy($locale, $content);
+        PublicContentService::forgetGoalsCache();
 
-        foreach (ContentStatus::cases() as $status) {
-            $statuses[$status->value] = [
-                'value' => $status->value,
-                'label' => (string) __("website.ui.{$status->value}", [], $locale),
-                'description' => (string) __("website.ui.cms_pillars_page.status_descriptions.{$status->value}", [], $locale),
-            ];
-        }
-
-        return $statuses;
-    }
-
-    /**
-     * @param  array<string, list<string>>  $graph
-     * @param  array<string, array{value: string, label: string, description: string}>  $statuses
-     * @return array<string, list<array{value: string, label: string, description: string, permission: string, allowed: bool}>>
-     */
-    private function transitionActions(
-        array $graph,
-        array $statuses,
-        CmsAccess $access,
-        ?User $user,
-        string $locale,
-    ): array {
-        $actions = [];
-
-        foreach (ContentStatus::cases() as $status) {
-            $actions[$status->value] = [];
-
-            foreach ($graph[$status->value] ?? [] as $targetValue) {
-                $target = ContentStatus::tryFrom($targetValue);
-                if ($target === null || ! isset($statuses[$targetValue])) {
-                    continue;
-                }
-
-                $permission = $this->transitionPermission($status, $target);
-                $allowed = $user !== null && $access->allows($user, $permission);
-
-                if (! $allowed) {
-                    continue;
-                }
-
-                $actions[$status->value][] = [
-                    'value' => $targetValue,
-                    'label' => (string) __("website.ui.cms_pillars_page.actions.{$targetValue}.label", [], $locale),
-                    'description' => (string) __("website.ui.cms_pillars_page.actions.{$targetValue}.description", [], $locale),
-                    'permission' => $permission,
-                    'allowed' => true,
-                ];
-            }
-        }
-
-        return $actions;
-    }
-
-    /**
-     * @param  array<string, list<string>>  $graph
-     * @return array<string, array<string, list<string>>>
-     */
-    private function transitionPaths(array $graph): array
-    {
-        $paths = [];
-
-        foreach (ContentStatus::cases() as $current) {
-            foreach (ContentStatus::cases() as $target) {
-                $paths[$current->value][$target->value] = WorkflowFeedback::path($current, $target, $graph);
-            }
-        }
-
-        return $paths;
+        return $response;
     }
 
     /** @return array<string, int> */
     private function statusCounts(): array
     {
-        $counts = ['all' => StrategicPillar::query()->count()];
+        return [
+            'all' => StrategicPillar::query()->count(),
+            ContentStatus::Draft->value => StrategicPillar::query()
+                ->where('status', ContentStatus::Draft->value)
+                ->count(),
+            ContentStatus::Published->value => StrategicPillar::query()
+                ->where('status', ContentStatus::Published->value)
+                ->count(),
+        ];
+    }
 
-        foreach (ContentStatus::cases() as $status) {
-            $counts[$status->value] = StrategicPillar::query()
-                ->where('status', $status->value)
-                ->count();
-        }
-
-        return $counts;
+    /**
+     * @return list<array{value: string, label: string, description: string}>
+     */
+    private function statusOptions(string $locale): array
+    {
+        return [
+            [
+                'value' => ContentStatus::Draft->value,
+                'label' => ContentStatus::Draft->label($locale),
+                'description' => (string) __('website.ui.cms_goals_page.status_descriptions.draft', [], $locale),
+            ],
+            [
+                'value' => ContentStatus::Published->value,
+                'label' => ContentStatus::Published->label($locale),
+                'description' => (string) __('website.ui.cms_goals_page.status_descriptions.published', [], $locale),
+            ],
+        ];
     }
 }

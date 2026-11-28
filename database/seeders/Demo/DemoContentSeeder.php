@@ -54,7 +54,6 @@ final class DemoContentSeeder extends Seeder
         $this->seedArticleMedia($manifest, $articleIds);
         $this->seedPublicationMedia($manifest, $publicationIds);
         $this->seedProjectMedia($manifest, $projectIds);
-        $this->seedPillarMedia($manifest);
         $this->seedPageMedia($manifest, $pageIds);
         $this->seedContentRevisions($manifest, $pageIds, $programIds, $projectIds, $articleIds, $publicationIds);
         $this->seedHomepageItems($manifest, $projectIds, $articleIds, $publicationIds);
@@ -172,7 +171,7 @@ final class DemoContentSeeder extends Seeder
     {
         if (! array_key_exists($code, $this->pillarIds)) {
             $this->pillarIds[$code] = $this->toId(
-                DB::table('strategic_pillars')->where('code', $code)->value('id'),
+                DB::table('strategic_pillars')->where('display_order', (int) $code)->value('id'),
             );
         }
 
@@ -623,32 +622,6 @@ final class DemoContentSeeder extends Seeder
                 $projectIds[$definition['code']] ?? 0,
                 $this->mediaId($manifest, $definition['media']),
                 $definition['order'],
-            );
-        }
-    }
-
-    private function seedPillarMedia(DemoSeedManifest $manifest): void
-    {
-        $attachments = [
-            ['02' => 'food-donations'],
-            ['03' => 'farmer-harvest'],
-            ['04' => 'health-check'],
-            ['05' => 'water-well'],
-            ['06' => 'adult-education'],
-            ['08' => 'tree-planting'],
-        ];
-
-        foreach ($attachments as $index => $attachment) {
-            $code = (string) array_key_first($attachment);
-            $slug = (string) $attachment[$code];
-
-            $this->ensureMediaPivot(
-                $manifest,
-                'pillar_media',
-                'strategic_pillar_id',
-                $this->pillarId($code) ?? 0,
-                $this->mediaId($manifest, $slug),
-                $index + 1,
             );
         }
     }

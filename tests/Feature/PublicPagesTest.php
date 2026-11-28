@@ -25,7 +25,6 @@ use App\Models\ProgramTranslation;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Models\StrategicPillar;
-use App\Models\StrategicPillarTranslation;
 use App\Models\WebsiteSetting;
 use App\Models\WebsiteSettingTranslation;
 use App\Services\SiteSettings;
@@ -108,8 +107,8 @@ final class PublicPagesTest extends TestCase
         $this->assertSame('Serve vulnerable families', $about['objectives'][0]['title'] ?? null);
         $this->assertSame('Board member', $about['board'][0]['title'] ?? null);
         $this->assertSame('11 strategic pillars', $about['achievements'][0]['title'] ?? null);
-        $this->assertSame('Humanitarian response', $about['pillars'][0]['title'] ?? null);
-        $this->assertCount(1, $about['pillars']);
+        $this->assertSame('Humanitarian response', $about['goals'][0]['title'] ?? null);
+        $this->assertCount(1, $about['goals']);
         $this->assertStringContainsString('about-vision.jpg', (string) ($about['image']['url'] ?? ''));
 
         $serialized = json_encode($about, JSON_THROW_ON_ERROR);
@@ -173,7 +172,7 @@ final class PublicPagesTest extends TestCase
 
         $payload = $this->props($this->get('/en/programs'))['programs'];
 
-        $this->assertSame(['A1', 'B2'], array_column($payload['areas'], 'code'));
+        $this->assertSame(['Humanitarian response', 'Food security'], array_column($payload['areas'], 'title'));
         $this->assertNull($payload['activeArea']);
         $this->assertCount(1, $payload['programs']);
         $this->assertSame('Emergency response', $payload['programs'][0]['title']);
@@ -183,16 +182,16 @@ final class PublicPagesTest extends TestCase
         $this->assertSame('Mobile clinics', $payload['programs'][0]['projects'][0]['title']);
         $this->assertNull($payload['programs'][0]['projects'][0]['image']);
 
-        $filtered = $this->props($this->get('/en/programs?area=A1'))['programs'];
-        $this->assertSame('A1', $filtered['activeArea']);
+        $filtered = $this->props($this->get('/en/programs?area='.$first->getKey()))['programs'];
+        $this->assertSame($first->getKey(), $filtered['activeArea']);
         $this->assertSame(['Emergency response'], array_column($filtered['programs'], 'title'));
 
-        $other = $this->props($this->get('/en/programs?area=B2'))['programs'];
-        $this->assertSame('B2', $other['activeArea']);
+        $other = $this->props($this->get('/en/programs?area='.$second->getKey()))['programs'];
+        $this->assertSame($second->getKey(), $other['activeArea']);
         $this->assertSame([], $other['programs']);
 
         $invalid = $this->props($this->get('/en/programs?area=not-an-area'))['programs'];
-        $this->assertSame('not-an-area', $invalid['activeArea']);
+        $this->assertNull($invalid['activeArea']);
         $this->assertSame([], $invalid['programs']);
 
         $serialized = json_encode($payload, JSON_THROW_ON_ERROR);
@@ -508,13 +507,10 @@ final class PublicPagesTest extends TestCase
             'display_order' => $order,
         ]);
 
-        StrategicPillarTranslation::query()->create([
-            'strategic_pillar_id' => $pillar->id,
+        $pillar->translations()->create([
             'locale' => $locale,
-            'slug' => 'pillar-'.Str::lower($code),
             'title' => $title,
-            'short_title' => $title,
-            'description' => $title.' description',
+            'description' => $title.' ('.$code.') description',
         ]);
 
         return $pillar;

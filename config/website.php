@@ -48,14 +48,16 @@ return [
     ],
 
     'description' => [
-        'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والمحاور الاستراتيجية والبرامج المخططة وتقارير جمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
-        'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic pillars, planned programmes and publications.',
+        'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والأهداف الاستراتيجية والبرامج المخططة وتقارير جمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
+        'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic goals, planned programmes and publications.',
     ],
 
     /*
-     * The eleven pillars are transcribed from the strategic plan. The English
-     * labels are working translations supplied by the project brief; they are
-     * not represented as formally approved translations.
+     * The eleven strategic goals are transcribed from the strategic plan. The
+     * English labels are working translations supplied by the project brief;
+     * they are not represented as formally approved translations. The `code`
+     * value is retained only as a stable seed mapping; it is not stored on the
+     * CMS goal record and is never shown on the public page.
      */
     'pillars' => [
         ['code' => '01', 'ar' => 'الاستجابة الإنسانية وإدارة الأزمات والكوارث', 'en' => 'Humanitarian Response and Crisis & Disaster Management'],

@@ -204,7 +204,7 @@ final class HomepageService
             $relations = match ((string) $type) {
                 'article' => ['translations', 'cover'],
                 'project' => ['translations', 'featuredImage'],
-                'pillar' => ['translations', 'featuredImage'],
+                'pillar' => ['translations'],
                 'program' => ['translations', 'featuredImage'],
                 'partner' => ['translations', 'logo'],
                 default => ['translations'],
@@ -437,8 +437,7 @@ final class HomepageService
             'sortOrder' => (int) $item->sort_order,
             'slide' => $isSlide,
             'title' => $this->translated($model, 'title', $locale) ?? $this->translated($model, 'name', $locale),
-            'label' => $this->translated($model, 'short_title', $locale)
-                ?? $this->translated($model, 'title', $locale)
+            'label' => $this->translated($model, 'title', $locale)
                 ?? $this->translated($model, 'name', $locale),
             'body' => $this->translated($model, 'summary', $locale)
                 ?? $this->translated($model, 'description', $locale)

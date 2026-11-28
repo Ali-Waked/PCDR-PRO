@@ -42,7 +42,7 @@ return [
         'about_objectives' => [
             'path' => '/about/objectives',
             'route' => 'public.about.objectives',
-            'label' => ['ar' => 'أهدافنا الاستراتيجية', 'en' => 'Our strategic objectives'],
+            'label' => ['ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Goals'],
             'order' => 3,
         ],
         'about_achievements' => [

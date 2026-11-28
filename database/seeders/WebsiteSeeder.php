@@ -11,10 +11,9 @@ use App\Models\StrategicPillar;
 use App\Services\NavigationService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
- * Structural navigation and strategic-pillar reference data.
+ * Structural navigation and strategic-goal reference data.
  *
  * Titles are taken from config/website.php, which transcribes the approved
  * strategic plan. English wording is a working translation, not a formally
@@ -51,7 +50,7 @@ final class WebsiteSeeder extends Seeder
                 'key' => 'about', 'ar' => 'عن الجمعية', 'en' => 'About PCDR',
                 'children' => [
                     ['key' => 'about_vision', 'ar' => 'رؤيتنا', 'en' => 'Our vision'],
-                    ['key' => 'about_objectives', 'ar' => 'أهدافنا الاستراتيجية', 'en' => 'Our strategic objectives'],
+                    ['key' => 'about_objectives', 'ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Goals'],
                     ['key' => 'about_achievements', 'ar' => 'إنجازاتنا بالأرقام', 'en' => 'Our achievements in numbers'],
                     ['key' => 'about_board', 'ar' => 'مجلس الإدارة', 'en' => 'Board of directors'],
                 ],
@@ -187,28 +186,20 @@ final class WebsiteSeeder extends Seeder
 
         foreach (config('website.pillars', []) as $order => $definition) {
             $code = (string) $definition['code'];
+            $displayOrder = $order + 1;
             $pillar = StrategicPillar::query()->firstOrCreate(
-                ['code' => $code],
+                ['display_order' => $displayOrder],
                 [
                     'status' => ContentStatus::Published,
                     'published_at' => now(),
-                    'display_order' => $order + 1,
-                    'is_featured' => $order < 6,
                 ],
             );
-
-            $slug = Str::slug($code.'-'.$definition['en']);
 
             foreach (self::LOCALES as $locale) {
                 $translation = $pillar->translations()->firstOrNew(['locale' => $locale]);
                 $values = [
-                    'slug' => $slug,
                     'title' => $definition[$locale],
-                    'short_title' => $definition[$locale],
                     'description' => $objectives[$code][$locale],
-                    'objectives' => $objectives[$code][$locale],
-                    'seo_title' => $definition[$locale],
-                    'seo_description' => $objectives[$code][$locale],
                 ];
 
                 foreach ($values as $field => $value) {

@@ -28,6 +28,7 @@ const props = defineProps({
     revisions: { type: Array, default: () => [] },
     options: { type: Object, default: () => ({}) },
     transitions: { type: Object, default: () => ({}) },
+    previewUrls: { type: Object, default: () => ({}) },
     can: { type: Object, default: () => ({}) },
 })
 
@@ -52,6 +53,7 @@ const segments = {
 
 const basePath = computed(() => localPath(`cms/${segments[props.routeBase] || props.resource}`))
 const isCreate = computed(() => props.record === null)
+const isGoals = computed(() => props.resource === 'pillars')
 const availableLocales = computed(() => props.locales?.length ? props.locales : ['ar', 'en'])
 const activeLocale = ref(props.activeLocale || locale.value || availableLocales.value[0] || 'ar')
 const title = computed(() => props.pageTitle || props.label || t('ui.cms_new_item'))
@@ -65,16 +67,35 @@ const previewPath = computed(() => props.record
     ? localPath(`cms/preview/${segments[props.routeBase] || props.resource}/${props.record.id}`)
     : '')
 
+const goalsPreviewLabel = computed(() => t('ui.cms_goals_page.preview'))
+const goalsPreviewUrl = computed(() => props.previewUrls?.[activeLocale.value] || '')
+const goalsPreviewDisabled = computed(() => isCreate.value
+    ? t('ui.cms_goals_page.preview_unsaved')
+    : form.status !== 'published'
+        ? t('ui.cms_goals_page.preview_hidden')
+        : goalsPreviewUrl.value === ''
+            ? t('ui.cms_goals_page.preview_unavailable')
+            : '')
+const goalsPreviewEnabled = computed(() => goalsPreviewDisabled.value === '')
+const goalsOrderHint = computed(() => String(t('ui.cms_goals_page.order_hint') ?? '')
+    .replaceAll(':order', String(Math.max(1, Number(form.display_order) || 1)).padStart(2, '0')))
+
+function tabHasError(code) {
+    return Object.keys(form.errors).some((key) => key.startsWith(`translations.${code}.`))
+}
+
+function revisionNote(revision) {
+    if (revision.note === 'status_changed') {
+        return t('ui.cms_goals_page.revision_status_changed')
+    }
+
+    return revision.note || t('ui.cms_goals_page.revision_saved')
+}
+
 function initialExtras() {
     const attrs = props.record?.attributes || {}
 
     switch (props.resource) {
-        case 'pillars':
-            return {
-                code: attrs.code ?? '',
-                featured_image_id: attrs.featured_image_id ?? '',
-                is_featured: Boolean(attrs.is_featured),
-            }
         case 'programs':
             return {
                 strategic_pillar_id: attrs.strategic_pillar_id ?? '',
@@ -117,7 +138,11 @@ function initialExtras() {
 
 const hasExtras = computed(() => Object.keys(initialExtras()).length > 0)
 
-const form = useForm({
+const form = useForm(isGoals.value ? {
+    status: props.record?.status === 'published' ? 'published' : 'draft',
+    display_order: props.record?.displayOrder ?? 0,
+    translations: JSON.parse(JSON.stringify(props.translations)),
+} : {
     status: props.record?.status || 'draft',
     published_at: props.record?.publishedAt || '',
     display_order: props.record?.displayOrder ?? 0,
@@ -125,7 +150,16 @@ const form = useForm({
     ...initialExtras(),
 })
 
+const isPublished = computed({
+    get: () => form.status === 'published',
+    set: (value) => { form.status = value ? 'published' : 'draft' },
+})
+
+const visibilityDisabled = computed(() => form.processing
+    || (isPublished.value ? props.can?.unpublish === false : props.can?.publish === false))
+
 const errorCount = computed(() => Object.keys(form.errors).length)
+const revisionsOpen = ref(false)
 
 function fieldLabel(field) {
     const map = {
@@ -177,7 +211,7 @@ const mediaFields = computed(() => {
     if (props.resource === 'news') {
         return ['cover_media_id']
     }
-    if (['pillars', 'programs', 'projects'].includes(props.resource)) {
+    if (['programs', 'projects'].includes(props.resource)) {
         return ['featured_image_id']
     }
 
@@ -283,9 +317,14 @@ function focusFirstError() {
 }
 
 function submit() {
+    if (form.processing) {
+        return
+    }
+
     const url = isCreate.value ? basePath.value : `${basePath.value}/${props.record.id}`
     const options = {
         preserveScroll: true,
+        onSuccess: () => form.clearErrors(),
         onError: focusFirstError,
     }
 
@@ -331,7 +370,31 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                 </button>
                 <CmsStatusBadge v-if="record" :status="record.status" />
                 <div class="pc-toolbar__spacer" />
-                <Link v-if="previewPath" :href="previewPath" class="pc-btn pc-btn--secondary pc-btn--sm">
+                <template v-if="isGoals">
+                    <a
+                        v-if="goalsPreviewEnabled"
+                        :href="goalsPreviewUrl"
+                        class="pc-btn pc-btn--secondary pc-btn--sm"
+                        target="_blank"
+                        rel="noopener"
+                        :aria-label="goalsPreviewLabel"
+                    >
+                        <UiIcon name="eye" :size="15" />
+                        {{ goalsPreviewLabel }}
+                    </a>
+                    <span v-else class="pc-preview-disabled" :title="goalsPreviewDisabled">
+                        <button
+                            type="button"
+                            class="pc-btn pc-btn--secondary pc-btn--sm"
+                            disabled
+                            :aria-label="goalsPreviewLabel"
+                        >
+                            <UiIcon name="eye" :size="15" />
+                            {{ goalsPreviewLabel }}
+                        </button>
+                    </span>
+                </template>
+                <Link v-else-if="previewPath" :href="previewPath" class="pc-btn pc-btn--secondary pc-btn--sm">
                     <UiIcon name="eye" :size="15" />
                     {{ t('ui.cms_content_page.preview') }}
                 </Link>
@@ -342,7 +405,160 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                 <span>{{ t('ui.cms_content_page.validation_title') }} ({{ errorCount }})</span>
             </div>
 
-            <form class="pc-stack" @submit.prevent="submit">
+            <template v-if="isGoals">
+                <form class="pc-stack pc-goals-form" @submit.prevent="submit">
+                    <div class="pc-grid pc-grid--content">
+                        <div class="pc-stack">
+                            <ContentFormSection
+                                :title="t('ui.cms_goals_page.translations')"
+                                :description="t('ui.cms_goals_page.translations_help')"
+                                :badge="availableLocales.length"
+                            >
+                                <div class="pc-tabs" role="tablist" :aria-label="t('ui.cms_translations')">
+                                    <button
+                                        v-for="code in availableLocales"
+                                        :key="`goal-tab-${code}`"
+                                        type="button"
+                                        class="pc-tab"
+                                        :class="{ 'is-active': activeLocale === code }"
+                                        :aria-selected="activeLocale === code ? 'true' : 'false'"
+                                        @click="activeLocale = code"
+                                    >
+                                        {{ code === 'ar' ? t('cms_arabic') : t('cms_english') }}
+                                        <span
+                                            v-if="tabHasError(code)"
+                                            class="pc-tab__error-dot"
+                                            role="img"
+                                            :aria-label="t('ui.cms_goals_page.tab_error')"
+                                        ></span>
+                                    </button>
+                                </div>
+
+                                <div
+                                    v-for="code in availableLocales"
+                                    v-show="activeLocale === code"
+                                    :key="`goal-pane-${code}`"
+                                    class="pc-translation-pane"
+                                >
+                                    <template v-if="activeLocale === code">
+                                        <div class="pc-field">
+                                            <label class="pc-label" :for="`goal-${code}-title`">
+                                                {{ t('cms_title') }}
+                                                <span class="pc-label__optional">{{ t('cms_required') }}</span>
+                                            </label>
+                                            <input
+                                                :id="`goal-${code}-title`"
+                                                v-model="form.translations[code].title"
+                                                class="pc-input"
+                                                type="text"
+                                                maxlength="255"
+                                                :aria-invalid="!!form.errors[`translations.${code}.title`]"
+                                            >
+                                            <span
+                                                v-if="form.errors[`translations.${code}.title`]"
+                                                class="pc-error"
+                                                role="alert"
+                                            >{{ form.errors[`translations.${code}.title`] }}</span>
+                                        </div>
+                                        <div class="pc-field">
+                                            <label class="pc-label" :for="`goal-${code}-description`">
+                                                {{ t('cms_description') }}
+                                                <span class="pc-label__optional">{{ t('cms_optional') }}</span>
+                                            </label>
+                                            <textarea
+                                                :id="`goal-${code}-description`"
+                                                v-model="form.translations[code].description"
+                                                class="pc-textarea"
+                                                rows="5"
+                                                :aria-invalid="!!form.errors[`translations.${code}.description`]"
+                                            ></textarea>
+                                            <span
+                                                v-if="form.errors[`translations.${code}.description`]"
+                                                class="pc-error"
+                                                role="alert"
+                                            >{{ form.errors[`translations.${code}.description`] }}</span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </ContentFormSection>
+                        </div>
+
+                        <div class="pc-stack">
+                            <ContentFormSection
+                                :title="t('ui.cms_goals_page.settings')"
+                                :description="t('ui.cms_goals_page.settings_help')"
+                            >
+                                <div class="pc-form-grid">
+                                    <label class="pc-field">
+                                        <span class="pc-label">{{ t('ui.cms_order') }}</span>
+                                        <input
+                                            v-model.number="form.display_order"
+                                            class="pc-input"
+                                            type="number"
+                                            min="1"
+                                            max="100000"
+                                            dir="ltr"
+                                            required
+                                            :aria-invalid="!!form.errors.display_order"
+                                        >
+                                        <span class="pc-field__hint">{{ goalsOrderHint }}</span>
+                                        <span v-if="form.errors.display_order" class="pc-error" role="alert">{{ form.errors.display_order }}</span>
+                                    </label>
+                                    <div class="pc-field pc-field--full">
+                                        <label class="pc-checkbox">
+                                            <input v-model="isPublished" type="checkbox" :disabled="visibilityDisabled">
+                                            <span>{{ isPublished ? t('ui.cms_goals_page.published_toggle') : t('ui.cms_goals_page.hidden_toggle') }}</span>
+                                        </label>
+                                        <span v-if="form.errors.status" class="pc-error" role="alert">{{ form.errors.status }}</span>
+                                    </div>
+                                </div>
+                            </ContentFormSection>
+
+                            <details
+                                v-if="revisions.length"
+                                class="pc-revisions"
+                                :open="revisionsOpen"
+                                @toggle="revisionsOpen = $event.target.open"
+                            >
+                                <summary>{{ t('ui.cms_goals_page.revisions_toggle') }} ({{ revisions.length }})</summary>
+                                <ContentFormSection :title="t('ui.cms_goals_page.revisions_toggle')" :badge="revisions.length">
+                                    <div class="pc-timeline">
+                                        <article v-for="revision in revisions" :key="revision.id" class="pc-timeline__item">
+                                            <span class="pc-timeline__dot" aria-hidden="true"></span>
+                                            <div class="pc-table__actions">
+                                                <CmsStatusBadge :status="revision.status" />
+                                                <span class="pc-badge pc-badge--slate" dir="ltr">{{ String(revision.locale).toUpperCase() }}</span>
+                                            </div>
+                                            <p class="pc-timeline__body">{{ revisionNote(revision) }}</p>
+                                            <p class="pc-timeline__meta">
+                                                {{ t('ui.cms_goals_page.revision_author') }}: {{ revision.actor || t('ui.cms_unknown_actor') }} · {{ formatDate(revision.created_at) }}
+                                            </p>
+                                        </article>
+                                    </div>
+                                </ContentFormSection>
+                            </details>
+                            <EmptyState v-else :title="t('cms_no_revisions')" icon="history" />
+                        </div>
+                    </div>
+
+                    <div class="pc-form-actions pc-goals-form-actions">
+                        <button type="button" class="pc-btn pc-btn--secondary" @click="backToIndex">
+                            {{ t('ui.cancel') }}
+                        </button>
+                        <button
+                            class="pc-btn pc-btn--primary"
+                            type="submit"
+                            :disabled="form.processing"
+                            :aria-busy="form.processing ? 'true' : 'false'"
+                        >
+                            <UiIcon name="check" :size="16" />
+                            {{ t('cms_save') }}
+                        </button>
+                    </div>
+                </form>
+            </template>
+
+            <form v-else class="pc-stack" @submit.prevent="submit">
                 <div class="pc-grid pc-grid--content">
                     <div class="pc-stack">
                         <ContentFormSection
@@ -419,7 +635,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                         </ContentFormSection>
 
                         <ContentFormSection
-                            v-if="previewPath"
+                            v-if="!isGoals && previewPath"
                             :title="t('ui.cms_content_page.preview')"
                             :description="t('ui.cms_preview_notice')"
                         >
@@ -465,17 +681,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                             :description="t('ui.dashboard_editorial')"
                         >
                             <div class="pc-form-grid">
-                                <template v-if="resource === 'pillars'">
-                                    <label class="pc-field">
-                                        <span class="pc-label">{{ t('ui.cms_content_page.code') }}</span>
-                                        <input v-model="form.code" class="pc-input" type="text" maxlength="2" dir="ltr">
-                                    </label>
-                                    <label class="pc-checkbox">
-                                        <input v-model="form.is_featured" type="checkbox">
-                                        <span>{{ t('cms_section_enabled') }}</span>
-                                    </label>
-                                </template>
-
                                 <template v-if="resource === 'programs'">
                                     <div class="pc-field">
                                         <SelectionControl
@@ -634,24 +839,33 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                             </div>
                         </ContentFormSection>
 
-                        <ContentFormSection
+                        <details
                             v-if="revisions.length"
-                            :title="t('ui.cms_revisions')"
-                            :description="t('ui.cms_created_at')"
-                            :badge="revisions.length"
+                            class="pc-revisions"
+                            :open="revisionsOpen"
+                            @toggle="revisionsOpen = $event.target.open"
                         >
-                            <div class="pc-timeline">
-                                <article v-for="revision in revisions" :key="revision.id" class="pc-timeline__item">
-                                    <span class="pc-timeline__dot" aria-hidden="true"></span>
-                                    <div class="pc-table__actions">
-                                        <CmsStatusBadge :status="revision.status" />
-                                        <span class="pc-badge pc-badge--slate" dir="ltr">{{ String(revision.locale).toUpperCase() }}</span>
-                                    </div>
-                                    <p class="pc-timeline__body">{{ revision.note }}</p>
-                                    <p class="pc-timeline__meta">{{ revision.actor || t('ui.cms_unknown_actor') }} · {{ formatDate(revision.created_at) }}</p>
-                                </article>
-                            </div>
-                        </ContentFormSection>
+                            <summary>{{ t('ui.cms_goals_page.revisions_toggle') }} ({{ revisions.length }})</summary>
+                            <ContentFormSection
+                                :title="t('ui.cms_revisions')"
+                                :description="t('ui.cms_created_at')"
+                                :badge="revisions.length"
+                            >
+                                <div class="pc-timeline">
+                                    <article v-for="revision in revisions" :key="revision.id" class="pc-timeline__item">
+                                        <span class="pc-timeline__dot" aria-hidden="true"></span>
+                                        <div class="pc-table__actions">
+                                            <CmsStatusBadge :status="revision.status" />
+                                            <span class="pc-badge pc-badge--slate" dir="ltr">{{ String(revision.locale).toUpperCase() }}</span>
+                                        </div>
+                                        <p class="pc-timeline__body">{{ revisionNote(revision) }}</p>
+                                        <p class="pc-timeline__meta">
+                                            {{ t('ui.cms_goals_page.revision_author') }}: {{ revision.actor || t('ui.cms_unknown_actor') }} · {{ formatDate(revision.created_at) }}
+                                        </p>
+                                    </article>
+                                </div>
+                            </ContentFormSection>
+                        </details>
                         <EmptyState v-else :title="t('cms_no_revisions')" icon="history" />
                     </div>
                 </div>

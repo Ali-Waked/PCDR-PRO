@@ -85,8 +85,9 @@ final class HomepageBackendIntegrationTest extends TestCase
             ->updateOrCreate(['locale' => 'ar'], ['value' => 'اسم مخصص من المسؤول']);
         NavigationItem::query()->where('link_value', 'home')->firstOrFail()->translations()
             ->updateOrCreate(['locale' => 'ar'], ['label' => 'الرئيسية المخصصة']);
-        StrategicPillar::query()->where('code', '01')->firstOrFail()->translations()
-            ->updateOrCreate(['locale' => 'ar'], ['title' => 'محور مخصص من المسؤول']);
+        $goal = StrategicPillar::query()->orderBy('display_order')->firstOrFail();
+        $goal->translations()
+            ->updateOrCreate(['locale' => 'ar'], ['title' => 'هدف مخصص من المسؤول']);
 
         $counts = [
             'sections' => HomepageSection::query()->count(),
@@ -115,8 +116,8 @@ final class HomepageBackendIntegrationTest extends TestCase
             NavigationItem::query()->where('link_value', 'home')->firstOrFail()->t('label', 'ar'),
         );
         $this->assertSame(
-            'محور مخصص من المسؤول',
-            StrategicPillar::query()->where('code', '01')->firstOrFail()->t('title', 'ar'),
+            'هدف مخصص من المسؤول',
+            $goal->fresh()->t('title', 'ar'),
         );
     }
 

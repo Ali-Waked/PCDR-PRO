@@ -13,8 +13,7 @@ class StrategicPillarTranslation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'strategic_pillar_id', 'locale', 'slug', 'title', 'short_title',
-        'description', 'objectives', 'target_groups', 'seo_title', 'seo_description',
+        'strategic_pillar_id', 'locale', 'title', 'description',
     ];
 
     public function pillar(): BelongsTo

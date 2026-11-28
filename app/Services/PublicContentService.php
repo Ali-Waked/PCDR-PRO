@@ -12,6 +12,7 @@ use App\Models\StrategicPillar;
 use App\Models\WebsiteOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -81,7 +82,7 @@ final class PublicContentService
             'board' => $this->namedItems($items, ['board-']),
             'achievements' => $this->namedItems($items, ['achievement-', 'stat-']),
             'values' => $this->namedItems($items, ['value-']),
-            'pillars' => $this->publishedPillars($locale),
+            'goals' => $this->publishedGoals($locale),
             'image' => $this->firstImage($items, $locale) ?? $this->serializeMedia($organization?->logo, $locale),
         ];
     }
@@ -106,12 +107,8 @@ final class PublicContentService
      */
     public function aboutObjectives(string $locale): array
     {
-        $about = $this->about($locale);
-
         return [
-            'objectives' => $about['objectives'],
-            'values' => $about['values'],
-            'pillars' => $about['pillars'],
+            'goals' => $this->publishedGoals($locale),
         ];
     }
 
@@ -124,7 +121,7 @@ final class PublicContentService
 
         return [
             'achievements' => $about['achievements'],
-            'pillars' => $about['pillars'],
+            'goals' => $about['goals'],
         ];
     }
 
@@ -176,11 +173,10 @@ final class PublicContentService
      */
     public function programs(string $locale, ?string $area = null): array
     {
-        $pillars = $this->publishedPillars($locale);
+        $goals = $this->publishedGoals($locale);
         $filter = trim((string) $area);
-        $matched = $filter === '' ? null : collect($pillars)->first(
-            static fn (array $pillar): bool => $pillar['code'] === $filter
-                || (string) $pillar['id'] === $filter,
+        $matched = $filter === '' ? null : collect($goals)->first(
+            static fn (array $goal): bool => (string) $goal['id'] === $filter,
         );
 
         $query = Program::query()
@@ -189,7 +185,6 @@ final class PublicContentService
             ->with([
                 'translations',
                 'pillar.translations',
-                'pillar.featuredImage',
                 'featuredImage',
                 'projects' => static fn (Builder|HasMany $query): Builder|HasMany => $query
                     ->published()
@@ -199,14 +194,8 @@ final class PublicContentService
             ]);
 
         if ($filter !== '') {
-            $query->whereHas('pillar', static function (Builder $query) use ($filter, $matched): void {
-                $query->published()->where(static function (Builder $inner) use ($filter, $matched): void {
-                    $inner->where('code', $matched['code'] ?? $filter);
-
-                    if (ctype_digit($filter)) {
-                        $inner->orWhere('id', (int) $filter);
-                    }
-                });
+            $query->whereHas('pillar', static function (Builder $query) use ($filter): void {
+                $query->published()->where('id', ctype_digit($filter) ? (int) $filter : 0);
             });
         }
 
@@ -218,9 +207,9 @@ final class PublicContentService
             ->all();
 
         return [
-            'areas' => $pillars,
+            'areas' => $goals,
             'programs' => $programs,
-            'activeArea' => $matched['code'] ?? ($filter !== '' ? $filter : null),
+            'activeArea' => $matched['id'] ?? null,
         ];
     }
 
@@ -290,26 +279,44 @@ final class PublicContentService
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * Published strategic goals, ordered by their CMS display order. The
+     * returned array is the single source for the public goals cards and the
+     * programme area filters.
+     *
+     * @return list<array{id: int, order: int, title: string, description: string}>
      */
-    private function publishedPillars(string $locale): array
+    private function publishedGoals(string $locale): array
     {
-        return StrategicPillar::query()
-            ->published()
-            ->with(['translations', 'featuredImage'])
-            ->orderBy('display_order')
-            ->orderBy('code')
-            ->get()
-            ->map(fn (StrategicPillar $pillar): array => [
-                'id' => (int) $pillar->id,
-                'code' => (string) $pillar->code,
-                'title' => $pillar->t('title', $locale) ?: $pillar->t('short_title', $locale),
-                'shortTitle' => $pillar->t('short_title', $locale) ?: $pillar->t('title', $locale),
-                'description' => $pillar->t('description', $locale),
-                'objectives' => $pillar->objectiveLines(),
-                'image' => $this->serializeMedia($pillar->featuredImage, $locale),
-            ])
-            ->all();
+        return Cache::remember(self::goalsCacheKey($locale), 300, static function () use ($locale): array {
+            return StrategicPillar::query()
+                ->published()
+                ->with('translations')
+                ->orderBy('display_order')
+                ->orderBy('id')
+                ->get()
+                ->map(static fn (StrategicPillar $goal): array => [
+                    'id' => (int) $goal->id,
+                    'order' => (int) $goal->display_order,
+                    'title' => trim(strip_tags((string) $goal->t('title', $locale))),
+                    'description' => trim(strip_tags((string) $goal->t('description', $locale))),
+                ])
+                ->filter(static fn (array $goal): bool => $goal['title'] !== '')
+                ->values()
+                ->all();
+        });
+    }
+
+    public static function goalsCacheKey(string $locale): string
+    {
+        return "website.strategic_goals.{$locale}";
+    }
+
+    /** @param list<string> $locales */
+    public static function forgetGoalsCache(array $locales = ['ar', 'en']): void
+    {
+        foreach ($locales as $locale) {
+            Cache::forget(self::goalsCacheKey($locale));
+        }
     }
 
     /**
@@ -330,8 +337,7 @@ final class PublicContentService
             'publishedAt' => $program->published_at?->toISOString(),
             'area' => $pillarIsPublic ? [
                 'id' => (int) $pillar->id,
-                'code' => (string) $pillar->code,
-                'title' => $pillar->t('title', $locale) ?: $pillar->t('short_title', $locale),
+                'title' => (string) $pillar->t('title', $locale),
             ] : null,
             'image' => $this->serializeMedia($program->featuredImage, $locale),
             'projects' => $program->relationLoaded('projects')

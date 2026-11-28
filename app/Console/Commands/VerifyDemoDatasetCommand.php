@@ -24,7 +24,7 @@ final class VerifyDemoDatasetCommand extends Command
         'projects', 'project_translations', 'article_categories', 'article_category_translations',
         'articles', 'article_translations', 'tags', 'tag_translations', 'article_tag',
         'article_media', 'publications', 'publication_translations', 'publication_media',
-        'project_media', 'pillar_media', 'page_media', 'content_revisions',
+        'project_media', 'page_media', 'content_revisions',
         'homepage_section_items', 'homepage_section_item_translations', 'directory_partner_categories',
         'directory_partner_category_translations', 'directory_partners', 'directory_partner_translations',
         'contact_messages', 'volunteer_inquiries', 'partnership_inquiries', 'inquiry_notes',

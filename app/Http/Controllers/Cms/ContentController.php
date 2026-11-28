@@ -14,6 +14,7 @@ use App\Services\CmsAccess;
 use App\Services\TranslationSaver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -27,6 +28,35 @@ abstract class ContentController extends Controller
     protected function frontendResource(): string
     {
         return $this->uiResource !== '' ? $this->uiResource : $this->resource;
+    }
+
+    /**
+     * Modules with a dedicated allowed-fields validation contract return their
+     * form request here. The shared controller keeps its permissive inline
+     * rules for every other content type.
+     *
+     * @return class-string<FormRequest>|null
+     */
+    protected function validationRequestClass(): ?string
+    {
+        return null;
+    }
+
+    /** Modules without media fields can suppress the media option query. */
+    protected function usesMediaOptions(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Public preview URLs keyed by locale. Modules that do not have a public
+     * detail anchor return an empty map.
+     *
+     * @return array<string, string>
+     */
+    protected function previewUrls(string $locale, ?Model $record): array
+    {
+        return [];
     }
 
     /** @var class-string<Model> */
@@ -185,6 +215,7 @@ abstract class ContentController extends Controller
         $data = $this->validateContent($request);
         $this->authorizeSaveStatus(ContentStatus::from($data['status']));
         $this->assertUniqueSlugs($data['translations']);
+        $data = $this->prepareData($data, null);
 
         /** @var class-string<Model> $class */
         $class = $this->modelClass;
@@ -220,10 +251,14 @@ abstract class ContentController extends Controller
         /** @var class-string<Model> $class */
         $class = $this->modelClass;
         $record = $class::query()->findOrFail($content);
+        $this->authorizeUpdateStatus(ContentStatus::from($data['status']), $record);
         $before = $this->auditSnapshot($record);
         $this->assertUniqueSlugs($data['translations'], $record);
+        $data = $this->prepareData($data, $record);
         $attributes = $this->attributes($data);
-        unset($attributes[$this->statusColumn]);
+        if (! $this->savesStatusOnUpdate()) {
+            unset($attributes[$this->statusColumn]);
+        }
         $record->fill($attributes);
         $record->save();
 
@@ -472,9 +507,45 @@ abstract class ContentController extends Controller
         return $record->only($this->extraFillable);
     }
 
+    /**
+     * Last chance to normalize validated input before model attributes are
+     * built. Modules with no published_at field use this to derive it.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function prepareData(array $data, ?Model $record = null): array
+    {
+        return $data;
+    }
+
+    /**
+     * Modules with a single direct visibility switch persist status from the
+     * edit form. Other content types keep status changes in the transition
+     * endpoint so the workflow graph cannot be bypassed.
+     */
+    protected function savesStatusOnUpdate(): bool
+    {
+        return false;
+    }
+
+    protected function authorizeUpdateStatus(ContentStatus $target, ?Model $record): void
+    {
+        //
+    }
+
     /** @return array<string, mixed> */
     protected function validateContent(Request $request): array
     {
+        $formRequestClass = $this->validationRequestClass();
+
+        if ($formRequestClass !== null) {
+            /** @var FormRequest $formRequest */
+            $formRequest = app($formRequestClass);
+
+            return $formRequest->validated();
+        }
+
         return $request->validate(array_merge([
             'status' => ['required', 'in:'.implode(',', ContentStatus::values())],
             'published_at' => ['nullable', 'date'],
@@ -662,7 +733,10 @@ abstract class ContentController extends Controller
                 'label' => $status->label($locale),
             ])->all(),
             'revisions' => $revisions,
-            'options' => array_merge(['media' => $this->mediaOptions()], $this->options($locale)),
+            'previewUrls' => $this->previewUrls($locale, $record),
+            'options' => array_merge([
+                'media' => $this->usesMediaOptions() ? $this->mediaOptions() : [],
+            ], $this->options($locale)),
             'transitions' => $this->indexTransitions($locale),
             'can' => [
                 'view' => true,

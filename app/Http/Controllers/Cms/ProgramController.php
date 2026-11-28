@@ -75,10 +75,10 @@ final class ProgramController extends ContentController
         return [[
             'key' => 'pillar',
             'label' => (string) __('website.ui.cms_content_page.filters.pillar', [], $locale),
-            'options' => StrategicPillar::query()->with('translations')->orderBy('code')->get()
+            'options' => StrategicPillar::query()->with('translations')->orderBy('display_order')->orderBy('id')->get()
                 ->map(fn (StrategicPillar $pillar): array => [
                     'value' => $pillar->id,
-                    'label' => (string) ($pillar->t('title', $locale) ?: $pillar->t('title') ?: $pillar->code),
+                    'label' => (string) ($pillar->t('title', $locale) ?: $pillar->t('title')),
                 ])->all(),
         ]];
     }
@@ -87,7 +87,7 @@ final class ProgramController extends ContentController
     protected function options(string $locale): array
     {
         return [
-            'pillars' => StrategicPillar::query()->with('translations')->orderBy('code')->get()
+            'pillars' => StrategicPillar::query()->with('translations')->orderBy('display_order')->orderBy('id')->get()
                 ->map(fn (StrategicPillar $pillar): array => [
                     'id' => $pillar->id,
                     'label' => (string) ($pillar->t('title', $locale) ?: $pillar->t('title')),
