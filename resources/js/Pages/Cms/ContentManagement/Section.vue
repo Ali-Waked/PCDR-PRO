@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import DefaultSection from './DefaultSection.vue'
 import HeroSection from './HeroSection.vue'
 import TickerSection from './TickerSection.vue'
+import AlbumSection from './AlbumSection.vue'
 
 const props = defineProps({
     locale: { type: String, default: 'ar' },
@@ -21,6 +22,10 @@ const editor = computed(() => {
 
     if (props.section?.content === 'announcements') {
         return TickerSection
+    }
+
+    if (props.section?.content === 'albums') {
+        return AlbumSection
     }
 
     return DefaultSection

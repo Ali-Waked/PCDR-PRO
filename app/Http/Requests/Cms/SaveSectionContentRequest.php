@@ -118,6 +118,10 @@ final class SaveSectionContentRequest extends FormRequest
             $expectedSource = (string) ($definition['source'] ?? '');
             $contentType = (string) ($definition['content'] ?? '');
 
+            if ($contentType === 'albums') {
+                $this->validateAlbumKey($validator, $sectionKey);
+            }
+
             if ($contentType === 'links') {
                 if ($itemType !== $expectedSource) {
                     $validator->errors()->add('item_type', 'This section accepts only '.$expectedSource.' records.');
@@ -162,6 +166,43 @@ final class SaveSectionContentRequest extends FormRequest
                 }
             }
         });
+    }
+
+    /** @param Validator<mixed> $validator */
+    private function validateAlbumKey(Validator $validator, string $sectionKey): void
+    {
+        $key = trim((string) $this->input('item_key', ''));
+        if ($key === '') {
+            return;
+        }
+
+        if (preg_match('/^[A-Za-z0-9_-]+$/', $key) !== 1) {
+            $validator->errors()->add('item_key', 'Use letters, numbers, hyphens and underscores for an album key.');
+
+            return;
+        }
+
+        $section = HomepageSection::query()->where('key', $sectionKey)->first();
+        if ($section === null) {
+            return;
+        }
+
+        $current = $this->route('sectionItem');
+        $currentId = is_object($current) && method_exists($current, 'getKey')
+            ? (int) $current->getKey()
+            : (int) $current;
+
+        $query = HomepageSectionItem::query()
+            ->where('homepage_section_id', $section->id)
+            ->where('item_key', $key);
+
+        if ($currentId > 0) {
+            $query->whereKeyNot($currentId);
+        }
+
+        if ($query->exists()) {
+            $validator->errors()->add('item_key', 'Another album already uses this key.');
+        }
     }
 
     /** @param Validator<mixed> $validator */

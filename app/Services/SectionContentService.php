@@ -107,10 +107,10 @@ final class SectionContentService
                 'media_id' => $this->preserved($data, $previous, 'media_id'),
                 'item_type' => $data['item_type'] ?? 'inline',
                 'item_id' => $this->preserved($data, $previous, 'item_id'),
-                'parent_item_id' => $content === 'stories'
+                'parent_item_id' => in_array($content, ['stories', 'albums'], true)
                     ? $this->preserved($data, $previous, 'parent_item_id')
                     : null,
-                'item_key' => $this->resolveItemKey($content, $data, $previous),
+                'item_key' => $this->resolveItemKey($content, $section, $data, $previous),
                 'tab' => $this->preserved($data, $previous, 'tab'),
                 'is_featured' => array_key_exists('is_featured', $data)
                     ? (bool) $data['is_featured']
@@ -176,6 +176,54 @@ final class SectionContentService
         $this->assertOwnership($key, $item);
         $item->update(['is_published' => $enabled]);
         $this->homepage->flush();
+    }
+
+    /**
+     * Attach existing Media Library images to an album as ordered child items.
+     * The original media records are never copied, moved or deleted.
+     *
+     * @param  list<int>  $mediaIds
+     * @return list<array<string, mixed>>
+     */
+    public function attachAlbumImages(string $key, HomepageSectionItem $album, array $mediaIds): array
+    {
+        $definition = $this->definition($key);
+        abort_unless(($definition['content'] ?? '') === 'albums', 422, 'Images can only be attached to an album.');
+        $this->assertOwnership($key, $album);
+        abort_unless($album->parent_item_id === null, 422, 'Images cannot be nested inside another image.');
+
+        $section = $this->section($key);
+        $existing = $section->items
+            ->where('parent_item_id', $album->id)
+            ->pluck('media_id')
+            ->filter()
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+        $nextOrder = (int) ($section->items->where('parent_item_id', $album->id)->max('sort_order') ?? 0);
+
+        $created = [];
+        foreach (array_values(array_unique(array_map('intval', $mediaIds))) as $mediaId) {
+            if ($mediaId <= 0 || in_array($mediaId, $existing, true)) {
+                continue;
+            }
+
+            $image = new HomepageSectionItem([
+                'homepage_section_id' => $section->id,
+                'item_type' => 'inline',
+                'media_id' => $mediaId,
+                'parent_item_id' => $album->id,
+                'item_key' => 'image-'.Str::lower(Str::random(10)),
+                'is_published' => true,
+                'sort_order' => ++$nextOrder,
+            ]);
+
+            $section->items()->save($image);
+            $created[] = $image->load(['translations', 'media.translations']);
+        }
+
+        $this->homepage->flush();
+
+        return array_map(fn (HomepageSectionItem $item): array => $this->serializeItem($item, app()->getLocale()), $created);
     }
 
     /** @param list<array{id: int, sort_order: int}> $order */
@@ -295,26 +343,39 @@ final class SectionContentService
 
     /**
      * Focused editors do not ask editors to invent identifiers. Hero and
-     * ticker rows still need one so the registry can classify them.
+     * ticker rows need one so the registry can classify them; albums need one
+     * so their public detail route is stable.
      *
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $previous
      */
-    private function resolveItemKey(string $content, array $data, array $previous): ?string
-    {
+    private function resolveItemKey(
+        string $content,
+        HomepageSection $section,
+        array $data,
+        array $previous,
+    ): ?string {
         $key = $this->preserved($data, $previous, 'item_key');
 
         if (is_string($key) && trim($key) !== '') {
             return $key;
         }
 
-        if (! in_array($content, ['slides', 'announcements'], true)) {
+        if (! in_array($content, ['slides', 'announcements', 'albums'], true)) {
             return $key;
         }
 
-        $prefix = $content === 'slides' ? 'hero-' : 'ticker-';
+        $prefix = match ($content) {
+            'slides' => 'hero-',
+            'announcements' => 'ticker-',
+            default => 'album-',
+        };
 
-        return $prefix.Str::lower(Str::random(10));
+        do {
+            $candidate = $prefix.Str::lower(Str::random(10));
+        } while ($section->items()->where('item_key', $candidate)->exists());
+
+        return $candidate;
     }
 
     /** @return array{translations: array<string, array<string, string|null>>} */

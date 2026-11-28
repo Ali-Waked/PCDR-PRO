@@ -42,6 +42,46 @@ final class StructureController extends Controller
         ]);
     }
 
+    public function homepageSettings(string $locale): Response
+    {
+        $this->authorize('website_structure.view');
+
+        $registry = (array) config('cms_structure.homepage_settings', []);
+        $sections = collect($this->structure->structure($locale)['sections'])
+            ->filter(static fn (array $section): bool => array_key_exists((string) $section['key'], $registry))
+            ->keyBy('key');
+
+        $settings = [];
+        foreach ($registry as $key => $definition) {
+            $section = $sections->get($key);
+            if (! is_array($section)) {
+                continue;
+            }
+
+            $manageUrl = match ($key) {
+                'news' => route('cms.news.index', ['locale' => $locale]),
+                'programs' => route('cms.programs.index', ['locale' => $locale]),
+                default => (string) $section['manageUrl'],
+            };
+
+            $settings[] = [
+                ...$section,
+                'name' => (string) ($definition[$locale] ?? $section['name']),
+                'manageUrl' => $manageUrl,
+                'contentSource' => (string) ($definition['content'] ?? $section['content']),
+            ];
+        }
+
+        return Inertia::render('Cms/HomepageSettings/Index', [
+            'locale' => $locale,
+            'sections' => $settings,
+            'can' => [
+                'view' => $this->allowed('website_structure.view'),
+                'update' => $this->allowed('website_structure.update'),
+            ],
+        ]);
+    }
+
     public function togglePage(
         string $locale,
         SetWebsiteVisibilityRequest $request,

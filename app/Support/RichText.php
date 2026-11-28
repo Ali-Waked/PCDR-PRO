@@ -14,7 +14,7 @@ final class RichText
 {
     /** @var list<string> */
     private const DANGEROUS_TAGS = [
-        'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template',
+        'script', 'style', 'object', 'embed', 'svg', 'math', 'template',
         'form', 'input', 'button', 'select', 'textarea', 'meta', 'link', 'base',
         'applet', 'frame', 'frameset', 'audio', 'video', 'source', 'track',
     ];
@@ -69,7 +69,7 @@ final class RichText
         }
 
         if (! $root instanceof \DOMElement) {
-            return self::stripFallback($html, $allowed, $removedTags);
+            return self::stripFallback($html);
         }
 
         self::prune($root, $allowed, $allowedAttributes, $removedTags);
@@ -148,6 +148,26 @@ final class RichText
         $attributes = [];
         foreach ($element->attributes as $attribute) {
             $attributes[] = [$attribute->name, $attribute->value];
+        }
+
+        if ($tag === 'iframe') {
+            $safe = VideoEmbed::iframeAttributes($element->getAttribute('src'));
+
+            foreach ($attributes as [$attributeName]) {
+                $element->removeAttribute($attributeName);
+            }
+
+            if ($safe === null) {
+                self::removeNode($element);
+
+                return;
+            }
+
+            foreach ($safe as $attributeName => $attributeValue) {
+                $element->setAttribute($attributeName, $attributeValue);
+            }
+
+            return;
         }
 
         foreach ($attributes as [$attributeName, $value]) {
@@ -372,21 +392,11 @@ final class RichText
         $parent->removeChild($element);
     }
 
-    /**
-     * @param  list<string>  $allowed
-     * @param  list<string>  $removedTags
-     */
-    private static function stripFallback(string $html, array $allowed, array $removedTags): string
+    private static function stripFallback(string $html): string
     {
-        $pattern = '/<('.implode('|', array_map('preg_quote', $removedTags)).')\b[^>]*>.*?<\/\1\s*>/is';
-        $html = preg_replace($pattern, '', $html) ?? $html;
-
-        $tags = '';
-        foreach ($allowed as $tag) {
-            $tags .= '<'.$tag.'>';
-        }
-
-        return strip_tags($html, $tags);
+        // Malformed markup is reduced to text instead of being passed through
+        // with attributes that cannot be validated by the DOM sanitizer.
+        return e(strip_tags($html));
     }
 
     /** @return list<string> */

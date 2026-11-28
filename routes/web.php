@@ -26,11 +26,13 @@ use App\Http\Controllers\Cms\DirectoryPartnerController;
 use App\Http\Controllers\Cms\EmailTemplateController;
 use App\Http\Controllers\Cms\InquiryController;
 use App\Http\Controllers\Cms\MediaController as CmsMediaController;
+use App\Http\Controllers\Cms\MediaPickerController;
 use App\Http\Controllers\Cms\PillarController as CmsPillarController;
 use App\Http\Controllers\Cms\PreviewController;
 use App\Http\Controllers\Cms\ProgramController as CmsProgramController;
 use App\Http\Controllers\Cms\ProjectController as CmsProjectController;
 use App\Http\Controllers\Cms\PublicationController as CmsPublicationController;
+use App\Http\Controllers\Cms\RichTextMediaController;
 use App\Http\Controllers\Cms\SectionContentController;
 use App\Http\Controllers\Cms\SettingController;
 use App\Http\Controllers\Cms\StructureController;
@@ -38,6 +40,7 @@ use App\Http\Controllers\Cms\SubmissionEmailController;
 use App\Http\Controllers\Phase5\WebhookController;
 use App\Http\Controllers\Public\AboutChildController;
 use App\Http\Controllers\Public\AboutController;
+use App\Http\Controllers\Public\AlbumController;
 use App\Http\Controllers\Public\ComplaintController as PublicComplaintController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\HomeController;
@@ -109,6 +112,9 @@ Route::prefix('{locale}')
         Route::get('/media/news', [MediaChildController::class, 'news'])->name('public.media.news');
         Route::get('/media/albums', [MediaChildController::class, 'albums'])->name('public.media.albums');
         Route::get('/media/stories', [MediaChildController::class, 'stories'])->name('public.media.stories');
+        Route::get('/media/albums/{album:item_key}', AlbumController::class)
+            ->where('album', '[A-Za-z0-9_-]+')
+            ->name('public.album.show');
         Route::get('/partners', PartnersController::class)->name('public.partners');
         Route::get('/contact', [ContactController::class, 'index'])->name('public.contact');
         Route::post('/contact', [ContactController::class, 'store'])
@@ -140,6 +146,8 @@ Route::prefix('{locale}')
                 // Centralized website structure: fixed pages and sections only.
                 Route::get('/content-management', [StructureController::class, 'index'])
                     ->middleware('cms:website_structure.view')->name('content-management.index');
+                Route::get('/homepage-settings', [StructureController::class, 'homepageSettings'])
+                    ->middleware('cms:website_structure.view')->name('homepage-settings.index');
                 Route::patch('/content-management/pages/{websitePage:key}/toggle', [StructureController::class, 'togglePage'])
                     ->middleware('cms:website_structure.update')->name('content-management.pages.toggle');
                 Route::patch('/content-management/sections/{homepageSection:key}/toggle', [StructureController::class, 'toggleSection'])
@@ -165,6 +173,8 @@ Route::prefix('{locale}')
                     ->middleware('cms:homepage.update')->name('content.destroy')->where('section', $sectionPattern);
                 Route::patch('/content/{section}/{sectionItem}/toggle', [SectionContentController::class, 'toggle'])
                     ->middleware('cms:homepage.update')->name('content.toggle')->where('section', $sectionPattern);
+                Route::post('/content/{section}/{sectionItem}/images', [SectionContentController::class, 'attachAlbumImages'])
+                    ->middleware('cms:homepage.update')->name('content.album.images')->where('section', 'albums');
 
                 Route::middleware('cms:pillars.view')->group(function (): void {
                     Route::get('/pillars', [CmsPillarController::class, 'index'])->name('pillars.index');
@@ -215,6 +225,9 @@ Route::prefix('{locale}')
                     Route::post('/publications/{content}/status', [CmsPublicationController::class, 'status'])->name('publications.status');
                 });
 
+                Route::get('/media/picker', MediaPickerController::class)->middleware('cms:media.view')->name('media.picker');
+                Route::post('/rich-text/video', [RichTextMediaController::class, 'video'])
+                    ->middleware('account.active')->name('rich-text.video');
                 Route::get('/media', [CmsMediaController::class, 'index'])->middleware('cms:media.view')->name('media.index');
                 Route::post('/media', [CmsMediaController::class, 'store'])->middleware('cms:media.upload')->name('media.store');
                 Route::put('/media/{media}', [CmsMediaController::class, 'update'])->middleware('cms:media.update')->name('media.update');

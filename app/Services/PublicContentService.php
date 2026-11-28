@@ -10,10 +10,11 @@ use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
 use App\Models\WebsiteOrganization;
+use App\Support\MediaUrl;
+use App\Support\ReadingTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Read-only query boundary for the public institutional pages.
@@ -332,6 +333,7 @@ final class PublicContentService
             'title' => $program->t('title', $locale),
             'summary' => $program->t('summary', $locale) ?: $program->t('description', $locale),
             'description' => $program->t('description', $locale),
+            'readingTime' => ReadingTime::minutes($program->t('description', $locale), $locale),
             'startDate' => $program->start_date?->toISOString(),
             'endDate' => $program->end_date?->toISOString(),
             'publishedAt' => $program->published_at?->toISOString(),
@@ -345,6 +347,7 @@ final class PublicContentService
                     'id' => (int) $project->id,
                     'title' => $project->t('title', $locale),
                     'summary' => $project->t('summary', $locale) ?: $project->t('description', $locale),
+                    'readingTime' => ReadingTime::minutes($project->t('description', $locale), $locale),
                     'status' => $project->status?->value,
                     'statusLabel' => $project->status?->label($locale),
                     'startDate' => $project->start_date?->toISOString(),
@@ -368,6 +371,7 @@ final class PublicContentService
             'title' => $article->t('title', $locale),
             'summary' => $article->t('excerpt', $locale),
             'body' => $article->t('body', $locale),
+            'readingTime' => ReadingTime::minutes($article->t('body', $locale), $locale),
             'publishedAt' => $article->published_at?->toISOString(),
             'eventDate' => $article->event_date?->toISOString(),
             'category' => $category === null ? null : [
@@ -399,14 +403,7 @@ final class PublicContentService
 
     private function mediaUrl(Media $media, string $locale): string
     {
-        if ($media->disk === config('website.uploads.private_disk')) {
-            return route('public.media.download', [
-                'locale' => $locale,
-                'uuid' => $media->uuid,
-            ]);
-        }
-
-        return Storage::disk($media->disk)->url($media->path);
+        return MediaUrl::for($media, $locale);
     }
 
     /**
@@ -431,7 +428,11 @@ final class PublicContentService
     {
         $items = $section['items'] ?? null;
 
-        return is_array($items) ? array_values(array_filter($items, 'is_array')) : [];
+        if (! is_array($items)) {
+            return [];
+        }
+
+        return array_values(array_filter($items, 'is_array'));
     }
 
     /**

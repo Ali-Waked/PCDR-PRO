@@ -1,13 +1,17 @@
 <script setup>
 import { computed } from 'vue'
+import { Link } from '@inertiajs/vue3'
 import { useHomepageContent } from '../../composables/useHomepageContent'
+import { useI18n } from '../../composables/useI18n'
 
 const props = defineProps({
     sections: { type: Array, default: () => [] },
 })
 
+const { locale } = useI18n()
 const content = useHomepageContent(() => props.sections)
 const albumSection = computed(() => content.section('albums'))
+const photoLabel = computed(() => locale.value === 'ar' ? 'صورة' : 'photos')
 
 const eyebrow = computed(() => content.text(albumSection.value, 'eyebrow'))
 const heading = computed(() => content.text(albumSection.value, 'title'))
@@ -23,6 +27,9 @@ const albums = computed(() => content.items('albums').map((item, index) => ({
     gradient: GRADIENTS[index % GRADIENTS.length],
     media: content.mediaUrl(item),
     alt: content.mediaAlt(item),
+    url: content.safeUrl(item.url),
+    dateLabel: content.text(item, 'dateLabel'),
+    imageCount: Array.isArray(item.images) ? item.images.length : 0,
 })).filter((album) => album.caption || album.media))
 
 function photoStyle(album) {
@@ -39,18 +46,41 @@ function photoStyle(album) {
                 <h2 v-if="heading" class="h2">{{ heading }}</h2>
             </div>
             <div v-if="albums.length" class="album">
-                <figure
-                    v-for="(album, index) in albums"
-                    :key="album.key"
-                    class="ph"
-                    :class="[{ big: index === 0 }, album.gradient]"
-                    :style="photoStyle(album)"
-                    :aria-label="album.alt || undefined"
-                >
-                    <svg aria-hidden="true"><use :href="`#${album.motifKey}`" /></svg>
-                    <figcaption v-if="album.caption">{{ album.caption }}</figcaption>
-                </figure>
+                <template v-for="(album, index) in albums" :key="album.key">
+                    <Link v-if="album.url" class="album-card__link" :href="album.url">
+                        <figure
+                            class="ph"
+                            :class="[{ big: index === 0 }, album.gradient]"
+                            :style="photoStyle(album)"
+                            :aria-label="album.alt || undefined"
+                        >
+                            <svg aria-hidden="true"><use :href="`#${album.motifKey}`" /></svg>
+                            <figcaption v-if="album.caption">
+                                <span>{{ album.caption }}</span>
+                                <small v-if="album.imageCount || album.dateLabel">
+                                    {{ [album.imageCount ? `${album.imageCount} ${photoLabel}` : '', album.dateLabel].filter(Boolean).join(' · ') }}
+                                </small>
+                            </figcaption>
+                        </figure>
+                    </Link>
+                    <figure
+                        v-else
+                        class="ph"
+                        :class="[{ big: index === 0 }, album.gradient]"
+                        :style="photoStyle(album)"
+                        :aria-label="album.alt || undefined"
+                    >
+                        <svg aria-hidden="true"><use :href="`#${album.motifKey}`" /></svg>
+                        <figcaption v-if="album.caption">{{ album.caption }}</figcaption>
+                    </figure>
+                </template>
             </div>
         </div>
     </section>
 </template>
+
+<style scoped>
+.album-card__link { display: contents; }
+.album-card__link figcaption { display: grid; gap: 2px; }
+.album-card__link figcaption small { font-weight: 500; font-size: .75em; opacity: .82; }
+</style>

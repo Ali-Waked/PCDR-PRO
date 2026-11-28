@@ -358,6 +358,21 @@ return [
         'partner' => [DirectoryPartner::class],
     ],
 
+    /**
+     * The seven predefined homepage sections exposed in the centralized
+     * settings screen. This is a visibility surface only: content continues to
+     * be edited in its authoritative module.
+     */
+    'homepage_settings' => [
+        'hero' => ['ar' => 'شريط الصور الرئيسي', 'en' => 'Hero slider', 'content' => 'slides'],
+        'impact' => ['ar' => 'بصمتنا في المجتمع', 'en' => 'Our impact', 'content' => 'inline'],
+        'vision_mission' => ['ar' => 'رسالتنا ورؤيتنا', 'en' => 'Vision and mission', 'content' => 'organization'],
+        'news' => ['ar' => 'آخر الأخبار والأنشطة', 'en' => 'Latest news and activities', 'content' => 'links'],
+        'stories' => ['ar' => 'قصص النجاح', 'en' => 'Success stories', 'content' => 'stories'],
+        'albums' => ['ar' => 'ألبوم الصور', 'en' => 'Photo gallery', 'content' => 'albums'],
+        'programs' => ['ar' => 'البرامج والتدخلات', 'en' => 'Programs and interventions', 'content' => 'links'],
+    ],
+
     'presentation_merges' => [
         'about' => ['vision_mission', 'objectives'],
         'news' => ['latest_projects'],
