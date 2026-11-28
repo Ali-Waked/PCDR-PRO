@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 
 const base = process.argv[2] || 'http://127.0.0.1:8000';
 const locales = ['ar', 'en'];
-const routes = ['', 'about', 'strategic-areas', 'programs', 'news', 'publications', 'transparency', 'partnerships', 'get-involved', 'contact'];
+const routes = ['', 'about', 'strategic-areas', 'programs', 'news', 'media', 'transparency', 'partnerships', 'get-involved', 'contact'];
 const viewports = [{ width: 390, height: 844, name: '390x844' }, { width: 1440, height: 900, name: '1440x900' }];
 
 function luminance([r, g, b]) {

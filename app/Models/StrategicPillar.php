@@ -88,9 +88,4 @@ class StrategicPillar extends Model
     {
         return $this->hasMany(Article::class);
     }
-
-    public function publications(): HasMany
-    {
-        return $this->hasMany(Publication::class);
-    }
 }

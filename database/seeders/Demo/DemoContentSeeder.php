@@ -38,7 +38,6 @@ final class DemoContentSeeder extends Seeder
      * @param  array<string, int>  $programIds
      * @param  array<string, int>  $projectIds
      * @param  array<string, int>  $articleIds
-     * @param  array<string, int>  $publicationIds
      */
     public function run(DemoSeedManifest $manifest): void
     {
@@ -48,15 +47,13 @@ final class DemoContentSeeder extends Seeder
         $categoryIds = $this->seedArticleCategories($manifest);
         $tagIds = $this->seedTags($manifest);
         $articleIds = $this->seedArticles($manifest, $categoryIds);
-        $publicationIds = $this->seedPublications($manifest);
 
         $this->seedArticleTags($manifest, $articleIds, $tagIds);
         $this->seedArticleMedia($manifest, $articleIds);
-        $this->seedPublicationMedia($manifest, $publicationIds);
         $this->seedProjectMedia($manifest, $projectIds);
         $this->seedPageMedia($manifest, $pageIds);
-        $this->seedContentRevisions($manifest, $pageIds, $programIds, $projectIds, $articleIds, $publicationIds);
-        $this->seedHomepageItems($manifest, $projectIds, $articleIds, $publicationIds);
+        $this->seedContentRevisions($manifest, $pageIds, $programIds, $projectIds, $articleIds);
+        $this->seedHomepageItems($manifest, $projectIds, $articleIds);
     }
 
     /**
@@ -511,58 +508,6 @@ final class DemoContentSeeder extends Seeder
         return $ids;
     }
 
-    /** @return array<string, int> */
-    private function seedPublications(DemoSeedManifest $manifest): array
-    {
-        $ids = [];
-
-        foreach ($this->publicationDefinitions() as $definition) {
-            $code = $definition['code'];
-
-            $ids[$code] = (int) $manifest->ensureRow(
-                'publications',
-                'publication',
-                $code,
-                [
-                    'category' => $definition['category'],
-                    'status' => 'published',
-                    'published_at' => DemoSeedManifest::BASE_TIME,
-                    'publication_date' => $definition['publication_date'],
-                    'strategic_pillar_id' => $this->pillarId($definition['pillar']),
-                    'document_media_id' => null,
-                    'cover_media_id' => $this->mediaId($manifest, $definition['media']),
-                    'version' => $definition['version'],
-                    'is_restricted' => false,
-                    'display_order' => $definition['order'],
-                    ...DemoSeedManifest::stamps(),
-                ],
-            );
-
-            foreach (self::LOCALES as $locale) {
-                $copy = $definition[$locale];
-
-                $this->ensureTranslation(
-                    $manifest,
-                    'publication_translations',
-                    'publication_translation',
-                    $code,
-                    'publication_id',
-                    $ids[$code],
-                    $locale,
-                    [
-                        'slug' => $definition['slug'],
-                        'title' => $copy['title'],
-                        'description' => $copy['description'],
-                        'seo_title' => $copy['seo_title'],
-                        'seo_description' => $copy['description'],
-                    ],
-                );
-            }
-        }
-
-        return $ids;
-    }
-
     /**
      * @param  array<string, int>  $articleIds
      * @param  array<string, int>  $tagIds
@@ -590,21 +535,6 @@ final class DemoContentSeeder extends Seeder
                 'article_media',
                 'article_id',
                 $articleIds[$definition['code']] ?? 0,
-                $this->mediaId($manifest, $definition['media']),
-                $definition['order'],
-            );
-        }
-    }
-
-    /** @param  array<string, int>  $publicationIds */
-    private function seedPublicationMedia(DemoSeedManifest $manifest, array $publicationIds): void
-    {
-        foreach ($this->publicationDefinitions() as $definition) {
-            $this->ensureMediaPivot(
-                $manifest,
-                'publication_media',
-                'publication_id',
-                $publicationIds[$definition['code']] ?? 0,
                 $this->mediaId($manifest, $definition['media']),
                 $definition['order'],
             );
@@ -657,7 +587,6 @@ final class DemoContentSeeder extends Seeder
      * @param  array<string, int>  $programIds
      * @param  array<string, int>  $projectIds
      * @param  array<string, int>  $articleIds
-     * @param  array<string, int>  $publicationIds
      */
     private function seedContentRevisions(
         DemoSeedManifest $manifest,
@@ -665,7 +594,6 @@ final class DemoContentSeeder extends Seeder
         array $programIds,
         array $projectIds,
         array $articleIds,
-        array $publicationIds,
     ): void {
         $definitions = [
             ['App\\Models\\Project', 'PRJ-001', $projectIds['PRJ-001'] ?? 0, 'ar', 'الخطة التفصيلية لتوزيع الطرود الغذائية', 'approved', '2026-01-18 10:15:00', 'اعتماد التوزيع المبدئي ضمن خطة الربع الأول.', ['budget' => 165000, 'currency' => 'USD', 'status' => 'ongoing']],
@@ -686,8 +614,6 @@ final class DemoContentSeeder extends Seeder
             ['App\\Models\\Article', 'ART-001', $articleIds['ART-001'] ?? 0, 'ar', 'ملخص خطة توزيع الطرود', 'published', '2026-05-06 09:40:00', 'مراجعة نهائية قبل النشر.', ['locale' => 'ar', 'category' => 'field-updates']],
             ['App\\Models\\Article', 'ART-002', $articleIds['ART-002'] ?? 0, 'ar', 'معايير العمل في المطابخ المجتمعية', 'approved', '2026-05-24 11:20:00', 'اعتماد صياغة معايير الاستحقاق.', ['locale' => 'ar', 'category' => 'food-security']],
             ['App\\Models\\Article', 'ART-003', $articleIds['ART-003'] ?? 0, 'en', 'Home gardens planning note', 'draft', '2026-06-12 08:15:00', 'Early draft of the garden component.', ['locale' => 'en', 'category' => 'food-security']],
-            ['App\\Models\\Publication', 'PUB-001', $publicationIds['PUB-001'] ?? 0, 'en', 'Food security plan summary 2026', 'published', '2026-07-02 10:30:00', 'Approved bilingual publication record.', ['category' => 'strategic_plan', 'version' => '2026/1']],
-            ['App\\Models\\Publication', 'PUB-002', $publicationIds['PUB-002'] ?? 0, 'ar', 'دليل النظافة وإدارة المياه', 'approved', '2026-07-18 13:00:00', 'اعتماد نسخة المراجعة الأولى.', ['category' => 'policy', 'version' => '1.0']],
         ];
 
         foreach ($definitions as $index => [$type, $naturalKey, $ownerId, $locale, $title, $status, $at, $note, $payload]) {
@@ -721,15 +647,13 @@ final class DemoContentSeeder extends Seeder
     /**
      * @param  array<string, int>  $projectIds
      * @param  array<string, int>  $articleIds
-     * @param  array<string, int>  $publicationIds
      */
     private function seedHomepageItems(
         DemoSeedManifest $manifest,
         array $projectIds,
         array $articleIds,
-        array $publicationIds,
     ): void {
-        foreach ($this->homepageItemDefinitions($projectIds, $articleIds, $publicationIds) as $definition) {
+        foreach ($this->homepageItemDefinitions($projectIds, $articleIds) as $definition) {
             $sectionId = $this->sectionId($definition['section']);
 
             if ($sectionId === null || $definition['item_id'] === null) {
@@ -1706,175 +1630,6 @@ final class DemoContentSeeder extends Seeder
     }
 
     /**
-     * @return list<array<string, mixed>>
-     */
-    private function publicationDefinitions(): array
-    {
-        return [
-            [
-                'code' => 'PUB-001',
-                'slug' => 'food-security-plan-2026',
-                'category' => 'strategic_plan',
-                'pillar' => '02',
-                'publication_date' => '2026-01-30',
-                'version' => '2026/1',
-                'media' => 'food-donations',
-                'order' => 10,
-                'ar' => [
-                    'title' => 'ملخص خطة الأمن الغذائي لعام 2026',
-                    'description' => 'ملخص تخطيطي لمسارات التوريد والتخزين والتوزيع ومؤشرات المتابعة المقترحة.',
-                    'seo_title' => 'خطة الأمن الغذائي 2026',
-                ],
-                'en' => [
-                    'title' => 'Food security plan summary 2026',
-                    'description' => 'A planning summary of procurement, storage and distribution pathways with proposed tracking indicators.',
-                    'seo_title' => 'Food security plan 2026',
-                ],
-            ],
-            [
-                'code' => 'PUB-002',
-                'slug' => 'water-and-hygiene-guidelines',
-                'category' => 'policy',
-                'pillar' => '05',
-                'publication_date' => '2026-02-28',
-                'version' => '1.0',
-                'media' => 'handwashing',
-                'order' => 20,
-                'ar' => [
-                    'title' => 'دليل النظافة وإدارة المياه',
-                    'description' => 'إرشادات عملية لغسل اليدين وتخزين المواد المنظفة وصيانة نقاط الماء.',
-                    'seo_title' => 'دليل النظافة وإدارة المياه',
-                ],
-                'en' => [
-                    'title' => 'Water and hygiene guidelines',
-                    'description' => 'Practical guidance on handwashing, cleaning-material storage and water-point maintenance.',
-                    'seo_title' => 'Water and hygiene guidelines',
-                ],
-            ],
-            [
-                'code' => 'PUB-003',
-                'slug' => 'livelihoods-training-framework',
-                'category' => 'institutional',
-                'pillar' => '03',
-                'publication_date' => '2026-03-31',
-                'version' => '1.0',
-                'media' => 'farmer-harvest',
-                'order' => 30,
-                'ar' => [
-                    'title' => 'إطار التدريب على سبل العيش',
-                    'description' => 'هيكل ورش مهني مبسط يجمع تقييم المهارات وخطط العمل والمتابعة.',
-                    'seo_title' => 'إطار التدريب على سبل العيش',
-                ],
-                'en' => [
-                    'title' => 'Livelihoods training framework',
-                    'description' => 'A simplified workshop structure combining skills assessment, action plans and follow-up.',
-                    'seo_title' => 'Livelihoods training framework',
-                ],
-            ],
-            [
-                'code' => 'PUB-004',
-                'slug' => 'psychosocial-support-notes',
-                'category' => 'research',
-                'pillar' => '04',
-                'publication_date' => '2026-04-30',
-                'version' => '1.0',
-                'media' => 'adult-education',
-                'order' => 40,
-                'ar' => [
-                    'title' => 'ملاحظات في الدعم النفسي المجتمعي',
-                    'description' => 'مراجعة مبسطة لمبادئ الخصوصية وحماية الطفل وآليات الإحالة في الجلسات الجماعية.',
-                    'seo_title' => 'ملاحظات في الدعم النفسي المجتمعي',
-                ],
-                'en' => [
-                    'title' => 'Notes on community psychosocial support',
-                    'description' => 'A concise review of privacy, child protection and referral principles in group sessions.',
-                    'seo_title' => 'Notes on community psychosocial support',
-                ],
-            ],
-            [
-                'code' => 'PUB-005',
-                'slug' => 'education-space-checklist',
-                'category' => 'institutional',
-                'pillar' => '06',
-                'publication_date' => '2026-05-29',
-                'version' => '1.1',
-                'media' => 'classroom',
-                'order' => 50,
-                'ar' => [
-                    'title' => 'قائمة فحص مساحات التعلم',
-                    'description' => 'قائمة قصيرة للسلامة وإمكانية الوصول والمستلزمات الأساسية قبل بدء الأنشطة.',
-                    'seo_title' => 'قائمة فحص مساحات التعلم',
-                ],
-                'en' => [
-                    'title' => 'Learning space checklist',
-                    'description' => 'A short checklist for safety, accessibility and essential supplies before activities begin.',
-                    'seo_title' => 'Learning space checklist',
-                ],
-            ],
-            [
-                'code' => 'PUB-006',
-                'slug' => 'volunteer-coordination-brief',
-                'category' => 'institutional',
-                'pillar' => '08',
-                'publication_date' => '2026-06-30',
-                'version' => '1.0',
-                'media' => 'tree-planting',
-                'order' => 60,
-                'ar' => [
-                    'title' => 'موجز تنسيق العمل التطوعي',
-                    'description' => 'إجراءات بسيطة لتوزيع المهام وتسجيل الجداول وتنظيم قنوات الملاحظات.',
-                    'seo_title' => 'موجز تنسيق العمل التطوعي',
-                ],
-                'en' => [
-                    'title' => 'Volunteer coordination brief',
-                    'description' => 'Simple procedures for assigning tasks, recording schedules and organising feedback channels.',
-                    'seo_title' => 'Volunteer coordination brief',
-                ],
-            ],
-            [
-                'code' => 'PUB-007',
-                'slug' => 'field-needs-assessment-notes',
-                'category' => 'needs_assessment',
-                'pillar' => '01',
-                'publication_date' => '2026-07-31',
-                'version' => '2026/2',
-                'media' => 'health-check',
-                'order' => 70,
-                'ar' => [
-                    'title' => 'ملاحظات تقييم الاحتياجات الميدانية',
-                    'description' => 'منهج مبسط لجمع الملاحظات وتصنيفها دون تخزين بيانات تعريفية للأفراد.',
-                    'seo_title' => 'ملاحظات تقييم الاحتياجات الميدانية',
-                ],
-                'en' => [
-                    'title' => 'Field needs assessment notes',
-                    'description' => 'A simplified approach to collecting and grouping observations without storing identifying details.',
-                    'seo_title' => 'Field needs assessment notes',
-                ],
-            ],
-            [
-                'code' => 'PUB-008',
-                'slug' => 'midyear-planning-review',
-                'category' => 'annual_report',
-                'pillar' => '01',
-                'publication_date' => '2026-08-31',
-                'version' => '2026/H1',
-                'media' => 'olive-farming',
-                'order' => 80,
-                'ar' => [
-                    'title' => 'مراجعة التخطيط منتصف العام',
-                    'description' => 'مراجعة داخلية للجداول والمؤشرات التخطيطية لتحديد احتياجات التحديث.',
-                    'seo_title' => 'مراجعة التخطيط منتصف العام',
-                ],
-                'en' => [
-                    'title' => 'Midyear planning review',
-                    'description' => 'An internal review of schedules and planning indicators to identify updates needed.',
-                    'seo_title' => 'Midyear planning review',
-                ],
-            ],
-        ];
-    }
-
-    /**
      * @return list<array{0: string, 1: string}>
      */
     private function articleTagPairs(): array
@@ -1906,18 +1661,15 @@ final class DemoContentSeeder extends Seeder
     /**
      * @param  array<string, int>  $projectIds
      * @param  array<string, int>  $articleIds
-     * @param  array<string, int>  $publicationIds
      * @return list<array<string, mixed>>
      */
-    private function homepageItemDefinitions(array $projectIds, array $articleIds, array $publicationIds): array
+    private function homepageItemDefinitions(array $projectIds, array $articleIds): array
     {
         $definitions = [
             ['news', 'project-1', 'project', 'PRJ-001', 'food-donations', 'projects', true, 20, 'food-parcel-distribution-plan'],
             ['news', 'article-1', 'article', 'ART-001', 'food-donations', 'news', true, 21, 'food-parcel-plan-rollout'],
             ['news', 'article-2', 'article', 'ART-002', 'food-packing', 'news', false, 22, 'community-kitchen-standards'],
             ['news', 'article-3', 'article', 'ART-003', 'community-garden', 'news', false, 23, 'home-garden-planning'],
-            ['news', 'publication-1', 'publication', 'PUB-001', 'food-donations', 'publications', true, 24, 'food-security-plan-2026'],
-            ['news', 'publication-2', 'publication', 'PUB-002', 'handwashing', 'publications', false, 25, 'water-and-hygiene-guidelines'],
             ['news', 'project-2', 'project', 'PRJ-002', 'food-packing', 'projects', false, 26, 'community-kitchens'],
             ['news', 'project-3', 'project', 'PRJ-003', 'community-garden', 'projects', false, 27, 'home-gardens'],
             ['news', 'article-4', 'article', 'ART-006', 'water-well', 'news', false, 28, 'water-point-inventory'],
@@ -1926,13 +1678,11 @@ final class DemoContentSeeder extends Seeder
             ['programs', 'project-5', 'project', 'PRJ-005', 'adult-education', 'projects', false, 31, 'psychosocial-support-groups'],
             ['programs', 'project-6', 'project', 'PRJ-006', 'water-well', 'projects', false, 32, 'water-point-maintenance'],
             ['impact', 'project-7', 'project', 'PRJ-007', 'classroom', 'projects', false, 33, 'temporary-learning-spaces'],
-            ['impact', 'publication-3', 'publication', 'PUB-007', 'health-check', 'publications', false, 34, 'field-needs-assessment-notes'],
         ];
 
         $ids = [
             'project' => $projectIds,
             'article' => $articleIds,
-            'publication' => $publicationIds,
         ];
 
         $copy = [
@@ -1948,20 +1698,15 @@ final class DemoContentSeeder extends Seeder
             'ART-003' => ['ar' => ['الحدائق المنزلية', 'ورش الري والعناية بالشتلات'], 'en' => ['Home gardens', 'Workshops on irrigation and seedling care']],
             'ART-006' => ['ar' => ['جرد نقاط الماء', 'تسجيل الحالة وتحديد أولويات الصيانة'], 'en' => ['Water point inventory', 'Recording condition and maintenance priorities']],
             'ART-009' => ['ar' => ['جداول التطوع', 'توزيع المهام وتوثيق الجداول'], 'en' => ['Volunteer schedules', 'Assigning tasks and documenting schedules']],
-            'PUB-001' => ['ar' => ['خطة الأمن الغذائي', 'ملخص تخطيطي لعام 2026'], 'en' => ['Food security plan', 'Planning summary for 2026']],
-            'PUB-002' => ['ar' => ['دليل النظافة والمياه', 'إرشادات عملية للاستخدام الآمن'], 'en' => ['Water and hygiene guide', 'Practical guidance for safe use']],
-            'PUB-007' => ['ar' => ['تقييم الاحتياجات', 'ملاحظات منهجية مبسطة'], 'en' => ['Needs assessment', 'A simplified methodological note']],
         ];
 
         $arabicTabs = [
             'projects' => 'مشاريع',
             'news' => 'أخبار',
-            'publications' => 'إصدارات',
         ];
         $pathSegments = [
             'project' => 'projects',
             'article' => 'news',
-            'publication' => 'publications',
         ];
 
         $result = [];

@@ -141,7 +141,7 @@ export function loadFixtureIds() {
   if (fixtureCache) return fixtureCache
   const tables = [
     'users', 'roles', 'permissions', 'media',
-    'articles', 'strategic_pillars', 'programs', 'projects', 'publications',
+    'articles', 'strategic_pillars', 'programs', 'projects',
     'contact_messages', 'volunteer_inquiries', 'partnership_inquiries',
   ]
   const php = [
@@ -179,7 +179,6 @@ const CONTENT_TABLES = {
   'cms.pillars': 'strategic_pillars',
   'cms.programs': 'programs',
   'cms.projects': 'projects',
-  'cms.publications': 'publications',
 }
 
 const PREVIEW_RESOURCES = [
@@ -187,7 +186,6 @@ const PREVIEW_RESOURCES = [
   { resource: 'programs', table: 'programs' },
   { resource: 'projects', table: 'projects' },
   { resource: 'pillars', table: 'strategic_pillars' },
-  { resource: 'publications', table: 'publications' },
 ]
 
 const PARAM_TABLES = {

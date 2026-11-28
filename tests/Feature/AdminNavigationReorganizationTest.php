@@ -37,7 +37,6 @@ final class AdminNavigationReorganizationTest extends TestCase
         'programs' => 'cms.programs.index',
         'projects' => 'cms.projects.index',
         'news' => 'cms.news.index',
-        'publications' => 'cms.publications.index',
         'partner_directory' => 'cms.partner-directory.index',
         'media' => 'cms.media.index',
         'cms_settings' => 'cms.settings.index',
@@ -72,7 +71,6 @@ final class AdminNavigationReorganizationTest extends TestCase
                 ['programs', '/cms/programs'],
                 ['projects', '/cms/projects'],
                 ['news', '/cms/news'],
-                ['publications', '/cms/publications'],
                 ['partner_directory', '/cms/partner-directory'],
                 ['media', '/cms/media'],
                 ['cms_settings', '/cms/settings'],
@@ -110,7 +108,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             }
         }
 
-        $this->assertCount(19, $allKeys);
+        $this->assertCount(18, $allKeys);
         $this->assertSame($allKeys, array_values(array_unique($allKeys)));
         $this->assertSame($allPaths, array_values(array_unique($allPaths)));
     }
@@ -164,7 +162,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['نظرة عامة', 'المحتوى والموقع', 'التواصل', 'الهوية والأمان', 'النظام'],
                 'items' => [
                     'overview' => ['لوحة التحكم'],
-                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الأهداف الاستراتيجية', 'البرامج', 'المشاريع', 'الأخبار', 'الإصدارات', 'دليل الشركاء', 'مكتبة الوسائط', 'إعدادات الموقع'],
+                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الأهداف الاستراتيجية', 'البرامج', 'المشاريع', 'الأخبار', 'دليل الشركاء', 'مكتبة الوسائط', 'إعدادات الموقع'],
                     'communications' => ['الاستفسارات', 'الإشعارات', 'قوالب البريد الإلكتروني'],
                     'identity' => ['الأدوار والصلاحيات', 'المستخدمون', 'سجلات التدقيق', 'أرشيف سجلات التدقيق'],
                     'system' => ['إعدادات المنصة'],
@@ -175,7 +173,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['Overview', 'Content & Website', 'Communications', 'Identity & Security', 'System'],
                 'items' => [
                     'overview' => ['Dashboard'],
-                    'content' => ['Content dashboard', 'Content Management', 'Strategic Goals', 'Programmes', 'Projects', 'News', 'Publications', 'Partners directory', 'Media library', 'Site settings'],
+                    'content' => ['Content dashboard', 'Content Management', 'Strategic Goals', 'Programmes', 'Projects', 'News', 'Partners directory', 'Media library', 'Site settings'],
                     'communications' => ['Inquiries', 'Notifications', 'Email templates'],
                     'identity' => ['Roles & Permissions', 'Users', 'Audit logs', 'Audit archives'],
                     'system' => ['Platform settings'],

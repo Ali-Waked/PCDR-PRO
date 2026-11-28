@@ -50,14 +50,14 @@ test('useHomepageContent groups prototype items by tab', () => {
         key: 'news',
         items: [
             { key: 'news-1', tab: 'news', published: true, sortOrder: 2 },
-            { key: 'pubs-1', tab: 'publications', published: true, sortOrder: 1 },
+            { key: 'projects-1', tab: 'projects', published: true, sortOrder: 1 },
             { key: 'news-2', tab: 'news', published: true, sortOrder: 1 },
             { key: 'news-draft', tab: 'news', published: false, sortOrder: 0 },
         ],
     }])
 
     assert.deepEqual(content.itemsByTab('news', 'news').map((item) => item.key), ['news-2', 'news-1'])
-    assert.deepEqual(content.itemsByTab('news', 'publications').map((item) => item.key), ['pubs-1'])
+    assert.deepEqual(content.itemsByTab('news', 'projects').map((item) => item.key), ['projects-1'])
     assert.deepEqual(content.itemsByTab('missing', 'news'), [])
 })
 

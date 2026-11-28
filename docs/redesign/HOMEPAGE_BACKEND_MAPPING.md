@@ -22,13 +22,13 @@ The approved homepage is rendered from the existing `homepage_sections`, `homepa
 | 1 | `ticker` | `ProTicker` | `tickerLabel` | headline items; `url` |
 | 2 | `impact` | `ProImpact` | `title`, `body` | `target-*`, `axis-*`; `display`, `unit` |
 | 3 | `programs` | `ProProgramAxes` | `eyebrow`, `title`, `body` | `axis-*`; ordered 01–11 |
-| 4 | `news` | `ProNewsTabs` | `title`, `body`, `tabLabels` | `news`, `publications`, `projects`; `tab`, `featured`, `dateLabel`, `ctaLabel` |
+| 4 | `news` | `ProNewsTabs` | `title`, `body`, `tabLabels` | `news`, `projects`; `tab`, `featured`, `dateLabel`, `ctaLabel` |
 | 5 | `albums` | `ProMediaGallery` | `eyebrow`, `title`, `body` | `album-*`; `caption` |
 | 6 | `about` | `ProAboutTabs` | `eyebrow`, `title`, `body`, `tabLabels` | `mission`, `objectives`, `vision`, `value-*`; `tab` |
 | 7 | `stories` | `ProStories` | `eyebrow`, `title`, `body` | `story-*`; `caption` |
 | 8 | `footer` | `ProPrototypeFooter` | `title`, `body`, `videoUrl`, `videoCaption` | `about-*`, `contact-*`, `media-*` |
 
-Agreed tab values are `news`, `publications`, `projects`, `mission`, `objectives`, `vision`. The About tab label keys are `mission`, `objectives`, `vision`; the DOM id for `objectives` remains `goals` for prototype fidelity.
+Agreed tab values are `news`, `projects`, `mission`, `objectives`, `vision`. The About tab label keys are `mission`, `objectives`, `vision`; the DOM id for `objectives` remains `goals` for prototype fidelity. Legacy `publications` tab values are filtered out.
 
 ---
 

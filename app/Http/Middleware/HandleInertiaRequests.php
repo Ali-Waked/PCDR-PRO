@@ -82,7 +82,6 @@ class HandleInertiaRequests extends Middleware
             'ui' => fn () => __('website.ui', [], $locale),
             'nav' => fn () => __('website.navigation', [], $locale),
             'phase5' => fn () => __('phase5', [], $locale),
-            'publicationCategories' => fn () => __('website.publication.categories', [], $locale),
             'flash' => [
                 'success' => fn () => $request->session()->get('success') ?? $request->session()->get('flash.success'),
                 'error' => fn () => $request->session()->get('error') ?? $request->session()->get('flash.error'),

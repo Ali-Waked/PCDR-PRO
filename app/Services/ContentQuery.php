@@ -9,7 +9,6 @@ use App\Models\ArticleCategory;
 use App\Models\Page;
 use App\Models\Program;
 use App\Models\Project;
-use App\Models\Publication;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -77,37 +76,6 @@ final class ContentQuery
             ->published()
             ->with('translations', 'program.translations', 'pillar.translations', 'featuredImage')
             ->orderBy('display_order')
-            ->limit($limit)
-            ->get();
-    }
-
-    public function publishedPublications(array $filters = [], int $perPage = 12): LengthAwarePaginator
-    {
-        $query = Publication::query()
-            ->published()
-            ->with('translations', 'document', 'cover', 'pillar.translations');
-
-        if (! empty($filters['category'])) {
-            $query->where('category', $filters['category']);
-        }
-
-        if (! empty($filters['search'])) {
-            $term = '%'.mb_strtolower(trim((string) $filters['search'])).'%';
-            $query->whereHas('translations', fn (Builder $q) => $q->whereRaw('LOWER(title) LIKE ?', [$term]));
-        }
-
-        return $query->orderByDesc('publication_date')
-            ->orderByDesc('published_at')
-            ->paginate($perPage)
-            ->withQueryString();
-    }
-
-    public function featuredPublications(int $limit = 4): Collection
-    {
-        return Publication::query()
-            ->published()
-            ->with('translations', 'document', 'cover')
-            ->orderByDesc('publication_date')
             ->limit($limit)
             ->get();
     }

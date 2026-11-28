@@ -48,8 +48,8 @@ return [
     ],
 
     'description' => [
-        'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والأهداف الاستراتيجية والبرامج المخططة وتقارير جمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
-        'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic goals, planned programmes and publications.',
+        'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والأهداف الاستراتيجية والبرامج المخططة والمحتوى المؤسسي لجمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
+        'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic goals, planned programmes and institutional content.',
     ],
 
     /*

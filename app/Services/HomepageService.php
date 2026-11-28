@@ -13,7 +13,6 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\Program;
 use App\Models\Project;
-use App\Models\Publication;
 use App\Models\StrategicPillar;
 use App\Models\WebsitePage;
 use Illuminate\Database\Eloquent\Builder;
@@ -191,7 +190,6 @@ final class HomepageService
                 'pillar' => StrategicPillar::class,
                 'program' => Program::class,
                 'partner' => DirectoryPartner::class,
-                'publication' => Publication::class,
                 'page' => Page::class,
                 default => null,
             };

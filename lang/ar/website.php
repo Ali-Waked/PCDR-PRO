@@ -16,7 +16,6 @@ return [
             'pillars' => 'مجالاتنا الاستراتيجية',
             'programs' => 'البرامج والمشاريع',
             'news' => 'آخر الأخبار والأنشطة',
-            'publications' => 'التقارير والإصدارات',
             'transparency' => 'الشفافية والمساءلة',
         ],
     ],
@@ -58,20 +57,6 @@ return [
             'closed' => 'مغلقة',
             'reopened' => 'أُعيد فتحها',
         ],
-    ],
-
-    'publication' => [
-        'categories' => [
-            'annual_report' => 'التقرير السنوي',
-            'strategic_plan' => 'الخطة الاستراتيجية',
-            'research' => 'بحث',
-            'study' => 'دراسة',
-            'needs_assessment' => 'تقييم احتياجات',
-            'policy' => 'سياسة',
-            'institutional' => 'إصدار مؤسسي',
-        ],
-        'restricted_requires_document' => 'يجب إرفاق وثيقة بالإصدار المحمي.',
-        'document_visibility_mismatch' => 'يجب أن تتطابق حالة ظهور الوثيقة مع إعداد حماية الإصدار.',
     ],
 
     'cms' => [
@@ -453,7 +438,6 @@ return [
         'cms_footer_video_preview_failed' => 'هذا الرابط ليس لفيديو يوتيوب أو فيسبوك مدعوم.',
         'cms_programs' => 'البرامج والمشاريع',
         'cms_news' => 'الأخبار',
-        'cms_publications' => 'الإصدارات',
         'cms_media' => 'مكتبة الوسائط',
         'cms_settings' => 'إعدادات الموقع',
         'cms_inquiries' => 'الطلبات الواردة',
@@ -497,9 +481,8 @@ return [
 
         'home_hero_eyebrow' => 'المنصة المؤسسية',
         'home_hero_title' => 'عمل إنساني وتنموي تشاركي',
-        'home_hero_body' => 'رؤية واضحة للرؤية والمحاور الاستراتيجية والبرامج المخططة والإصدارات المؤسسية المنشورة.',
+        'home_hero_body' => 'رؤية واضحة للرؤية والمحاور الاستراتيجية والبرامج المخططة والمحتوى المؤسسي.',
         'our_approach' => 'كيف نعمل',
-        'key_publications' => 'إصدارات رئيسية',
         'articles' => 'المقالات',
         'documents' => 'الوثائق',
         'published_on' => 'تاريخ النشر',
@@ -1035,10 +1018,6 @@ return [
         'cms_news_page' => [
             'title' => 'الأخبار والأنشطة',
             'description' => 'إدارة الأخبار والتصنيفات والوسوم وتواريخ الأنشطة والصور الغلاف.',
-        ],
-        'cms_publications_page' => [
-            'title' => 'الإصدارات',
-            'description' => 'إدارة الإصدارات المؤسسية وملفاتها المرفقة.',
         ],
     ],
     'our_values' => 'قيمنا',

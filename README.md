@@ -22,7 +22,7 @@
 
 ## 2. About PCDR
 
-The repository implements the technical website and management surfaces for PCDR. The public side presents the organization's vision, mission, strategic areas, programmes, projects, news, publications, and contact routes in Arabic and English. The private side gives technical administrators and content editors tools to manage that public information, media, inquiries, email templates, users, roles, and permissions.
+The repository implements the technical website and management surfaces for PCDR. The public side presents the organization's vision, mission, strategic areas, programmes, projects, news, and contact routes in Arabic and English. The private side gives technical administrators and content editors tools to manage that public information, media, inquiries, email templates, users, roles, and permissions.
 
 The strategic slogan is **من الاستجابة الإنسانية إلى التعافي والتنمية المستدامة** — “From humanitarian response to recovery and sustainable development.”
 
@@ -34,17 +34,17 @@ This README describes repository contents and documented technical status only. 
 
 - Arabic and English routes under `/ar` and `/en`; `/` redirects to the configured default language.
 - Right-to-left and left-to-right presentation with locale-aware document direction.
-- Public pages for home, about, strategic areas, programmes, projects, news, publications, transparency, partnerships, get involved, and contact.
-- Detail views for pillars, programmes, projects, news articles, publications, and managed pages.
+- Public pages for home, about, strategic areas, programmes, projects, news, transparency, partnerships, get involved, and contact.
+- Detail views for pillars, programmes, projects, news articles, and managed pages.
 - Structured navigation menus and footer content managed through the CMS.
 - Contact, complaint, and partnership inquiry forms that persist records for authorized staff.
-- Public media and publication download routes.
+- Public media download route with signed access for restricted files.
 - Canonical and `hreflang` metadata, `robots.txt`, and `sitemap.xml`.
 - Responsive public layouts with reduced-motion styles and a skip-to-content link.
 
 ### Content Management
 
-- CRUD management for pages, strategic pillars, programmes, projects, news, and publications.
+- CRUD management for pages, strategic pillars, programmes, projects, and news.
 - Arabic and English translations stored in per-entity translation tables.
 - Editorial statuses: `draft`, `pending_review`, `approved`, `published`, and `archived`.
 - Content revisions and status transitions recorded for review.
@@ -324,7 +324,7 @@ The Platform Owner is a technical bootstrap and administration authority. It is 
 - Public and administrative routes are prefixed with `ar` or `en`; the root URL redirects to the configured default language.
 - `SetLocale` and `SetWebsiteLocale` resolve locale from the route and website settings.
 - Static UI strings and validation messages live in `lang/ar/` and `lang/en/`.
-- Editorial content uses per-entity translation tables such as page, article, programme, project, publication, pillar, media, and setting translations.
+- Editorial content uses per-entity translation tables such as page, article, programme, project, pillar, media, and setting translations.
 - `resources/views/app.blade.php` emits `lang` and `dir` attributes; Vue layouts propagate locale and direction for Inertia navigation.
 - Public pages emit canonical and `hreflang` links for Arabic and English.
 - The interface includes a skip-to-content link, semantic landmarks, ARIA state attributes in interactive components, and `prefers-reduced-motion` handling.

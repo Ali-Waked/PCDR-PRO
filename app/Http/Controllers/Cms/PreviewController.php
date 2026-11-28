@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Program;
 use App\Models\Project;
-use App\Models\Publication;
 use App\Services\CmsAccess;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
@@ -26,7 +25,6 @@ final class PreviewController extends Controller
         'news' => ['model' => Article::class, 'permission' => 'news.view'],
         'programs' => ['model' => Program::class, 'permission' => 'programs.view'],
         'projects' => ['model' => Project::class, 'permission' => 'programs.view'],
-        'publications' => ['model' => Publication::class, 'permission' => 'publications.view'],
     ];
 
     public function __invoke(string $locale, string $resource, int $content): Response

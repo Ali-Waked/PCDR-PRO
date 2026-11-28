@@ -93,7 +93,7 @@ final class PrototypeHomepageTest extends TestCase
 
         $news = $sections->get('news');
         $this->assertSame('أخبار وأنشطة', $news['tabLabels']['news']);
-        $this->assertTrue(collect($news['items'])->contains(fn (array $item): bool => $item['tab'] === 'publications' && $item['featured'] === true));
+        $this->assertTrue(collect($news['items'])->contains(fn (array $item): bool => $item['tab'] === 'news' && $item['featured'] === true));
         $this->assertTrue(collect($news['items'])->contains(fn (array $item): bool => filled($item['dateLabel'] ?? null)));
 
         $about = $sections->get('about');

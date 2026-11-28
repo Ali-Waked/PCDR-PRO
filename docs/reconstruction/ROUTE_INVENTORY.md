@@ -1,8 +1,10 @@
 # PCDR PRO — Route Inventory
 
-**Date:** 2026-11-26  
-**Source:** `php artisan route:list --json` (490 routes), `routes/web.php`, `routes/operations.php`, `routes/phase5.php`, `bootstrap/app.php`, controllers and policies.  
+**Date:** 2026-11-26 (baseline); current-state notes added 2026-11-28
+**Source:** Baseline `php artisan route:list --json` (490 routes), `routes/web.php`, `routes/operations.php`, `routes/phase5.php`, `bootstrap/app.php`, controllers and policies. Current verification: `php artisan route:list --except-vendor --json` (457 application routes, zero publication-named routes).
 **Governance:** `NOT CLEARED`. This inventory is technical and does not approve ADRs, close open questions, or authorize Phase 6.
+
+> **Current-state note:** The baseline counts below include routes that have since been retired. CMS Publications routes and public Publication routes were removed on 2026-11-28; see §10. Later unrelated route retirements in concurrent work account for the remaining difference from the current total.
 
 ---
 
@@ -45,8 +47,6 @@ All routes are guest-accessible unless noted.
 | `public.programs.index` / `.show` | GET `/{locale}/programs[/…]` | `Public\ProgramController` | Keep |
 | `public.projects.show` | GET `/{locale}/projects/{project}` | `Public\ProgramController@project` | Keep |
 | `public.news.index` / `.show` | GET `/{locale}/news[/…]` | `Public\NewsController` | Keep |
-| `public.publications.index` / `.show` | GET `/{locale}/publications[/…]` | `Public\PublicationController` | Keep |
-| `public.publications.download` | GET `/{locale}/publications/{publication}/download` | `Public\PublicationController@download` | Signed URL required |
 | `public.transparency` | GET `/{locale}/transparency` | `Public\StaticPageController` | Keep |
 | `public.partners` | GET `/{locale}/partners` | `Public\StaticPageController@partners` | Duplicate alias; keep pending canonical decision |
 | `public.partnerships` | GET `/{locale}/partnerships` | `Public\StaticPageController@partners` | Current canonical nav/sitemap path |
@@ -93,7 +93,7 @@ Legacy Roles/Permissions Vue pages are unrouted but retained; no administrative 
 |---|---|---|
 | Dashboard | `cms.dashboard` | `pillars.view` |
 | Homepage | `cms.homepage.index/update/preview/reorder/sections.store/sections.destroy/status/toggle` | `homepage.view` / `homepage.update` |
-| Pillars, programs, projects, news, publications | 7 routes each (`index/create/store/edit/update/destroy/status`) | respective `.view` families |
+| Pillars, programs, projects, news | 7 routes each (`index/create/store/edit/update/destroy/status`) | respective `.view` families |
 | Media | `cms.media.index/store/update/destroy/signed` | `media.view/upload/update/delete` |
 | Partner directory | 16 routes (categories + partners CRUD, status, reorder) | `directory_partners.*` |
 | CMS settings | `cms.settings.index/update/upload-image` | `settings.view` / `settings.update` |
@@ -101,7 +101,7 @@ Legacy Roles/Permissions Vue pages are unrouted but retained; no administrative 
 | Inquiries | `cms.inquiries.index/show/status/assign/note/reply` | `inquiries.*` |
 | Email templates | `cms.email-templates.index/store/preview/send-test/duplicate/status/update/destroy` | `email_templates.*` |
 
-Navigation contract: `config/admin_navigation.php` lists 19 active destinations; `AdminNavigationReorganizationTest.php:32-50` pins them to exact route names.
+Navigation contract: `config/admin_navigation.php` lists 17 active destinations; `AdminNavigationReorganizationTest.php` pins them to exact route names.
 
 ---
 
@@ -168,3 +168,23 @@ Should remain 404 (already absent): `/{locale}/partnership/inquiry`, `/{locale}/
 Should remain redirects: unlocalized `/login` and `/forgot-password`, and legacy admin roles/permissions bookmarks to unified access.
 
 Unknown localized paths must 404 through `RedirectToLocalizedUrl`; they must not redirect to the homepage.
+
+---
+
+## 10. Publications retirement (current state)
+
+The following routes were removed and must remain absent. Their paths return 404 in both locales:
+
+| Removed route | Previous path |
+|---|---|
+| `cms.publications.index` | GET `/{locale}/cms/publications` |
+| `cms.publications.create` | GET `/{locale}/cms/publications/create` |
+| `cms.publications.store` | POST `/{locale}/cms/publications` |
+| `cms.publications.edit` | GET `/{locale}/cms/publications/{content}/edit` |
+| `cms.publications.update` | PUT `/{locale}/cms/publications/{content}` |
+| `cms.publications.destroy` | DELETE `/{locale}/cms/publications/{content}` |
+| `cms.publications.status` | POST `/{locale}/cms/publications/{content}/status` |
+| `public.publications.index` / `.show` | GET `/{locale}/publications[/…]` |
+| `public.publications.download` | GET `/{locale}/publications/{publication}/download` |
+
+`RemovedPublicRoutesTest.php` and `PublicationsModuleRemovalTest.php` pin the public and CMS absence. Legacy stored `/publications` links are intentionally neutralized by `useHomepageContent.js`, `HomepageService::isRemovedPublicPath()`, `ProNewsTabs.vue`, and `WebsiteSeeder`, so they never become live navigation again.

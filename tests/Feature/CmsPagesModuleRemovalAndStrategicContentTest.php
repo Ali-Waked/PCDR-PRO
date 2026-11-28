@@ -62,10 +62,10 @@ final class CmsPagesModuleRemovalAndStrategicContentTest extends TestCase
     public function test_other_cms_modules_remain_accessible_without_pages_navigation(): void
     {
         $user = $this->userWith([
-            'pillars.view', 'news.view', 'publications.view', 'media.view',
+            'pillars.view', 'news.view', 'programs.view', 'media.view',
         ]);
 
-        foreach (['cms.dashboard', 'cms.pillars.index', 'cms.news.index', 'cms.publications.index'] as $route) {
+        foreach (['cms.dashboard', 'cms.pillars.index', 'cms.news.index', 'cms.programs.index'] as $route) {
             $response = $this->actingAs($user)->get(route($route, ['locale' => 'ar']));
             $response->assertOk();
             $response->assertInertia(fn (Assert $page) => $page

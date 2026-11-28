@@ -21,7 +21,7 @@
 | Group | Modules |
 |---|---|
 | A. Public Website | A1 Homepage, A2 About/Institutional, A3 Public project & news browsing, A4 Contact & forms |
-| B. CMS | B1 Pages, B2 Navigation, B3 Homepage Builder, B4 News, B5 Publications, B6 Media Library |
+| B. CMS | B1 Pages, B2 Navigation, B3 Homepage Builder, B4 News, B5 Publications (retired), B6 Media Library |
 | C. Identity & Access | C1 Authentication, C2 Users, C3 Roles & Permissions, C4 Data scopes, C5 Audit log viewer |
 | D. Institutional Management | D1 Programs & Projects, D2 Activities, D3 Partnerships, D4 Central Settings |
 | E. Humanitarian Operations | E1 Beneficiary applications, E2 Activity reach aggregates |
@@ -49,10 +49,10 @@
 - **Dependencies:** B1 pages, D4 settings. **Sensitivity:** Public/Internal for drafts. **Permissions:** none public; `pages.*` to edit. **Boundary:** public. **Phase:** P3.
 - **[DECISION REQUIRED]** Legal registration status and founding date must be confirmed or omitted.
 
-**A3 Public browsing (projects, news, publications, tenders, careers, opportunities)**
+**A3 Public browsing (projects, news, Media Center, tenders, careers, opportunities)**
 - **Purpose:** Discover published content with localized routes and SEO.
 - **Responsibilities:** List/detail pages, filters, pagination, canonical/hreflang. A search entry is **conditional** on OQ-39.
-- **Dependencies:** B4/B5, D1, G3, F3, F2, ADR-003/007. **Sensitivity:** Public. **Permissions:** none. **Boundary:** public only `status=published AND published_at<=now()`. **Phase:** P3–P5 as modules arrive.
+- **Dependencies:** B4/B6, D1, G3, F3, F2, ADR-003/007. **Sensitivity:** Public. **Permissions:** none. **Boundary:** public only `status=published AND published_at<=now()`. **Phase:** P3–P5 as modules arrive.
 - **[GATE]** OQ-39 must be resolved before the Phase 3 CMS schema is frozen and before any search UI or index is designed (F-13). No full-text or external search service is assumed.
 
 **A4 Contact & public forms**
@@ -82,10 +82,11 @@
 - **Responsibilities:** Localized articles, categories, publishing, featured flags.
 - **Dependencies:** B6, C3, G1/G2. **Sensitivity:** Internal/Public. **Permissions:** `news.view/create/review/publish/archive`. **Boundary:** mixed. **Phase:** P3.
 
-**B5 Publications**
-- **Responsibilities:** Reports, studies, annual documents with localized metadata and file attachments.
-- **Dependencies:** B6, C3. **Sensitivity:** Internal/Public. **Permissions:** `publications.view/create/publish`. **Boundary:** mixed. **Phase:** P4.
-- **Constraint:** No fabricated reports or results.
+**B5 Publications — retired**
+- **Responsibilities:** No CMS CRUD, public pages, downloads, navigation item, permissions, or translation keys remain. Reports and institutional documents are handled through the Media Center and other current CMS modules.
+- **Retained data:** `publications`, `publication_translations`, and `publication_media` tables and any historical rows are deliberately preserved; no destructive migration was applied.
+- **Dependencies:** Legacy links are neutralized in `useHomepageContent.js`, `HomepageService::isRemovedPublicPath()`, `ProNewsTabs.vue`, and `WebsiteSeeder`.
+- **Permissions:** `publications.*` removed. **Boundary:** no live public or CMS surface. **Phase:** retired 2026-11-28.
 
 **B6 Media Library**
 - **Responsibilities:** Upload, metadata, localized alt/caption, explicit per-entity pivots, signed private file URLs.

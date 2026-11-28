@@ -14,7 +14,6 @@ use App\Models\Media;
 use App\Models\Permission;
 use App\Models\Program;
 use App\Models\Project;
-use App\Models\Publication;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\WebsiteSetting;
@@ -49,11 +48,6 @@ final class AdminDashboardRedesignTest extends TestCase
         Project::query()->create([
             'status' => ProjectStatus::Ongoing->value,
             'workflow_status' => ContentStatus::Published->value,
-            'published_at' => now()->subDay(),
-        ]);
-        Publication::query()->create([
-            'category' => 'annual_report',
-            'status' => ContentStatus::Published->value,
             'published_at' => now()->subDay(),
         ]);
         Media::query()->create($this->mediaAttributes(false));

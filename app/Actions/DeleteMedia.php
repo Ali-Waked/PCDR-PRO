@@ -34,7 +34,7 @@ final class DeleteMedia
     {
         $locations = [];
 
-        foreach (['page_media', 'project_media', 'article_media', 'publication_media'] as $pivot) {
+        foreach (['page_media', 'project_media', 'article_media'] as $pivot) {
             if (! Schema::hasTable($pivot)) {
                 continue;
             }
@@ -58,7 +58,6 @@ final class DeleteMedia
             'programs' => ['featured_image_id'],
             'projects' => ['featured_image_id'],
             'articles' => ['cover_media_id'],
-            'publications' => ['document_media_id', 'cover_media_id'],
             'domain_transitions' => ['evidence_media_id'],
             'document_links' => ['media_id'],
             'distribution_records' => ['evidence_media_id'],

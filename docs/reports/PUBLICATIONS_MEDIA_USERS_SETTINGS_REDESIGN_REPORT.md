@@ -1,5 +1,7 @@
 # Publications, Media, Users, and Platform Settings Redesign Report
 
+> **Retirement notice (2026-11-28):** CMS Publications has since been removed from routes, permissions, navigation, admin UI, seeders, and translations. This report is retained as a historical record of the earlier redesign. See [Publications Module Retirement Report](PUBLICATIONS_MODULE_RETIREMENT_REPORT.md) for the current state.
+
 Generated: 2026-11-24  
 Repository: `/root/PCDR/pcdr`  
 Branch: `main`  

@@ -16,7 +16,6 @@ return [
             'pillars' => 'Our strategic focus areas',
             'programs' => 'Programmes and projects',
             'news' => 'Latest news and activities',
-            'publications' => 'Reports and publications',
             'transparency' => 'Transparency and accountability',
         ],
     ],
@@ -58,20 +57,6 @@ return [
             'closed' => 'Closed',
             'reopened' => 'Reopened',
         ],
-    ],
-
-    'publication' => [
-        'categories' => [
-            'annual_report' => 'Annual report',
-            'strategic_plan' => 'Strategic plan',
-            'research' => 'Research',
-            'study' => 'Study',
-            'needs_assessment' => 'Needs assessment',
-            'policy' => 'Policy',
-            'institutional' => 'Institutional publication',
-        ],
-        'restricted_requires_document' => 'A restricted publication must have a document attached.',
-        'document_visibility_mismatch' => 'The document visibility must match the publication restriction setting.',
     ],
 
     'cms' => [
@@ -453,7 +438,6 @@ return [
         'cms_footer_video_preview_failed' => 'This URL is not a supported YouTube or Facebook video.',
         'cms_programs' => 'Programs & projects',
         'cms_news' => 'News',
-        'cms_publications' => 'Publications',
         'cms_media' => 'Media library',
         'cms_settings' => 'Site settings',
         'cms_inquiries' => 'Inquiries',
@@ -497,9 +481,8 @@ return [
 
         'home_hero_eyebrow' => 'Institutional platform',
         'home_hero_title' => 'Participatory humanitarian and development work',
-        'home_hero_body' => 'A clear view of our vision, strategic areas, planned programmes and published institutional documents.',
+        'home_hero_body' => 'A clear view of our vision, strategic areas, planned programmes and institutional content.',
         'our_approach' => 'How we work',
-        'key_publications' => 'Key publications',
         'articles' => 'Articles',
         'documents' => 'Documents',
         'published_on' => 'Published on',
@@ -1035,10 +1018,6 @@ return [
         'cms_news_page' => [
             'title' => 'News & activities',
             'description' => 'Manage news records, categories, tags, event dates and cover media.',
-        ],
-        'cms_publications_page' => [
-            'title' => 'Publications',
-            'description' => 'Manage institutional publications and their attached documents.',
         ],
     ],
     'our_values' => 'Our values',

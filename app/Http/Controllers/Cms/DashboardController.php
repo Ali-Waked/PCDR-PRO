@@ -11,7 +11,6 @@ use App\Models\ContactMessage;
 use App\Models\ContentRevision;
 use App\Models\EmailTemplate;
 use App\Models\Media;
-use App\Models\Publication;
 use App\Models\StrategicPillar;
 use App\Services\CmsAccess;
 use Inertia\Inertia;
@@ -26,7 +25,6 @@ final class DashboardController extends Controller
         return Inertia::render('Cms/Dashboard', [
             'metrics' => [
                 'articles' => Article::query()->where('status', ContentStatus::Published->value)->count(),
-                'publications' => Publication::query()->count(),
                 'pillars' => StrategicPillar::query()->count(),
                 'media' => Media::query()->count(),
                 'emailTemplates' => EmailTemplate::query()->where('is_active', true)->count(),

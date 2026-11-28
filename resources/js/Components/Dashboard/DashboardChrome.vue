@@ -74,7 +74,6 @@ const iconFor = {
     pillars: 'layers',
     programs: 'folder',
     news: 'newspaper',
-    publications: 'folder',
     media: 'image',
     navigation: 'link',
     homepage: 'home',

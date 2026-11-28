@@ -102,7 +102,7 @@ Result: PASS / FAIL — notes: ____________________
 
 ## Manual application checks (user-run)
 
-- [ ] Public home, news, projects, publications and contact pages render with natural Arabic/English copy and no visible demo/fictional/rehearsal/sample wording.
+- [ ] Public home, news, projects, Media Center and contact pages render with natural Arabic/English copy and no visible demo/fictional/rehearsal/sample wording.
 - [ ] All 17 media thumbnails and detail images load from local paths; none are broken or remote.
 - [ ] Login works with the development-only credentials in `DEMO_ACCOUNTS.md`; suspended account is refused; owner-only screens behave correctly.
 - [ ] Complaint, inquiry, directory, operations and phase-5 screens show coherent linked records where the feature gate normally exposes them.

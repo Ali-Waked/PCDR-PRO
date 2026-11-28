@@ -209,7 +209,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
                     'title' => 'آخر الأخبار',
                     'tab_labels' => [
                         'news' => 'أخبار وأنشطة',
-                        'publications' => 'الإصدارات',
                         'projects' => 'المشاريع',
                     ],
                 ],
@@ -218,7 +217,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
                     'title' => 'Latest news',
                     'tab_labels' => [
                         'news' => 'News and activities',
-                        'publications' => 'Publications',
                         'projects' => 'Projects',
                     ],
                 ],
@@ -563,36 +561,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'order' => 3, 'tab' => 'news', 'featured' => false, 'motif' => 'm-home',
                 'ar' => ['title' => 'التوسع في الشراكات وبرامج رعاية الأيتام والأشخاص ذوي الإعاقة', 'date_label' => 'يوليو – سبتمبر 2027'],
                 'en' => ['title' => 'Expansion of partnerships and programmes for the care of orphans and people with disabilities', 'date_label' => 'July – September 2027'],
-            ],
-            'pub-feature' => [
-                'order' => 4, 'tab' => 'publications', 'featured' => true, 'motif' => 'm-doc',
-                'ar' => [
-                    'title' => 'الخطة الاستراتيجية والتشغيلية الشاملة للجمعية',
-                    'date_label' => '2027 – 2029',
-                    'caption' => 'الإطار المؤسسي والتوجيهي لعمل الجمعية: الرؤية والرسالة والقيم، والمحاور الاستراتيجية الأحد عشر، والهيكل التنظيمي، والخطة التشغيلية للسنة الأولى، ومؤشرات الأداء والموازنة…',
-                    'cta_label' => 'تحميل الإصدار',
-                ],
-                'en' => [
-                    'title' => 'The association’s comprehensive strategic and operational plan',
-                    'date_label' => '2027 – 2029',
-                    'caption' => 'The institutional and guidance framework for the association’s work: vision, mission and values, the eleven strategic axes, the organizational structure, the first-year operational plan, performance indicators and budget…',
-                    'cta_label' => 'Download the publication',
-                ],
-            ],
-            'pub-profile' => [
-                'order' => 5, 'tab' => 'publications', 'featured' => false, 'motif' => 'm-book',
-                'ar' => ['title' => 'الملف التعريفي للجمعية (عربي / إنجليزي)', 'date_label' => 'مرحلة التأسيس'],
-                'en' => ['title' => 'Association profile (Arabic / English)', 'date_label' => 'Foundation phase'],
-            ],
-            'pub-logo-guide' => [
-                'order' => 6, 'tab' => 'publications', 'featured' => false, 'motif' => 'm-doc',
-                'ar' => ['title' => 'دليل استخدام الشعار والهوية البصرية', 'date_label' => 'مرحلة التأسيس'],
-                'en' => ['title' => 'Logo and visual identity usage guide', 'date_label' => 'Foundation phase'],
-            ],
-            'pub-performance' => [
-                'order' => 7, 'tab' => 'publications', 'featured' => false, 'motif' => 'm-bars',
-                'ar' => ['title' => 'تقرير الأداء نصف السنوي', 'date_label' => 'يوليو – سبتمبر 2027'],
-                'en' => ['title' => 'Semi-annual performance report', 'date_label' => 'July – September 2027'],
             ],
             'project-feature' => [
                 'order' => 8, 'tab' => 'projects', 'featured' => true, 'motif' => 'm-wheat',

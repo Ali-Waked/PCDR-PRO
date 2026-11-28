@@ -45,7 +45,7 @@ php artisan db:seed --class="Database\\Seeders\\Demo\\DemoDatabaseSeeder" --forc
 1. `DemoUsersSeeder` — accounts, role assignments, role scopes, email-change history.
 2. `DemoMediaSeeder` — 17 locally committed, licensed JPEGs copied into the media library.
 3. `DemoSettingsSeeder` — private internal settings, supplementary public contact settings.
-4. `DemoContentSeeder` — pages, programs, projects, categories, tags, articles, publications, revisions, homepage items and media pivots.
+4. `DemoContentSeeder` — pages, programs, projects, categories, tags, articles, revisions, homepage items and media pivots. Legacy Publications tables are intentionally left untouched.
 5. `DemoEngagementSeeder` — inquiries, notes, replies, delivery logs, notifications, sessions and audit lifecycle records.
 6. `DemoComplaintsSeeder` — complaints, status history, notes and attachments.
 7. `DemoDirectorySeeder` — partner categories, partners and translations.

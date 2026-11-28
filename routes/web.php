@@ -30,7 +30,6 @@ use App\Http\Controllers\Cms\PillarController as CmsPillarController;
 use App\Http\Controllers\Cms\PreviewController;
 use App\Http\Controllers\Cms\ProgramController as CmsProgramController;
 use App\Http\Controllers\Cms\ProjectController as CmsProjectController;
-use App\Http\Controllers\Cms\PublicationController as CmsPublicationController;
 use App\Http\Controllers\Cms\SectionContentController;
 use App\Http\Controllers\Cms\SettingController;
 use App\Http\Controllers\Cms\StructureController;
@@ -203,16 +202,6 @@ Route::prefix('{locale}')
                     Route::put('/news/{content}', [ArticleController::class, 'update'])->name('news.update');
                     Route::delete('/news/{content}', [ArticleController::class, 'destroy'])->name('news.destroy');
                     Route::post('/news/{content}/status', [ArticleController::class, 'status'])->name('news.status');
-                });
-
-                Route::middleware('cms:publications.view')->group(function (): void {
-                    Route::get('/publications', [CmsPublicationController::class, 'index'])->name('publications.index');
-                    Route::get('/publications/create', [CmsPublicationController::class, 'create'])->name('publications.create');
-                    Route::post('/publications', [CmsPublicationController::class, 'store'])->name('publications.store');
-                    Route::get('/publications/{content}/edit', [CmsPublicationController::class, 'edit'])->name('publications.edit');
-                    Route::put('/publications/{content}', [CmsPublicationController::class, 'update'])->name('publications.update');
-                    Route::delete('/publications/{content}', [CmsPublicationController::class, 'destroy'])->name('publications.destroy');
-                    Route::post('/publications/{content}/status', [CmsPublicationController::class, 'status'])->name('publications.status');
                 });
 
                 Route::get('/media', [CmsMediaController::class, 'index'])->middleware('cms:media.view')->name('media.index');

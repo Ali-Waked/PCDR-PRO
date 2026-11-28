@@ -36,7 +36,6 @@ return [
                 ['key' => 'programs', 'label' => 'programs', 'path' => '/cms/programs', 'permission' => 'programs.view'],
                 ['key' => 'projects', 'label' => 'projects', 'path' => '/cms/projects', 'permission' => 'programs.view'],
                 ['key' => 'news', 'label' => 'news', 'path' => '/cms/news', 'permission' => 'news.view'],
-                ['key' => 'publications', 'label' => 'publications', 'path' => '/cms/publications', 'permission' => 'publications.view'],
                 ['key' => 'partner_directory', 'label' => 'partner_directory', 'path' => '/cms/partner-directory', 'permission' => 'directory_partners.view'],
                 ['key' => 'media', 'label' => 'media', 'path' => '/cms/media', 'permission' => 'media.view'],
                 ['key' => 'cms_settings', 'label' => 'cms_settings', 'path' => '/cms/settings', 'permission' => 'settings.view'],

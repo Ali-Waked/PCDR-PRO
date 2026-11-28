@@ -49,7 +49,6 @@ const iconFor = {
     programs: 'folder',
     projects: 'folder',
     news: 'newspaper',
-    publications: 'folder',
     media: 'image',
     navigation: 'link',
     homepage: 'home',

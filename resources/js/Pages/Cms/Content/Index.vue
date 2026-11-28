@@ -46,7 +46,6 @@ const segments = {
     'cms.programs': 'programs',
     'cms.projects': 'projects',
     'cms.news': 'news',
-    'cms.publications': 'publications',
 }
 
 const basePath = computed(() => localPath(`cms/${segments[props.routeBase] || props.resource}`))
@@ -215,17 +214,11 @@ function statusOptionsFor(item) {
 }
 
 function itemMeta(item) {
-    const values = [item.pillar, item.program, item.category, item.projectStatusLabel, item.version]
+    const values = [item.pillar, item.program, item.category, item.projectStatusLabel]
         .filter((value) => value && String(value).trim() !== '')
 
     if (item.isFeatured) {
         values.push(t('ui.featured_image'))
-    }
-    if (item.hasDocument) {
-        values.push(t('cms_media_type_document'))
-    }
-    if (item.isRestricted) {
-        values.push(t('cms_restricted_file'))
     }
 
     return values.join(' · ')
@@ -383,16 +376,6 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                                     <span v-if="item.summary" class="pc-table__secondary">{{ item.summary }}</span>
                                 </td>
                                 <td>
-                                    <div class="pc-table__actions">
-                                        <span v-if="item.isRestricted" class="pc-badge pc-badge--sand">
-                                            <UiIcon name="lock" :size="12" />
-                                            {{ t('cms_restricted_file') }}
-                                        </span>
-                                        <span v-if="item.hasDocument" class="pc-badge pc-badge--teal">
-                                            <UiIcon name="file" :size="12" />
-                                            {{ t('cms_media_type_document') }}
-                                        </span>
-                                    </div>
                                     <span v-if="itemMeta(item)" class="pc-content-meta">{{ itemMeta(item) }}</span>
                                     <span v-if="dateRange(item)" class="pc-table__secondary pc-directional" dir="ltr">{{ dateRange(item) }}</span>
                                     <span v-if="item.tags?.length" class="pc-table__secondary">{{ item.tags.join(' · ') }}</span>

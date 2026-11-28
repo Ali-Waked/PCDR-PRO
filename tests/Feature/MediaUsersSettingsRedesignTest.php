@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\ContentStatus;
 use App\Enums\MediaType;
 use App\Models\AuditLog;
 use App\Models\Media;
 use App\Models\Permission;
-use App\Models\Publication;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AccessManagementService;
@@ -18,12 +16,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-final class PublicationsMediaUsersSettingsRedesignTest extends TestCase
+final class MediaUsersSettingsRedesignTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -39,65 +36,6 @@ final class PublicationsMediaUsersSettingsRedesignTest extends TestCase
         config()->set('cms.local_auth_enabled', true);
         Storage::fake('public');
         Storage::fake('private');
-    }
-
-    public function test_publication_restriction_validation_and_signed_restricted_downloads_are_enforced(): void
-    {
-        $this->actingAs($this->bootstrapUser());
-
-        $publicDocument = $this->createMedia('public-guide.pdf', MediaType::Document, false);
-
-        $this->from(route('cms.publications.create', ['locale' => self::LOCALE]))
-            ->post(route('cms.publications.store', ['locale' => self::LOCALE]), $this->publicationPayload([
-                'is_restricted' => true,
-                'document_media_id' => null,
-            ]))
-            ->assertRedirect(route('cms.publications.create', ['locale' => self::LOCALE]))
-            ->assertSessionHasErrors('document_media_id');
-
-        $this->from(route('cms.publications.create', ['locale' => self::LOCALE]))
-            ->post(route('cms.publications.store', ['locale' => self::LOCALE]), $this->publicationPayload([
-                'is_restricted' => true,
-                'document_media_id' => $publicDocument->id,
-            ]))
-            ->assertRedirect(route('cms.publications.create', ['locale' => self::LOCALE]))
-            ->assertSessionHasErrors('is_restricted');
-
-        $restrictedDocument = $this->createMedia('restricted-guide.pdf', MediaType::Document, true, 'private/restricted-guide.pdf');
-        Storage::disk('private')->put('private/restricted-guide.pdf', '%PDF-1.4 restricted');
-
-        $publication = Publication::create([
-            'category' => 'policy',
-            'status' => ContentStatus::Published,
-            'published_at' => now()->subDay(),
-            'publication_date' => now()->toDateString(),
-            'document_media_id' => $restrictedDocument->id,
-            'version' => 'v1',
-            'is_restricted' => true,
-            'display_order' => 0,
-        ]);
-        $publication->translations()->create([
-            'locale' => self::LOCALE,
-            'slug' => 'restricted-publication',
-            'title' => 'Restricted publication',
-            'description' => 'Restricted content',
-        ]);
-
-        $downloadUrl = URL::temporarySignedRoute(
-            'public.media.download',
-            now()->addMinutes(30),
-            ['locale' => self::LOCALE, 'uuid' => $restrictedDocument->uuid],
-        );
-
-        auth()->logout();
-        $this->get($downloadUrl)->assertForbidden();
-
-        $viewer = $this->userWith(['publications.view', 'media.view']);
-        $this->actingAs($viewer)->get($downloadUrl)->assertOk();
-
-        $this->actingAs($viewer)
-            ->get(route('public.media.download', ['locale' => self::LOCALE, 'uuid' => $restrictedDocument->uuid]))
-            ->assertForbidden();
     }
 
     public function test_media_upload_enforces_mime_rules_reference_protection_and_private_signed_links(): void
@@ -123,18 +61,7 @@ final class PublicationsMediaUsersSettingsRedesignTest extends TestCase
         $this->assertSame(MediaType::Document, $media->type);
         Storage::disk('private')->assertExists($media->path);
 
-        $publication = Publication::create([
-            'category' => 'policy',
-            'status' => ContentStatus::Draft,
-            'document_media_id' => $media->id,
-            'is_restricted' => true,
-            'display_order' => 0,
-        ]);
-        $publication->translations()->create([
-            'locale' => self::LOCALE,
-            'slug' => 'draft-policy',
-            'title' => 'Draft policy',
-        ]);
+        User::factory()->create(['avatar_media_id' => $media->id]);
 
         $this->from(route('cms.media.index', ['locale' => self::LOCALE]))
             ->delete(route('cms.media.destroy', ['locale' => self::LOCALE, 'media' => $media->id]))
@@ -240,26 +167,6 @@ final class PublicationsMediaUsersSettingsRedesignTest extends TestCase
         $this->assertSame('PCDR Redesign', data_get($publicAudit?->after, 'value'));
     }
 
-    /** @param array<string, mixed> $overrides @return array<string, mixed> */
-    private function publicationPayload(array $overrides = []): array
-    {
-        return array_merge([
-            'status' => ContentStatus::Draft->value,
-            'category' => 'policy',
-            'publication_date' => now()->toDateString(),
-            'version' => 'v1',
-            'is_restricted' => false,
-            'document_media_id' => null,
-            'translations' => [
-                self::LOCALE => [
-                    'title' => 'Policy publication',
-                    'slug' => 'policy-publication',
-                    'description' => 'Description',
-                ],
-            ],
-        ], $overrides);
-    }
-
     private function bootstrapUser(): User
     {
         return User::factory()->create([
@@ -289,27 +196,5 @@ final class PublicationsMediaUsersSettingsRedesignTest extends TestCase
         app(AccessManagementService::class)->syncRoles($user, [$role->id]);
 
         return $user;
-    }
-
-    private function createMedia(string $name, MediaType $type, bool $restricted, ?string $path = null): Media
-    {
-        $storedPath = $path ?? 'media/2026/11/'.$name;
-        $disk = $restricted ? 'private' : 'public';
-        Storage::disk($disk)->put($storedPath, $type === MediaType::Document ? '%PDF-1.4 test' : 'image');
-
-        return Media::create([
-            'uuid' => (string) Str::uuid(),
-            'disk' => $disk,
-            'path' => $storedPath,
-            'type' => $type->value,
-            'mime_type' => $type === MediaType::Image ? 'image/png' : 'application/pdf',
-            'extension' => $type === MediaType::Image ? 'png' : 'pdf',
-            'size_bytes' => 1024,
-            'width' => $type === MediaType::Image ? 800 : null,
-            'height' => $type === MediaType::Image ? 600 : null,
-            'checksum' => hash('sha256', $name),
-            'original_name' => $name,
-            'is_restricted' => $restricted,
-        ]);
     }
 }

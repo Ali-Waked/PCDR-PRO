@@ -48,7 +48,6 @@ const segments = {
     'cms.programs': 'programs',
     'cms.projects': 'projects',
     'cms.news': 'news',
-    'cms.publications': 'publications',
 }
 
 const basePath = computed(() => localPath(`cms/${segments[props.routeBase] || props.resource}`))
@@ -120,16 +119,6 @@ function initialExtras() {
                 event_date: attrs.event_date ?? '',
                 is_featured: Boolean(attrs.is_featured),
                 tags: Array.isArray(attrs.tags) ? [...attrs.tags] : [],
-            }
-        case 'publications':
-            return {
-                category: attrs.category ?? 'institutional',
-                strategic_pillar_id: attrs.strategic_pillar_id ?? '',
-                document_media_id: attrs.document_media_id ?? '',
-                cover_media_id: attrs.cover_media_id ?? '',
-                publication_date: attrs.publication_date ?? '',
-                version: attrs.version ?? '',
-                is_restricted: Boolean(attrs.is_restricted),
             }
         default:
             return {}
@@ -205,9 +194,6 @@ const mediaLabels = computed(() => ({
 }))
 
 const mediaFields = computed(() => {
-    if (props.resource === 'publications') {
-        return ['document_media_id', 'cover_media_id']
-    }
     if (props.resource === 'news') {
         return ['cover_media_id']
     }
@@ -218,19 +204,18 @@ const mediaFields = computed(() => {
     return []
 })
 
-function mediaFieldLabel(field) {
-    return t(field === 'document_media_id' ? 'documents' : 'ui.cms_media')
+function mediaFieldLabel() {
+    return t('ui.cms_media')
 }
 
-function mediaFieldAccept(field) {
-    return field === 'document_media_id' ? 'document' : 'image'
+function mediaFieldAccept() {
+    return 'image'
 }
 
 const relationOptions = computed(() => ({
     pillars: (props.options?.pillars ?? []).map((item) => ({ value: item.id, label: item.label })),
     programs: (props.options?.programs ?? []).map((item) => ({ value: item.id, label: item.label })),
     newsCategories: (props.options?.categories ?? []).map((item) => ({ value: item.id, label: item.label })),
-    publicationCategories: props.options?.categories ?? [],
     projectStatuses: props.options?.projectStatuses ?? [],
     tags: (props.options?.tags ?? []).map((item) => ({ value: item.id, label: item.label })),
 }))
@@ -786,41 +771,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                                             :searchable="relationOptions.tags.length > 6"
                                         />
                                     </div>
-                                </template>
-
-                                <template v-if="resource === 'publications'">
-                                    <div class="pc-field">
-                                        <SelectionControl
-                                            v-model="form.category"
-                                            :label="t('ui.category')"
-                                            :options="relationOptions.publicationCategories"
-                                            :error="form.errors.category || ''"
-                                            :searchable="relationOptions.publicationCategories.length > 6"
-                                        />
-                                    </div>
-                                    <div class="pc-field">
-                                        <SelectionControl
-                                            v-model="form.strategic_pillar_id"
-                                            :label="t('nav.pillars')"
-                                            :options="relationOptions.pillars"
-                                            :placeholder="t('cms_optional')"
-                                            :error="form.errors.strategic_pillar_id || ''"
-                                            clearable
-                                            :searchable="relationOptions.pillars.length > 6"
-                                        />
-                                    </div>
-                                    <label class="pc-field">
-                                        <span class="pc-label">{{ t('published_on') }}</span>
-                                        <input v-model="form.publication_date" class="pc-input" type="date" dir="ltr">
-                                    </label>
-                                    <label class="pc-field">
-                                        <span class="pc-label">{{ t('version') }}</span>
-                                        <input v-model="form.version" class="pc-input" type="text" maxlength="32" dir="ltr">
-                                    </label>
-                                    <label class="pc-checkbox">
-                                        <input v-model="form.is_restricted" type="checkbox">
-                                        <span>{{ t('cms_restricted_file') }}</span>
-                                    </label>
                                 </template>
 
                                 <div

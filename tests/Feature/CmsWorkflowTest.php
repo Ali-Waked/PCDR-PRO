@@ -18,7 +18,6 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
-use App\Models\Publication;
 use App\Models\User;
 use App\Services\TranslationSaver;
 use App\Support\RichText;
@@ -146,7 +145,6 @@ final class CmsWorkflowTest extends TestCase
             'cms.programs.index', 'cms.programs.create',
             'cms.projects.index', 'cms.projects.create',
             'cms.news.index', 'cms.news.create',
-            'cms.publications.index', 'cms.publications.create',
             'cms.media.index',
             'cms.settings.index',
             'cms.inquiries.index',
@@ -178,7 +176,6 @@ final class CmsWorkflowTest extends TestCase
             '/ar/cms/programs',
             '/ar/cms/projects',
             '/ar/cms/news',
-            '/ar/cms/publications',
             '/ar/cms/media',
             '/ar/cms/settings',
             '/ar/cms/inquiries',
@@ -220,7 +217,6 @@ final class CmsWorkflowTest extends TestCase
             ['get', 'cms.news.index', []],
             ['post', 'cms.news.store', []],
             ['post', 'cms.news.status', ['content' => 1]],
-            ['get', 'cms.publications.index', []],
             ['get', 'cms.media.index', []],
             ['post', 'cms.media.store', []],
             ['get', 'cms.media.signed', ['media' => 1]],

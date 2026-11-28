@@ -31,7 +31,6 @@ Both public surfaces call `HomepageService::sections($locale)` and therefore sha
 | `framework` | `array` | Impact framework steps with `key`, `label` |
 | `articles` | `array` | Three featured articles with id/title/excerpt/date/category/url/image |
 | `programs` | `array` | Six published programs with id/title/summary/pillar/url |
-| `publications` | `array` | Four featured publications, including signed-safe download fields |
 | `sections` | `array` | Canonical CMS-managed homepage content |
 | `meta` | `object` | SEO metadata from the shared public controller |
 
@@ -122,7 +121,7 @@ Inline items have `type: "inline"`. Model-backed items resolve through the exist
 | `media` | object or null | `id`, `url`, `alt`, `caption`, `width`, `height` |
 | `published` | bool | Always true in public payloads |
 
-Agreed tab values: `news`, `publications`, `projects`, `mission`, `objectives`, `vision`. The About tab key `objectives` keeps the DOM id `goals` for prototype fidelity.
+Agreed tab values: `news`, `projects`, `mission`, `objectives`, `vision`. The About tab key `objectives` keeps the DOM id `goals` for prototype fidelity. Retired legacy `publications` tab values are filtered out and never rendered.
 
 ---
 

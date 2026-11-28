@@ -57,14 +57,14 @@ The audit covers 141 migration-created tables. Tables not listed below receive *
 | `tags` | 8 | 0 | Topic taxonomy. |
 | `tag_translations` | 16 | 0 | Arabic and English. |
 | `article_tag` | 20 | 0 | Tracked pivot pairs. |
-| `publications` | 8 | 0 | Plans, policies, briefs and reviews. |
-| `publication_translations` | 16 | 0 | Arabic and English. |
+| `publications` | 0 | 0 | Legacy table/data retained; no longer seeded or exposed. |
+| `publication_translations` | 0 | 0 | Legacy table/data retained; no longer seeded or exposed. |
 | `content_revisions` | 20 | 0 | Polymorphic revision records for pages/projects/articles. |
 | `page_media` | 6 | 0 | Tracked media pivot. |
 | `pillar_media` | 6 | 0 | Tracked media pivot. |
 | `project_media` | 8 | 0 | Tracked media pivot. |
 | `article_media` | 12 | 0 | Tracked media pivot. |
-| `publication_media` | 8 | 0 | Tracked media pivot. |
+| `publication_media` | 0 | 0 | Legacy pivot retained; no longer seeded or exposed. |
 | `homepage_sections` | 0 | 17 | Three homepage seeders. |
 | `homepage_section_translations` | 0 | 34 | Homepage seeders. |
 | `homepage_section_items` | 15 | 149 | Demo items are tracked; reference items are preserved. |

@@ -60,8 +60,8 @@ final class SiteSettingsSeeder extends Seeder
             'type' => 'textarea',
             'localized' => true,
             'value' => [
-                'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والمحاور الاستراتيجية والبرامج المخططة وتقارير جمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
-                'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic pillars, planned programmes and publications.',
+                'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والمحاور الاستراتيجية والبرامج المخططة والمحتوى المؤسسي لجمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
+                'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic pillars, planned programmes and institutional content.',
             ],
         ],
         'seo.og_image' => [

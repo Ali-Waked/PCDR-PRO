@@ -31,7 +31,6 @@ const quickIcons = {
     news: 'newspaper',
     programs: 'layers',
     projects: 'panel',
-    publications: 'folder',
     media: 'image',
     inquiries: 'mail',
     email_templates: 'template',
