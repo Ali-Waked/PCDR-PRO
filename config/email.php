@@ -20,6 +20,9 @@ return [
         'reply_message' => 'Editor-approved reply message',
         'organization_name' => 'Public organization display name',
         'current_date' => 'Localized current date',
+        'submitter_name' => 'Submitter display name',
+        'submission_date' => 'Localized submission date',
+        'submission_type' => 'Localized submission type',
     ],
 
     'default_templates' => [
@@ -133,6 +136,34 @@ return [
                 'description' => 'Internal notice that excludes sender name, email and message content.',
                 'subject' => 'New inquiry {{inquiry_reference}}',
                 'body' => "A new inquiry was received with reference {{inquiry_reference}}.\n\nPlease review it in the website CMS of {{organization_name}}.\n{{current_date}}",
+            ],
+        ],
+        'complaint_confirmation' => [
+            'ar' => [
+                'name' => 'تأكيد استلام الشكوى',
+                'description' => 'رسالة تأكيد تلقائية تُرسل لصاحب الشكوى بعد حفظها بنجاح.',
+                'subject' => 'تم استلام شكواك بنجاح – جمعية العمل التشاركي في الأزمات والكوارث',
+                'body' => "عزيزي/عزيزتي {{ submitter_name }},\n\nنشكرك على تواصلك معنا.\n\nنؤكد لك أنه تم استلام شكواك بنجاح، وسيتم مراجعتها من\nقبل الفريق المختص وفق الإجراءات المعتمدة لدى الجمعية.\n\nنؤكد حرصنا على التعامل مع جميع الشكاوى بسرية واهتمام.\n\nمع تحيات،\nجمعية العمل التشاركي في الأزمات والكوارث الخيرية – قطاع غزة.",
+            ],
+            'en' => [
+                'name' => 'Complaint confirmation',
+                'description' => 'Automatic acknowledgement sent to the complainant after the complaint is saved.',
+                'subject' => 'We received your complaint – PCDR',
+                'body' => "Dear {{ submitter_name }},\n\nThank you for contacting us.\n\nWe confirm that your complaint was received successfully and will be reviewed by the relevant team in accordance with PCDR procedures.\n\nWe are committed to handling all complaints with confidentiality and care.\n\nKind regards,\nPCDR – Gaza Strip.",
+            ],
+        ],
+        'contact_confirmation' => [
+            'ar' => [
+                'name' => 'تأكيد استلام رسالة التواصل',
+                'description' => 'رسالة تأكيد تلقائية تُرسل لصاحب الرسالة بعد حفظها بنجاح.',
+                'subject' => 'تم استلام رسالتك – جمعية العمل التشاركي',
+                'body' => "مرحباً {{ submitter_name }},\n\nنشكرك على تواصلك مع جمعية العمل التشاركي في الأزمات\nوالكوارث الخيرية – قطاع غزة.\n\nنؤكد لك استلام رسالتك بنجاح، وسيقوم الفريق المختص\nبمراجعتها والتواصل معك عند الحاجة.\n\nنقدر اهتمامك بالتواصل معنا.\n\nمع تحيات،\nفريق الجمعية.",
+            ],
+            'en' => [
+                'name' => 'Contact message confirmation',
+                'description' => 'Automatic acknowledgement sent to the sender after a contact message is saved.',
+                'subject' => 'We received your message – PCDR',
+                'body' => "Hello {{ submitter_name }},\n\nThank you for contacting PCDR in Gaza Strip.\n\nWe confirm that your message was received successfully. The relevant team will review it and contact you when needed.\n\nWe appreciate you reaching out to us.\n\nKind regards,\nPCDR team.",
             ],
         ],
     ],

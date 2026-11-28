@@ -49,6 +49,7 @@ return [
             'items' => [
                 ['key' => 'inquiries', 'label' => 'inquiries', 'path' => '/cms/inquiries', 'permission' => 'inquiries.view'],
                 ['key' => 'email_templates', 'label' => 'email_templates', 'path' => '/cms/email-templates', 'permission' => 'email_templates.view'],
+                ['key' => 'submission_emails', 'label' => 'submission_emails', 'path' => '/cms/submission-emails', 'permission' => 'email_templates.view'],
             ],
         ],
         [

@@ -33,6 +33,7 @@ final class ComplaintService
         private readonly ComplaintNotificationService $notifications,
         private readonly UploadMedia $uploads,
         private readonly AuditService $audit,
+        private readonly SubmissionConfirmationMailService $confirmations,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -106,6 +107,7 @@ final class ComplaintService
         ]);
 
         $this->notifications->submitted($complaint);
+        $this->confirmations->send('complaint', $complaint, (string) ($complaint->locale ?? app()->getLocale()), $complaint->email);
 
         return $complaint;
     }

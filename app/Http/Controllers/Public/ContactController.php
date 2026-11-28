@@ -8,10 +8,13 @@ use App\Http\Requests\StoreContactMessageRequest;
 use App\Models\ContactMessage;
 use App\Services\InquiryMailService;
 use App\Services\PublicContentService;
+use App\Services\SubmissionConfirmationMailService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 final class ContactController extends PublicController
 {
@@ -45,26 +48,33 @@ final class ContactController extends PublicController
         string $locale,
         StoreContactMessageRequest $request,
         InquiryMailService $mailService,
+        SubmissionConfirmationMailService $confirmations,
     ): RedirectResponse {
         $this->assertPageVisible('contact');
 
         $validated = $request->validated();
 
-        $message = ContactMessage::query()->create([
-            'reference' => (string) Str::ulid(),
-            'category' => 'general',
-            'name' => (string) $validated['name'],
-            'email' => (string) $validated['email'],
-            'subject' => (string) $validated['subject'],
-            'message' => (string) $validated['message'],
-            'locale' => $locale,
-            'consent' => true,
-            'ip_hash' => hash('sha256', (string) $request->ip()),
-            'user_agent' => mb_strcut((string) $request->userAgent(), 0, 255),
-            'status' => 'new',
-        ]);
+        $message = DB::transaction(function () use ($validated, $locale, $request): ContactMessage {
+            $message = new ContactMessage([
+                'reference' => (string) Str::ulid(),
+                'category' => 'general',
+                'name' => (string) $validated['name'],
+                'email' => (string) $validated['email'],
+                'subject' => (string) $validated['subject'],
+                'message' => (string) $validated['message'],
+                'locale' => $locale,
+                'consent' => true,
+                'ip_hash' => hash('sha256', (string) $request->ip()),
+                'user_agent' => mb_strcut((string) $request->userAgent(), 0, 255),
+                'status' => 'new',
+            ]);
+            throw_if($message->saveOrFail() === false, new RuntimeException('Unable to save the contact message.'));
+
+            return $message;
+        });
 
         $mailService->sendInternalNotification($message, 'contact');
+        $confirmations->send('contact', $message, $locale, $message->email);
 
         return back()->with('flash', [
             'success' => $locale === 'ar'

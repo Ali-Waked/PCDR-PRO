@@ -34,6 +34,7 @@ use App\Http\Controllers\Cms\PublicationController as CmsPublicationController;
 use App\Http\Controllers\Cms\SectionContentController;
 use App\Http\Controllers\Cms\SettingController;
 use App\Http\Controllers\Cms\StructureController;
+use App\Http\Controllers\Cms\SubmissionEmailController;
 use App\Http\Controllers\Phase5\WebhookController;
 use App\Http\Controllers\Public\AboutChildController;
 use App\Http\Controllers\Public\AboutController;
@@ -296,8 +297,12 @@ Route::prefix('{locale}')
                 Route::post('/email-templates', [EmailTemplateController::class, 'store'])->middleware('cms:email_templates.create')->name('email-templates.store');
                 Route::post('/email-templates/{template}/duplicate', [EmailTemplateController::class, 'duplicate'])->middleware('cms:email_templates.create')->name('email-templates.duplicate');
                 Route::patch('/email-templates/{template}/status', [EmailTemplateController::class, 'setStatus'])->middleware('cms:email_templates.update')->name('email-templates.status');
+                Route::post('/email-templates/{template}/restore', [EmailTemplateController::class, 'restoreDefault'])->middleware('cms:email_templates.update')->name('email-templates.restore');
                 Route::put('/email-templates/{template}', [EmailTemplateController::class, 'update'])->middleware('cms:email_templates.update')->name('email-templates.update');
                 Route::delete('/email-templates/{template}', [EmailTemplateController::class, 'destroy'])->middleware('cms:email_templates.delete')->name('email-templates.destroy');
+
+                Route::get('/submission-emails', [SubmissionEmailController::class, 'index'])->middleware('cms:email_templates.view')->name('submission-emails.index');
+                Route::put('/submission-emails/{template}', [SubmissionEmailController::class, 'update'])->middleware('cms:email_templates.update')->name('submission-emails.update');
             });
         });
 

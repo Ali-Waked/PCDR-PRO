@@ -31,6 +31,9 @@ final class EmailTemplateController extends Controller
     /** @var list<string> */
     private const STARTER_KEYS = ['inquiry_received', 'general_response', 'follow_up', 'inquiry_reply'];
 
+    /** Submission confirmations are managed by their dedicated CMS page. */
+    private const PROTECTED_KEYS = ['complaint_confirmation', 'contact_confirmation'];
+
     public function __construct(
         private AuditService $audit,
         private CmsAccess $access,
@@ -175,6 +178,8 @@ final class EmailTemplateController extends Controller
     {
         $this->authorize('email_templates.delete');
 
+        abort_if(in_array($template->key, self::PROTECTED_KEYS, true), 422, 'Submission confirmation templates cannot be deleted from the general list.');
+
         $key = $template->key;
         $template->delete();
         $this->audit->record('email_templates.delete', 'email_templates', (string) $template->id, extra: ['key' => $key]);
@@ -237,6 +242,39 @@ final class EmailTemplateController extends Controller
         return back()->with('flash', ['success' => __('email_templates.status_changed', [], $locale)]);
     }
 
+    public function restoreDefault(string $locale, EmailTemplate $template): RedirectResponse
+    {
+        $this->authorize('email_templates.update');
+
+        $defaults = (array) config('email.default_templates.'.$template->key, []);
+        abort_if($defaults === [], 404, 'No default content is configured for this template.');
+
+        $before = $this->snapshot($template);
+
+        DB::transaction(function () use ($template, $defaults): void {
+            foreach ((array) config('website.locales', ['ar', 'en']) as $code) {
+                $values = (array) ($defaults[$code] ?? []);
+
+                if ($values === []) {
+                    continue;
+                }
+
+                $template->translations()->updateOrCreate(['locale' => $code], [
+                    'name' => (string) ($values['name'] ?? $template->key),
+                    'description' => $values['description'] ?? null,
+                    'subject' => (string) ($values['subject'] ?? ''),
+                    'body' => (string) ($values['body'] ?? ''),
+                ]);
+            }
+        });
+
+        $this->audit->record('email_templates.update', 'email_templates', (string) $template->id, $before, $this->snapshot($template->fresh()), extra: [
+            'action' => 'restored_default',
+        ]);
+
+        return back()->with('flash', ['success' => __('email_templates.restored', [], $locale)]);
+    }
+
     public function preview(string $locale, PreviewEmailTemplateRequest $request): JsonResponse
     {
         $this->authorize('email_templates.view');
@@ -267,9 +305,9 @@ final class EmailTemplateController extends Controller
         $subject = $request->exists('subject') ? (string) ($validated['subject'] ?? '') : null;
         $body = $request->exists('body') ? (string) ($validated['body'] ?? '') : null;
         $preview = $this->previews->build($template, $key, $locale, $subject, $body);
-        $recipient = trim((string) (auth()->user()?->email ?? ''));
+        $recipient = trim(str_replace(["\r", "\n"], '', (string) ($validated['recipient'] ?? auth()->user()?->email ?? '')));
 
-        abort_if($recipient === '', 422, 'The signed-in administrator has no email address.');
+        abort_if(filter_var($recipient, FILTER_VALIDATE_EMAIL) === false, 422, 'A valid test recipient is required.');
 
         Mail::to($recipient)->send(new CmsEmailTemplateTestMail(
             (string) $preview['subject'],

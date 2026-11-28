@@ -138,13 +138,13 @@ final class WebsiteCmsEmailTemplateTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Cms/EmailTemplates/Index')
-                ->where('templates.meta.total', 13)
+                ->where('templates.meta.total', 15)
                 ->where('templates.meta.current_page', 1)
                 ->where('templates.meta.per_page', 12)
                 ->where('templates.meta.last_page', 2)
                 ->has('templates.data', 12)
-                ->where('stats.total', 13)
-                ->where('stats.active', 6)
+                ->where('stats.total', 15)
+                ->where('stats.active', 8)
                 ->where('stats.inactive', 7)
                 ->where('filters.q', '')
                 ->where('variableCatalog.sender_name.key', 'sender_name')
@@ -156,7 +156,7 @@ final class WebsiteCmsEmailTemplateTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('templates.meta.current_page', 2)
-                ->has('templates.data', 1));
+                ->has('templates.data', 3));
 
         $this->get(route('cms.email-templates.index', ['locale' => self::LOCALE, 'q' => 'filter_template_13']))
             ->assertOk()
@@ -167,7 +167,7 @@ final class WebsiteCmsEmailTemplateTest extends TestCase
 
         $this->get(route('cms.email-templates.index', ['locale' => self::LOCALE, 'status' => 'active']))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('templates.meta.total', 6));
+            ->assertInertia(fn (Assert $page) => $page->where('templates.meta.total', 8));
 
         EmailTemplate::query()->where('key', 'filter_template_13')
             ->firstOrFail()
@@ -177,7 +177,7 @@ final class WebsiteCmsEmailTemplateTest extends TestCase
 
         $this->get(route('cms.email-templates.index', ['locale' => self::LOCALE, 'locale' => 'en']))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('templates.meta.total', 13));
+            ->assertInertia(fn (Assert $page) => $page->where('templates.meta.total', 15));
     }
 
     public function test_preview_renders_sanitized_html_with_sample_data_and_sends_no_mail(): void

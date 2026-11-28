@@ -187,10 +187,17 @@ return [
     'variables_organization_name_description' => 'الاسم العام للجهة باللغة المختارة.',
     'variables_current_date_label' => 'التاريخ الحالي',
     'variables_current_date_description' => 'تاريخ اليوم بصيغة اللغة المختارة.',
+    'variables_submitter_name_label' => 'اسم صاحب الطلب',
+    'variables_submitter_name_description' => 'الاسم المدخل في نموذج الشكوى أو التواصل معنا.',
+    'variables_submission_date_label' => 'تاريخ الإرسال',
+    'variables_submission_date_description' => 'تاريخ الإرسال بصيغة اللغة المختارة.',
+    'variables_submission_type_label' => 'نوع الطلب',
+    'variables_submission_type_description' => 'توضيح محلي لما إذا كان الطلب شكوى أو رسالة تواصل.',
 
     'created' => 'تم إنشاء القالب بنجاح.',
     'updated' => 'تم تحديث القالب بنجاح.',
     'duplicated' => 'تم نسخ القالب. اختر مفتاحاً فريداً للنسخة.',
     'status_changed' => 'تم تحديث حالة القالب.',
+    'restored' => 'تمت استعادة المحتوى الافتراضي للقالب.',
     'deleted' => 'تم حذف القالب.',
 ];

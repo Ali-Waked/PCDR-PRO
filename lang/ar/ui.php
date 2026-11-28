@@ -504,6 +504,7 @@ return [
         'cms_settings' => 'إعدادات الموقع',
         'inquiries' => 'الاستفسارات',
         'email_templates' => 'قوالب البريد الإلكتروني',
+        'submission_emails' => 'رسائل تأكيد الإرسال',
         'operations_dashboard' => 'لوحة العمليات',
         'reports' => 'التقارير',
         'inventory' => 'المخزون',

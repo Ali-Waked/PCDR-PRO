@@ -187,10 +187,17 @@ return [
     'variables_organization_name_description' => 'Public display name of the organization in the selected language.',
     'variables_current_date_label' => 'Current date',
     'variables_current_date_description' => 'Today\'s date formatted for the selected language.',
+    'variables_submitter_name_label' => 'Submitter name',
+    'variables_submitter_name_description' => 'Display name supplied on the complaint or contact form.',
+    'variables_submission_date_label' => 'Submission date',
+    'variables_submission_date_description' => 'Localized date of the submission.',
+    'variables_submission_type_label' => 'Submission type',
+    'variables_submission_type_description' => 'Localized label for a complaint or contact message.',
 
     'created' => 'Template created successfully.',
     'updated' => 'Template updated successfully.',
     'duplicated' => 'Template duplicated. Set a unique key for the copy.',
     'status_changed' => 'Template status updated.',
+    'restored' => 'Default template content restored.',
     'deleted' => 'Template deleted.',
 ];

@@ -43,6 +43,7 @@ final class AdminNavigationReorganizationTest extends TestCase
         'cms_settings' => 'cms.settings.index',
         'inquiries' => 'cms.inquiries.index',
         'email_templates' => 'cms.email-templates.index',
+        'submission_emails' => 'cms.submission-emails.index',
         'roles' => 'admin.access.index',
         'users' => 'admin.users.index',
         'audit_logs' => 'admin.audit-logs.index',
@@ -79,6 +80,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             'communications' => [
                 ['inquiries', '/cms/inquiries'],
                 ['email_templates', '/cms/email-templates'],
+                ['submission_emails', '/cms/submission-emails'],
             ],
             'identity' => [
                 ['roles', '/admin/access'],
@@ -108,7 +110,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             }
         }
 
-        $this->assertCount(18, $allKeys);
+        $this->assertCount(19, $allKeys);
         $this->assertSame($allKeys, array_values(array_unique($allKeys)));
         $this->assertSame($allPaths, array_values(array_unique($allPaths)));
     }
@@ -163,7 +165,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'items' => [
                     'overview' => ['لوحة التحكم'],
                     'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'المحاور الاستراتيجية', 'البرامج', 'المشاريع', 'الأخبار', 'الإصدارات', 'دليل الشركاء', 'مكتبة الوسائط', 'إعدادات الموقع'],
-                    'communications' => ['الاستفسارات', 'قوالب البريد الإلكتروني'],
+                    'communications' => ['الاستفسارات', 'قوالب البريد الإلكتروني', 'رسائل تأكيد الإرسال'],
                     'identity' => ['الأدوار والصلاحيات', 'المستخدمون', 'سجلات التدقيق', 'أرشيف سجلات التدقيق'],
                     'system' => ['إعدادات المنصة'],
                 ],
@@ -174,7 +176,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'items' => [
                     'overview' => ['Dashboard'],
                     'content' => ['Content dashboard', 'Content Management', 'Strategic pillars', 'Programmes', 'Projects', 'News', 'Publications', 'Partners directory', 'Media library', 'Site settings'],
-                    'communications' => ['Inquiries', 'Email templates'],
+                    'communications' => ['Inquiries', 'Email templates', 'Submission confirmations'],
                     'identity' => ['Roles & Permissions', 'Users', 'Audit logs', 'Audit archives'],
                     'system' => ['Platform settings'],
                 ],

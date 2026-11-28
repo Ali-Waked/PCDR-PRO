@@ -504,6 +504,7 @@ return [
         'cms_settings' => 'Site settings',
         'inquiries' => 'Inquiries',
         'email_templates' => 'Email templates',
+        'submission_emails' => 'Submission confirmations',
         'operations_dashboard' => 'Operations dashboard',
         'reports' => 'Reports',
         'inventory' => 'Inventory',

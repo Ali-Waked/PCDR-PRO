@@ -42,6 +42,18 @@ final class EmailTemplatePreviewService
             'label' => 'email_templates.variables_current_date_label',
             'description' => 'email_templates.variables_current_date_description',
         ],
+        'submitter_name' => [
+            'label' => 'email_templates.variables_submitter_name_label',
+            'description' => 'email_templates.variables_submitter_name_description',
+        ],
+        'submission_date' => [
+            'label' => 'email_templates.variables_submission_date_label',
+            'description' => 'email_templates.variables_submission_date_description',
+        ],
+        'submission_type' => [
+            'label' => 'email_templates.variables_submission_type_label',
+            'description' => 'email_templates.variables_submission_type_description',
+        ],
     ];
 
     public function __construct(
@@ -89,6 +101,9 @@ final class EmailTemplatePreviewService
             'reply_message' => (string) __('website.cms.preview_reply_message', [], $locale),
             'organization_name' => (string) $this->settings->value('organization.name', config('app.name'), $locale),
             'current_date' => now()->locale($locale)->translatedFormat('j F Y'),
+            'submitter_name' => (string) __('submission_emails.sample_name', [], $locale),
+            'submission_date' => now()->locale($locale)->translatedFormat('j F Y'),
+            'submission_type' => (string) __('submission_emails.preview_submission_type', [], $locale),
         ];
     }
 
