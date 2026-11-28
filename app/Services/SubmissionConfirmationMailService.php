@@ -22,16 +22,18 @@ use Throwable;
  */
 final class SubmissionConfirmationMailService
 {
-    /** @var array<string, array{template: string, purpose: string, type: string, label: string}> */
+    /** @var array<string, array{template: string, setting: string, purpose: string, type: string, label: string}> */
     private const WORKFLOWS = [
         'complaint' => [
             'template' => 'complaint_confirmation',
+            'setting' => 'email.complaint_confirmation_enabled',
             'purpose' => 'complaint_confirmation',
             'type' => 'complaint',
             'label' => 'submission_emails.type_complaint',
         ],
         'contact' => [
             'template' => 'contact_confirmation',
+            'setting' => 'email.contact_confirmation_enabled',
             'purpose' => 'contact_confirmation',
             'type' => 'contact',
             'label' => 'submission_emails.type_contact',
@@ -58,9 +60,14 @@ final class SubmissionConfirmationMailService
             return null;
         }
 
+        if (! $this->settings->enabled($definition['setting'])) {
+            return null;
+        }
+
+        // The template row still supplies the content; its management-level
+        // is_active flag no longer doubles as the automatic sending switch.
         $template = EmailTemplate::query()
             ->where('key', $definition['template'])
-            ->where('is_active', true)
             ->first();
 
         if ($template === null) {

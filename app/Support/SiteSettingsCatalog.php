@@ -42,6 +42,8 @@ final class SiteSettingsCatalog
         'social.tiktok' => ['group' => 'social', 'localized' => false, 'type' => 'url'],
         'social.snapchat' => ['group' => 'social', 'localized' => false, 'type' => 'url'],
         'social.whatsapp' => ['group' => 'social', 'localized' => false, 'type' => 'url'],
+        'email.complaint_confirmation_enabled' => ['group' => 'email_automation', 'localized' => false, 'type' => 'boolean', 'public' => false],
+        'email.contact_confirmation_enabled' => ['group' => 'email_automation', 'localized' => false, 'type' => 'boolean', 'public' => false],
         'audit_automation.enabled' => ['group' => 'audit_automation', 'localized' => false, 'type' => 'boolean', 'public' => false],
         'audit_automation.interval_months' => ['group' => 'audit_automation', 'localized' => false, 'type' => 'interval', 'public' => false],
         'audit_automation.execution_day' => ['group' => 'audit_automation', 'localized' => false, 'type' => 'integer', 'public' => false],
@@ -52,7 +54,7 @@ final class SiteSettingsCatalog
     ];
 
     /** @var list<string> */
-    private const GROUP_ORDER = ['organization', 'website', 'seo', 'footer', 'contact', 'social', 'audit_automation'];
+    private const GROUP_ORDER = ['organization', 'website', 'seo', 'footer', 'contact', 'social', 'email_automation', 'audit_automation'];
 
     /** @var list<string> */
     private const IMAGE_KEYS = ['organization.logo', 'seo.og_image'];

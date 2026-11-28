@@ -8,6 +8,7 @@ use App\Models\Complaint;
 use App\Models\ContactMessage;
 use App\Models\EmailDeliveryLog;
 use App\Models\EmailTemplate;
+use App\Models\WebsiteSetting;
 use App\Notifications\InquiryReplyMail;
 use App\Services\ComplaintService;
 use App\Services\SubmissionConfirmationMailService;
@@ -76,7 +77,7 @@ final class SubmissionConfirmationEmailTest extends TestCase
 
     public function test_complaint_and_contact_confirmations_can_be_disabled_independently(): void
     {
-        EmailTemplate::query()->where('key', 'complaint_confirmation')->firstOrFail()->update(['is_active' => false]);
+        $this->disableSending('email.complaint_confirmation_enabled');
 
         $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), $this->complaintPayload([
             'name' => 'Disabled Workflow',
@@ -197,7 +198,7 @@ final class SubmissionConfirmationEmailTest extends TestCase
 
     public function test_contact_confirmation_can_be_disabled_independently(): void
     {
-        EmailTemplate::query()->where('key', 'contact_confirmation')->firstOrFail()->update(['is_active' => false]);
+        $this->disableSending('email.contact_confirmation_enabled');
 
         $this->post('/en/contact', $this->contactPayload(['email' => 'disabled-contact@example.test']))
             ->assertRedirect()
@@ -277,6 +278,21 @@ final class SubmissionConfirmationEmailTest extends TestCase
             return $mail->hasTo('english@example.test')
                 && str_contains($mail->render(), 'dir="ltr"');
         });
+    }
+
+    public function test_template_status_no_longer_controls_automatic_delivery(): void
+    {
+        EmailTemplate::query()->where('key', 'contact_confirmation')->firstOrFail()->update(['is_active' => false]);
+
+        $this->post('/en/contact', $this->contactPayload(['email' => 'template-status@example.test']))
+            ->assertRedirect();
+
+        Mail::assertSent(InquiryReplyMail::class, fn (InquiryReplyMail $mail): bool => $mail->hasTo('template-status@example.test'));
+    }
+
+    private function disableSending(string $key): void
+    {
+        WebsiteSetting::query()->where('key', $key)->update(['value' => '0']);
     }
 
     /** @param array<string, mixed> $overrides @return array<string, mixed> */

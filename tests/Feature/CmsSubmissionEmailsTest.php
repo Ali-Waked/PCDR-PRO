@@ -11,6 +11,7 @@ use App\Models\EmailTemplate;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\WebsiteSetting;
 use App\Notifications\CmsEmailTemplateTestMail;
 use App\Services\AccessManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,64 +36,84 @@ final class CmsSubmissionEmailsTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_administrator_can_open_page_and_edit_both_workflows_independently(): void
+    public function test_old_route_redirects_to_the_email_templates_manager(): void
+    {
+        $editor = $this->userWith(['email_templates.view']);
+
+        $this->actingAs($editor)
+            ->get(route('cms.submission-emails.index', ['locale' => self::LOCALE]))
+            ->assertRedirect(route('cms.email-templates.index', ['locale' => self::LOCALE]));
+    }
+
+    public function test_both_confirmation_templates_are_managed_on_the_email_templates_page(): void
     {
         $editor = $this->userWith(['email_templates.view', 'email_templates.update']);
 
-        $this->actingAs($editor)->get(route('cms.submission-emails.index', ['locale' => self::LOCALE]))
+        $this->actingAs($editor)->get(route('cms.email-templates.index', ['locale' => self::LOCALE]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Cms/SubmissionEmails/Index')
-                ->where('workflows', fn ($workflows): bool => count($workflows) === 2
-                    && $workflows[0]['key'] === 'complaint_confirmation'
-                    && $workflows[1]['key'] === 'contact_confirmation')
-                ->where('workflows.0.variables.submitter_name.key', 'submitter_name')
-                ->where('workflows.0.variables.submission_type.key', 'submission_type')
-                ->missing('workflows.0.variables.sender_email')
-                ->where('can.update', true));
+                ->component('Cms/EmailTemplates/Index')
+                ->where('templates.data', function ($templates): bool {
+                    $keys = collect($templates)->pluck('key')->all();
 
+                    return in_array('complaint_confirmation', $keys, true)
+                        && in_array('contact_confirmation', $keys, true);
+                })
+                ->where('can.update', true)
+                ->missing('workflows'));
+    }
+
+    public function test_template_editing_uses_the_shared_endpoint_and_does_not_change_sending_settings(): void
+    {
+        $editor = $this->userWith(['email_templates.view', 'email_templates.update']);
         $complaint = $this->template('complaint_confirmation');
         $contact = $this->template('contact_confirmation');
+        $this->setSending('email.complaint_confirmation_enabled', '0');
+        $this->setSending('email.contact_confirmation_enabled', '1');
 
-        $this->actingAs($editor)->put(route('cms.submission-emails.update', ['locale' => self::LOCALE, 'template' => $complaint->id]), [
-            'is_active' => false,
+        $this->actingAs($editor)->put(route('cms.email-templates.update', [
+            'locale' => self::LOCALE,
+            'template' => $complaint->id,
+        ]), [
             'translations' => [
                 'ar' => ['name' => 'شكاوى مخصصة', 'description' => 'وصف', 'subject' => ' subject {{ submitter_name }} ', 'body' => '<p>مرحباً {{ submitter_name }}</p><script>alert(1)</script>'],
                 'en' => ['name' => 'Custom complaints', 'description' => 'Description', 'subject' => 'Custom complaint subject', 'body' => 'Custom complaint body'],
             ],
         ])->assertRedirect();
 
-        $this->assertFalse($complaint->fresh()->is_active);
         $this->assertSame('subject {{ submitter_name }}', $complaint->fresh()->translationFor(self::LOCALE)->subject);
         $this->assertStringNotContainsString('<script', (string) $complaint->fresh()->translationFor(self::LOCALE)->body);
         $this->assertStringContainsString('<p>', (string) $complaint->fresh()->translationFor(self::LOCALE)->body);
 
-        $this->actingAs($editor)->put(route('cms.submission-emails.update', ['locale' => self::LOCALE, 'template' => $contact->id]), [
-            'is_active' => true,
+        $this->actingAs($editor)->put(route('cms.email-templates.update', [
+            'locale' => self::LOCALE,
+            'template' => $contact->id,
+        ]), [
             'translations' => [
                 'ar' => ['name' => 'تواصل مخصص', 'description' => 'وصف', 'subject' => 'رسالة مخصصة', 'body' => 'محتوى مخصص'],
                 'en' => ['name' => 'Custom contact', 'description' => 'Description', 'subject' => 'Custom contact subject', 'body' => 'Custom contact body'],
             ],
         ])->assertRedirect();
 
-        $this->assertTrue($contact->fresh()->is_active);
         $this->assertSame('رسالة مخصصة', $contact->fresh()->translationFor(self::LOCALE)->subject);
+        $this->assertSame('0', $this->sending('email.complaint_confirmation_enabled'));
+        $this->assertSame('1', $this->sending('email.contact_confirmation_enabled'));
     }
 
-    public function test_unauthorized_users_cannot_view_or_update_submission_email_settings(): void
+    public function test_unauthorized_users_cannot_use_the_redirect_or_edit_templates(): void
     {
         $outsider = User::factory()->create();
 
         $this->actingAs($outsider)->get(route('cms.submission-emails.index', ['locale' => self::LOCALE]))
             ->assertForbidden();
-        $this->actingAs($outsider)->put(route('cms.submission-emails.update', [
+        $this->actingAs($outsider)->put(route('cms.email-templates.update', [
             'locale' => self::LOCALE,
             'template' => $this->template('complaint_confirmation')->id,
         ]), $this->updatePayload())->assertForbidden();
 
         $viewer = $this->userWith(['email_templates.view']);
 
-        $this->actingAs($viewer)->put(route('cms.submission-emails.update', [
+        $this->actingAs($viewer)->put(route('cms.email-templates.update', [
             'locale' => self::LOCALE,
             'template' => $this->template('complaint_confirmation')->id,
         ]), $this->updatePayload())->assertForbidden();
@@ -160,11 +181,12 @@ final class CmsSubmissionEmailsTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('recipient');
     }
 
-    public function test_restore_default_replaces_content_but_preserves_enabled_state(): void
+    public function test_restore_default_replaces_content_but_preserves_template_status_and_sending_settings(): void
     {
         $editor = $this->userWith(['email_templates.view', 'email_templates.update']);
         $template = $this->template('complaint_confirmation');
         $template->update(['is_active' => false]);
+        $this->setSending('email.complaint_confirmation_enabled', '0');
         $template->translations()->updateOrCreate(['locale' => 'ar'], [
             'name' => 'Custom',
             'description' => 'Custom description',
@@ -183,6 +205,7 @@ final class CmsSubmissionEmailsTest extends TestCase
         $this->assertSame($defaults['subject'], $translation->subject);
         $this->assertSame($defaults['body'], $translation->body);
         $this->assertFalse((bool) $template->fresh()->is_active);
+        $this->assertSame('0', $this->sending('email.complaint_confirmation_enabled'));
     }
 
     public function test_protected_submission_templates_cannot_be_deleted_from_general_list(): void
@@ -202,7 +225,6 @@ final class CmsSubmissionEmailsTest extends TestCase
     private function updatePayload(): array
     {
         return [
-            'is_active' => true,
             'translations' => [
                 'ar' => ['name' => 'شكاوى', 'description' => 'وصف', 'subject' => 'موضوع', 'body' => 'محتوى'],
                 'en' => ['name' => 'Complaints', 'description' => 'Description', 'subject' => 'Subject', 'body' => 'Body'],
@@ -213,6 +235,16 @@ final class CmsSubmissionEmailsTest extends TestCase
     private function template(string $key): EmailTemplate
     {
         return EmailTemplate::query()->where('key', $key)->firstOrFail();
+    }
+
+    private function sending(string $key): ?string
+    {
+        return WebsiteSetting::query()->where('key', $key)->value('value');
+    }
+
+    private function setSending(string $key, string $value): void
+    {
+        WebsiteSetting::query()->where('key', $key)->update(['value' => $value]);
     }
 
     private function userWith(array $permissions): User

@@ -25,16 +25,31 @@ const rows = computed(() => props.settings.map((setting, index) => ({ ...setting
 
 const groupList = computed(() => {
     if (props.groups.length) {
-        return props.groups.filter((group) => rows.value.some((row) => row.group === group.key))
+        return props.groups.filter((group) => rowsFor(group.key).length > 0)
     }
 
-    return [...new Set(rows.value.map((row) => row.group))].map((key) => ({ key, label: key, description: '' }))
+    return [...new Set(rows.value.map((row) => row.group))]
+        .filter((key) => key !== 'email_automation')
+        .map((key) => ({ key, label: key, description: '' }))
 })
 
 function rowsFor(groupKey) {
     return rows.value.filter((row) => (
-        row.group === groupKey && !(row.group === 'footer' && row.key.startsWith('footer.video.'))
+        row.group === groupKey
+        && row.group !== 'email_automation'
+        && !(row.group === 'footer' && row.key.startsWith('footer.video.'))
     ))
+}
+
+const autoEmailGroup = computed(() => props.groups.find((group) => group.key === 'email_automation') ?? null)
+const autoEmailRows = computed(() => rows.value.filter((row) => row.group === 'email_automation'))
+
+function isAutoEmailEnabled(row) {
+    return String(form.settings[row.index]?.value ?? '') === '1'
+}
+
+function setAutoEmailEnabled(row, event) {
+    form.settings[row.index].value = event.target.checked ? '1' : '0'
 }
 
 function localeLabel(code) {
@@ -356,6 +371,38 @@ function submitImage(setting) {
                     <div v-if="automation.last_failure" class="pc-audit-automation__failure">
                         <span class="pc-label">{{ t('cms_automation_status_last_failure') }}</span>
                         <strong>{{ automation.last_failure }}</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section
+                v-if="autoEmailRows.length"
+                class="pc-card pc-automatic-email"
+                aria-labelledby="automatic-email-title"
+                data-cms-automatic-email
+            >
+                <div class="pc-card__head">
+                    <div>
+                        <h2 id="automatic-email-title" class="pc-card__title">{{ autoEmailGroup?.label }}</h2>
+                        <p v-if="autoEmailGroup?.description" class="pc-card__subtitle">{{ autoEmailGroup.description }}</p>
+                    </div>
+                    <UiIcon name="mail" :size="18" />
+                </div>
+                <div class="pc-card__body pc-form-grid">
+                    <div v-for="row in autoEmailRows" :key="row.key" class="pc-field">
+                        <label
+                            class="pc-toggle"
+                            :data-testid="`automatic-email-${row.key === 'email.complaint_confirmation_enabled' ? 'complaint' : 'contact'}`"
+                        >
+                            <input
+                                type="checkbox"
+                                :checked="isAutoEmailEnabled(row)"
+                                :disabled="!canUpdate || form.processing"
+                                @change="setAutoEmailEnabled(row, $event)"
+                            >
+                            <span>{{ row.label }}</span>
+                        </label>
+                        <p v-if="row.description" class="pc-hint">{{ row.description }}</p>
                     </div>
                 </div>
             </section>

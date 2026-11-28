@@ -302,8 +302,9 @@ Route::prefix('{locale}')
                 Route::put('/email-templates/{template}', [EmailTemplateController::class, 'update'])->middleware('cms:email_templates.update')->name('email-templates.update');
                 Route::delete('/email-templates/{template}', [EmailTemplateController::class, 'destroy'])->middleware('cms:email_templates.delete')->name('email-templates.destroy');
 
-                Route::get('/submission-emails', [SubmissionEmailController::class, 'index'])->middleware('cms:email_templates.view')->name('submission-emails.index');
-                Route::put('/submission-emails/{template}', [SubmissionEmailController::class, 'update'])->middleware('cms:email_templates.update')->name('submission-emails.update');
+                Route::get('/submission-emails', [SubmissionEmailController::class, 'redirect'])
+                    ->middleware('cms:email_templates.view')
+                    ->name('submission-emails.index');
             });
         });
 

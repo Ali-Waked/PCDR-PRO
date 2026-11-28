@@ -147,6 +147,17 @@ final class SiteSettings
     }
 
     /**
+     * Reads a private operational boolean straight from Website Settings so
+     * submission workflows never depend on the public/payload cache.
+     */
+    public function enabled(string $key, bool $default = true): bool
+    {
+        $value = WebsiteSetting::query()->where('key', $key)->value('value');
+
+        return $value === null ? $default : filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
      * @param  array<string, string|null>|null  $values
      * @return list<array{platform: string, label: string, url: string}>
      */

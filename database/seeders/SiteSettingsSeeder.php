@@ -114,6 +114,12 @@ final class SiteSettingsSeeder extends Seeder
         'contact.phone' => ['group' => 'contact', 'type' => 'text', 'localized' => false, 'value' => null],
         'contact.address' => ['group' => 'contact', 'type' => 'text', 'localized' => false, 'value' => null],
         'contact.hours' => ['group' => 'contact', 'type' => 'text', 'localized' => false, 'value' => null],
+        'email.complaint_confirmation_enabled' => [
+            'group' => 'email_automation', 'type' => 'boolean', 'localized' => false, 'public' => false, 'value' => '1',
+        ],
+        'email.contact_confirmation_enabled' => [
+            'group' => 'email_automation', 'type' => 'boolean', 'localized' => false, 'public' => false, 'value' => '1',
+        ],
         'social.facebook' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],
         'social.x' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],
         'social.instagram' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],

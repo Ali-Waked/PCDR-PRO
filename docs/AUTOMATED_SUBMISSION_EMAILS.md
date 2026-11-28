@@ -2,49 +2,62 @@
 
 ## Architecture that was reused
 
-The implementation extends the existing website email system rather than creating a second settings or mail subsystem:
+Template management and automatic sending are separate concerns, but both reuse the existing website email system rather than creating a second settings or mail subsystem:
 
 - `email_templates` and `email_template_translations` remain the source of truth for editable subject, body, name and description.
 - `TemplateRenderer` performs allowlist-only `{{ variable }}` interpolation. It never evaluates PHP, Blade or callbacks.
 - `EmailHtmlSanitizer` removes scripts, event handlers, active content and unsafe styles from administrator-provided HTML.
 - `EmailTemplateContentResolver` resolves database content with a fallback to the shipped defaults in `config/email.php`.
-- `EmailTemplatePreviewService`, `EmailMessagePresenter` and `CmsEmailTemplateTestMail` provide the same preview/test path for both the general template manager and this page.
+- `EmailTemplatePreviewService`, `EmailMessagePresenter` and `CmsEmailTemplateTestMail` provide the preview/test path in the single template manager.
 - `InquiryReplyMail` supplies the shared institutional HTML/text layout, embedded logo, RTL/LTR direction and inline styles.
 - `EmailDeliveryLog` records every confirmation with a unique idempotency key.
-- Authorization reuses the existing `email_templates.view` and `email_templates.update` permissions.
+- Template editing reuses `email_templates.view` and `email_templates.update`; sending switches reuse `settings.view` and `settings.update`.
+- The two delivery flags are private Website Settings: `email.complaint_confirmation_enabled` and `email.contact_confirmation_enabled`. A template's `is_active` column is now a template-management status only and no longer gates delivery.
 
-## Dashboard location
+## Dashboard locations
 
-Sign in to the CMS and open:
+Template management lives in **Communications → Email templates**:
 
-**Communications → Submission confirmations**
+- Direct URL: `/{locale}/cms/email-templates` (for example `/ar/cms/email-templates` or `/en/cms/email-templates`).
+- It contains the `complaint_confirmation` and `contact_confirmation` templates, each with Arabic/English tabs, subject, body, variable list, preview, test recipient, test email action, save action and restore-default action.
+- It does **not** contain automatic sending switches.
 
-Direct URL: `/{locale}/cms/submission-emails` (for example `/ar/cms/submission-emails` or `/en/cms/submission-emails`).
+Automatic sending lives in **Site settings → Automatic Email Sending Settings**:
 
-The page contains two independent cards:
+- Direct URL: `/{locale}/cms/settings` (for example `/ar/cms/settings` or `/en/cms/settings`).
+- It contains exactly two independent switches: **Complaint Confirmation Email** and **Contact Us Confirmation Email**.
+- Save changes with the settings form. The switches load from and persist to the database independently.
 
-1. **Complaint confirmation email** — template key `complaint_confirmation`.
-2. **Contact Us confirmation email** — template key `contact_confirmation`.
-
-Each card has its own enable/disable switch, locale tabs, subject, body, variable list, preview, test recipient, test email action, save action and restore-default action. Changing or disabling one workflow never changes the other.
+The old `/{locale}/cms/submission-emails` URL redirects to `/{locale}/cms/email-templates` so saved links remain useful without exposing a second combined management interface.
 
 ## Enable or disable a workflow
 
-Use the switch in the relevant card. The switch writes the `is_active` column on that workflow’s `email_templates` row. When `is_active` is false, no confirmation is sent even if a valid submission is saved.
+In Website Settings, use the switch in the **Automatic Email Sending Settings** section and click **Save changes**:
+
+| Switch | Website Setting key |
+|---|---|
+| إرسال تأكيد استلام الشكاوى / Send complaint confirmation emails | `email.complaint_confirmation_enabled` |
+| إرسال تأكيد استلام رسائل التواصل / Send Contact Us confirmation emails | `email.contact_confirmation_enabled` |
+
+Changing either switch changes only its own setting. When a switch is disabled, no confirmation is sent for that workflow even if a valid submission is saved. Editing a template never changes either switch.
+
+During deployment, the migration seeds these keys from the existing `email_templates.is_active` values, preserving the previously selected enabled/disabled behavior.
 
 ## Edit subject, body and design
 
-1. Choose the Arabic or English tab inside the card.
-2. Edit the subject and body for that language.
-3. Click **Save changes**.
+1. Open **Communications → Email templates**.
+2. Choose the complaint or contact confirmation template.
+3. Choose the Arabic or English tab.
+4. Edit the subject and body for that language.
+5. Click **Save changes**.
 
 The body accepts plain text or safe HTML. HTML is sanitized before it is stored, previewed or delivered. The final message is wrapped in the shared PCDR email layout, which supplies the institutional header, logo, typography, spacing, footer and mobile-friendly inline styling.
 
-Use the existing **Email templates** page only for advanced template administration. The two confirmation templates are protected from deletion there because the automated workflows depend on them.
+The two confirmation templates are protected from deletion there because the automated workflows depend on them.
 
 ## Supported variables
 
-Only these variables are exposed on the dedicated page:
+Only these variables are exposed in the template editor:
 
 | Token | Meaning |
 |---|---|
@@ -57,14 +70,14 @@ Complaint contents, internal complaint IDs and submission references are intenti
 
 ## Preview and test email
 
-Click **Preview** to render the current draft with fixed sample data. The preview supports Arabic RTL and English LTR, desktop/mobile widths, a plain-text tab and an images-blocked check. No mail is sent by previewing.
+In the Email Templates editor, click **Preview** to render the current draft with fixed sample data. The preview supports Arabic RTL and English LTR, desktop/mobile widths, a plain-text tab and an images-blocked check. No mail is sent by previewing.
 
 To send a real test delivery:
 
 1. Enter an administrator-defined address in **Test recipient address**.
-2. Click **Send test email** on the card, or use the test button inside the preview dialog.
+2. Click **Send test email**, or use the test button inside the preview dialog.
 
-The test uses the current draft and sample data only. It does not create a complaint, a contact message or a delivery log, and it does not change the saved template.
+The test uses the current draft and sample data only. It does not create a complaint, a contact message or a delivery log, and it does not change the saved template or sending settings.
 
 ## Sending behavior
 
@@ -73,7 +86,7 @@ Confirmation email is dispatched only after the public record is successfully pe
 - Complaint: after `ComplaintService::submit()` completes its database transaction and audit/staff notifications.
 - Contact Us: after `ContactController::store()` saves the message with `saveOrFail()` and sends the existing internal notice.
 
-No email is sent when validation fails, when the recipient email is missing or invalid, or when the relevant workflow is disabled. The recipient is always the submitter’s validated email; the sender is always the configured `MAIL_FROM_*` identity. A submitted address is never used as the sender header.
+No email is sent when validation fails, when the recipient email is missing or invalid, or when the relevant Website Settings switch is disabled. The recipient is always the submitter’s validated email; the sender is always the configured `MAIL_FROM_*` identity. A submitted address is never used as the sender header.
 
 ## Queue and worker requirements
 
@@ -106,10 +119,10 @@ Set these in the production environment:
 - `APP_URL` or `MAIL_ASSET_URL` — required when `MAIL_LOGO_MODE=url`; the default `cid` mode embeds the existing logo and needs no public asset URL.
 - `EMAIL_INTERNAL_NOTIFICATION_RECIPIENT` — optional internal staff notice address; independent of visitor confirmations.
 
-Run the migration during deployment so existing databases receive both default templates:
+Run the migration during deployment so existing databases receive both default templates and the two automatic sending settings:
 
 ```bash
 php artisan migrate
 ```
 
-If the default templates are removed manually, the dedicated CMS page recreates them from `config/email.php`, and **Restore default** restores their shipped Arabic and English content without changing the enabled state.
+If the default templates are removed manually, the Email Templates page recreates them from `config/email.php`, and **Restore default** restores their shipped Arabic and English content without changing the template status or either sending setting.
