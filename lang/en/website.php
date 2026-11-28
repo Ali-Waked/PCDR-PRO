@@ -204,6 +204,17 @@ return [
         'select' => 'Select',
         'selected' => 'Selected',
         'phone' => 'Phone',
+        'complaints_fab_label' => 'Complaints',
+        'contact_channels' => [
+            'group' => 'Contact channels',
+            'with_name' => ':channel — :name',
+            'phone' => 'Call: :value',
+            'whatsapp' => 'WhatsApp: :value',
+            'email' => 'Email: :value',
+            'telegram' => 'Telegram',
+            'rss' => 'RSS feed',
+            'link' => 'Contact link',
+        ],
         'account_profile' => [
             'manage_account' => 'Manage account',
         ],

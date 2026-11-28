@@ -156,13 +156,13 @@ final class PublicFooterIntegrationTest extends TestCase
             'page.props.footer',
             'page.props.navigation?.primary',
             'content.visibleSection(\'footer\')',
-            'site.value?.contact',
-            'site.value?.social',
+            'site.value?.contactChannels',
             'site.value?.footerCopyright',
             'site.value?.footerLegalNote',
             'site.value?.footerVideo',
             'data-footer-video',
-            'SocialPlatformIcon',
+            'ContactChannels',
+            'complaintsFabLabel',
             'aboutCtaHref',
             'complaintsHref',
         ] as $needle) {
@@ -171,7 +171,7 @@ final class PublicFooterIntegrationTest extends TestCase
 
         foreach ([
             'const chrome', 'SOCIAL_KINDS', 'v-html', "localPath('about')", "localPath('complaints')",
-            'aboutGroup?.url', 'mediaLink.url', 'videoSource(',
+            'aboutGroup?.url', 'mediaLink.url', 'videoSource(', 'footerContact',
         ] as $needle) {
             $this->assertStringNotContainsString($needle, $source, $needle);
         }

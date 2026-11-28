@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
-import SocialPlatformIcon from './SocialPlatformIcon.vue'
+import ContactChannels from './ContactChannels.vue'
 import { useHomepageContent } from '../../composables/useHomepageContent'
 import { useI18n } from '../../composables/useI18n'
 
@@ -56,6 +56,7 @@ const complaintsHeading = computed(() => content.text(complaintItem.value, 'titl
 const complaintsBody = computed(() => content.text(complaintItem.value, 'body'))
 const complaintsCta = computed(() => content.text(complaintItem.value, 'ctaLabel') || complaintsLink.value?.label || '')
 const complaintsHref = computed(() => complaintsLink.value?.url || '')
+const complaintsFabLabel = computed(() => t('complaints_fab_label', 'Complaints'))
 
 // The introductory film is configured in Website Settings and delivered as a
 // safe, already-resolved embed payload. The footer never builds iframe URLs.
@@ -89,34 +90,15 @@ function handleIframeError() {
 const copyright = computed(() => site.value?.footerCopyright || '')
 const legalNote = computed(() => site.value?.footerLegalNote || '')
 
-const social = computed(() => (Array.isArray(site.value?.social) ? site.value.social : [])
-    .filter((item) => item && typeof item.url === 'string' && item.url !== '')
-    .map((item) => ({
-        key: item.platform,
-        platform: item.platform,
-        label: item.label || item.platform,
-        url: content.safeUrl(item.url),
-    }))
-    .filter((item) => item.url !== ''))
+const contactChannels = computed(() => {
+    const payload = site.value?.contactChannels || {}
 
-const footerContact = computed(() => {
-    const contact = site.value?.contact || {}
-    const whatsapp = (Array.isArray(site.value?.social) ? site.value.social : [])
-        .find((item) => item?.platform === 'whatsapp' && typeof item.url === 'string' && item.url !== '')
-    const phoneDigits = String(contact.phone || '').replace(/[^\d+]/g, '')
-
-    return [
-        contact.email ? { label: contact.email, href: `mailto:${contact.email}` } : null,
-        phoneDigits ? { label: contact.phone, href: `tel:${phoneDigits}` } : null,
-        whatsapp?.url ? { label: whatsapp.label || whatsapp.platform, href: whatsapp.url } : null,
-        contact.address ? { label: contact.address, href: null } : null,
-        contact.hours ? { label: contact.hours, href: null } : null,
-    ].filter((item) => item !== null)
+    return {
+        channels: Array.isArray(payload.channels) ? payload.channels : [],
+        address: typeof payload.address === 'string' ? payload.address : '',
+        hours: typeof payload.hours === 'string' ? payload.hours : '',
+    }
 })
-
-const values = computed(() => content.items('footer', 'value-')
-    .map((item) => content.text(item, 'title') || content.text(item, 'label'))
-    .filter((value) => value !== ''))
 </script>
 
 <template>
@@ -152,19 +134,11 @@ const values = computed(() => content.items('footer', 'value-')
                         class="link"
                         :href="complaintsHref"
                     >{{ complaintsCta }}</Link>
-                    <div v-if="social.length" class="social">
-                        <a
-                            v-for="item in social"
-                            :key="item.key"
-                            :href="item.url"
-                            :aria-label="item.label"
-                            :title="item.label"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <SocialPlatformIcon :platform="item.platform" />
-                        </a>
-                    </div>
+                    <ContactChannels
+                        :channels="contactChannels.channels"
+                        :address="contactChannels.address"
+                        :hours="contactChannels.hours"
+                    />
                 </section>
 
                 <section v-if="videoAvailable" class="foot-video-section" data-footer-video>
@@ -222,26 +196,17 @@ const values = computed(() => content.items('footer', 'value-')
                     <span v-if="copyright">{{ copyright }}</span>
                     <span v-if="legalNote" class="foot-legal">{{ legalNote }}</span>
                 </span>
-                <span v-if="footerContact.length" class="foot-contact">
-                    <template v-for="(item, index) in footerContact" :key="`${item.label}-${index}`">
-                        <a v-if="item.href" :href="item.href">{{ item.label }}</a>
-                        <b v-else>{{ item.label }}</b>
-                        <template v-if="index < footerContact.length - 1"> · </template>
-                    </template>
-                </span>
-                <span v-if="values.length">
-                    <b v-for="(value, index) in values" :key="`${value}-${index}`">{{ value }}<template v-if="index < values.length - 1"> · </template></b>
-                </span>
+
             </div>
         </footer>
 
         <Link
-            v-if="complaintsHref && (complaintsCta || complaintsLink?.label)"
+            v-if="complaintsHref && complaintsFabLabel"
             class="fab"
             :href="complaintsHref"
-            :aria-label="complaintsCta || complaintsLink?.label"
+            :aria-label="complaintsFabLabel"
         >
-            <svg aria-hidden="true"><use href="#i-mail" /></svg>{{ complaintsCta || complaintsLink?.label }}
+            <svg aria-hidden="true"><use href="#i-mail" /></svg>{{ complaintsFabLabel }}
         </Link>
     </div>
 </template>
@@ -272,21 +237,6 @@ const values = computed(() => content.items('footer', 'value-')
     display: block;
     margin-top: 4px;
     opacity: 0.82;
-}
-
-.foot-contact {
-    max-width: 46ch;
-}
-
-.foot-contact a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.foot-contact b {
-    color: inherit;
-    font-weight: 500;
 }
 
 .foot-video-section {

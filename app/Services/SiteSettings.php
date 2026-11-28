@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Media;
 use App\Models\WebsiteSetting;
+use App\Support\ContactChannelMapper;
 use App\Support\SocialLinkNormalizer;
 use App\Support\VideoEmbed;
 use Illuminate\Support\Facades\Cache;
@@ -80,6 +81,7 @@ final class SiteSettings
             'footerLegalNote' => $value('footer.legal_note'),
             'contact' => $this->contactDetails($locale, $values),
             'complaintsEmail' => $value('contact.complaints_email'),
+            'contactChannels' => app(ContactChannelMapper::class)->map($locale, $values),
             'social' => $this->socialLinks($locale, $values),
             'footerVideo' => $this->footerVideo($locale, $values),
         ];

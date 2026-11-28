@@ -204,6 +204,17 @@ return [
         'select' => 'اختيار',
         'selected' => 'محدد',
         'phone' => 'الهاتف',
+        'complaints_fab_label' => 'الشكاوى',
+        'contact_channels' => [
+            'group' => 'قنوات التواصل',
+            'with_name' => ':channel — :name',
+            'phone' => 'اتصل: :value',
+            'whatsapp' => 'واتساب: :value',
+            'email' => 'البريد الإلكتروني: :value',
+            'telegram' => 'تيليجرام',
+            'rss' => 'خلاصة RSS',
+            'link' => 'رابط تواصل',
+        ],
         'account_profile' => [
             'manage_account' => 'إدارة الحساب',
         ],

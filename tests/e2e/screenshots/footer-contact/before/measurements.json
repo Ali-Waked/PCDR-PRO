@@ -1,0 +1,202 @@
+[
+  {
+    "locale": "ar",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "direction": "rtl",
+    "overflow": 0,
+    "fab": {
+      "left": 221.56666564941406,
+      "right": 390,
+      "top": 792,
+      "bottom": 832,
+      "height": 40,
+      "width": 168.43333435058594,
+      "text": "اتصل بنا / الشكاوى",
+      "accessibleLabel": "اتصل بنا / الشكاوى",
+      "fontSize": "13px",
+      "insetInlineStart": "0px",
+      "insetInlineEnd": "221.567px",
+      "borderStartStartRadius": "40px",
+      "borderEndStartRadius": "40px",
+      "borderStartEndRadius": "0px",
+      "borderEndEndRadius": "0px"
+    },
+    "social": [
+      {
+        "label": "فيسبوك",
+        "href": "https://www.facebook.com/@me",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "label": "واتساب",
+        "href": "https://wa.me/972567924995",
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "bottomBarText": "حقوق النشر محفوظة يووؤوؤويؤوويويو ali.waked333@gmail.com · 0567924995 · واتساب · Ali waked gaza · 12",
+    "bottomBarLinks": [
+      "mailto:ali.waked333@gmail.com",
+      "tel:0567924995",
+      "https://wa.me/972567924995"
+    ],
+    "lastRow": {
+      "top": 9845.06640625,
+      "bottom": 10072.06640625
+    }
+  },
+  {
+    "locale": "en",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "direction": "ltr",
+    "overflow": 0,
+    "fab": {
+      "left": 0,
+      "right": 188.35000610351562,
+      "top": 792,
+      "bottom": 832,
+      "height": 40,
+      "width": 188.35000610351562,
+      "text": "Contact us / complaints",
+      "accessibleLabel": "Contact us / complaints",
+      "fontSize": "13px",
+      "insetInlineStart": "0px",
+      "insetInlineEnd": "201.65px",
+      "borderStartStartRadius": "40px",
+      "borderEndStartRadius": "40px",
+      "borderStartEndRadius": "0px",
+      "borderEndEndRadius": "0px"
+    },
+    "social": [
+      {
+        "label": "Facebook",
+        "href": "https://www.facebook.com/@me",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "label": "WhatsApp",
+        "href": "https://wa.me/972567924995",
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "bottomBarText": "زؤزيز وبووبوب ali.waked333@gmail.com · 0567924995 · WhatsApp · Ali waked gaza · 12",
+    "bottomBarLinks": [
+      "mailto:ali.waked333@gmail.com",
+      "tel:0567924995",
+      "https://wa.me/972567924995"
+    ],
+    "lastRow": {
+      "top": 10480.1669921875,
+      "bottom": 10707.1669921875
+    }
+  },
+  {
+    "locale": "ar",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "direction": "rtl",
+    "overflow": 0,
+    "fab": {
+      "left": 1162.36669921875,
+      "right": 1440.0000305175781,
+      "top": 810,
+      "bottom": 876,
+      "height": 66,
+      "width": 277.6333312988281,
+      "text": "اتصل بنا / الشكاوى",
+      "accessibleLabel": "اتصل بنا / الشكاوى",
+      "fontSize": "22px",
+      "insetInlineStart": "0px",
+      "insetInlineEnd": "1162.37px",
+      "borderStartStartRadius": "40px",
+      "borderEndStartRadius": "40px",
+      "borderStartEndRadius": "0px",
+      "borderEndEndRadius": "0px"
+    },
+    "social": [
+      {
+        "label": "فيسبوك",
+        "href": "https://www.facebook.com/@me",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "label": "واتساب",
+        "href": "https://wa.me/972567924995",
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "bottomBarText": "حقوق النشر محفوظة يووؤوؤويؤوويويو ali.waked333@gmail.com · 0567924995 · واتساب · Ali waked gaza · 12",
+    "bottomBarLinks": [
+      "mailto:ali.waked333@gmail.com",
+      "tel:0567924995",
+      "https://wa.me/972567924995"
+    ],
+    "lastRow": {
+      "top": 7068.966796875,
+      "bottom": 7236.966796875
+    }
+  },
+  {
+    "locale": "en",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "direction": "ltr",
+    "overflow": 0,
+    "fab": {
+      "left": 0,
+      "right": 311.316650390625,
+      "top": 810,
+      "bottom": 876,
+      "height": 66,
+      "width": 311.316650390625,
+      "text": "Contact us / complaints",
+      "accessibleLabel": "Contact us / complaints",
+      "fontSize": "22px",
+      "insetInlineStart": "0px",
+      "insetInlineEnd": "1128.68px",
+      "borderStartStartRadius": "40px",
+      "borderEndStartRadius": "40px",
+      "borderStartEndRadius": "0px",
+      "borderEndEndRadius": "0px"
+    },
+    "social": [
+      {
+        "label": "Facebook",
+        "href": "https://www.facebook.com/@me",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "label": "WhatsApp",
+        "href": "https://wa.me/972567924995",
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "bottomBarText": "زؤزيز وبووبوب ali.waked333@gmail.com · 0567924995 · WhatsApp · Ali waked gaza · 12",
+    "bottomBarLinks": [
+      "mailto:ali.waked333@gmail.com",
+      "tel:0567924995",
+      "https://wa.me/972567924995"
+    ],
+    "lastRow": {
+      "top": 7306.2666015625,
+      "bottom": 7474.2666015625
+    }
+  }
+]

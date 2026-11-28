@@ -339,6 +339,7 @@ final class PublicSiteSettingsIntegrationTest extends TestCase
                 'footerLegalNote',
                 'contact',
                 'complaintsEmail',
+                'contactChannels',
                 'social',
                 'footerVideo',
             ], array_keys($props['site']), $url);
@@ -426,12 +427,12 @@ final class PublicSiteSettingsIntegrationTest extends TestCase
             'app/Http/Controllers/Public/HomepageApiController.php' => ['publicIdentity'],
             'resources/js/Components/RedesignHome/ProPillHeader.vue' => ['site.value?.logo', 'site.value?.name'],
             'resources/js/Components/RedesignHome/ProPrototypeFooter.vue' => [
-                'site.value?.contact',
-                'site.value?.social',
+                'site.value?.contactChannels',
                 'site.value?.footerCopyright',
                 'site.value?.footerLegalNote',
                 'site.value?.footerVideo',
             ],
+            'resources/js/Components/RedesignHome/ContactChannels.vue' => ['data-contact-channels'],
             'resources/js/Components/RedesignHome/ProAboutTabs.vue' => ['site.value?.logo'],
             'resources/js/Pages/Public/About.vue' => ['site.value?.logo', 'site.value?.description'],
             'resources/js/Pages/Public/Complaints.vue' => ['site.value?.complaintsEmail'],
