@@ -139,9 +139,10 @@ return [
         'allowed_tags' => ['p', 'br', 'strong', 'em', 'u', 's', 'h2', 'h3', 'h4',
             'ul', 'ol', 'li', 'blockquote', 'a', 'hr', 'figure', 'figcaption',
             'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code', 'pre',
-            'mark', 'sub', 'sup', 'img'],
-        'allowed_attributes' => ['href', 'src', 'alt', 'title', 'target', 'rel', 'class', 'style', 'width', 'height'],
-        'removed_tags' => ['script', 'style', 'iframe', 'object', 'embed', 'svg',
+            'mark', 'sub', 'sup', 'img', 'iframe'],
+        'allowed_attributes' => ['href', 'src', 'alt', 'title', 'target', 'rel', 'class', 'style', 'width', 'height',
+            'loading', 'allow', 'allowfullscreen', 'referrerpolicy'],
+        'removed_tags' => ['script', 'style', 'object', 'embed', 'svg',
             'math', 'template', 'form', 'input', 'button', 'meta', 'link', 'base'],
     ],
 ];

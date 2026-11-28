@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { Link } from '@inertiajs/vue3'
 import { useHomepageContent } from '../../composables/useHomepageContent'
 
 const props = defineProps({
@@ -16,11 +17,21 @@ const eyebrowLabel = computed(() => (numbering.value
     : eyebrow.value))
 const title = computed(() => content.text(programSection.value, 'title'))
 
-const axes = computed(() => content.items('programs').map((item, index) => ({
-    key: content.text(item, 'key', `axis-${index + 1}`),
-    title: content.text(item, 'title'),
-    body: content.text(item, 'body'),
-})).filter((axis) => axis.title || axis.body))
+const linkedPrograms = computed(() => content.items('programs')
+    .filter((item) => item.type === 'program' || item.itemType === 'program'))
+
+const axes = computed(() => {
+    const records = linkedPrograms.value.length > 0
+        ? linkedPrograms.value
+        : content.items('programs')
+
+    return records.map((item, index) => ({
+        key: content.text(item, 'key', `axis-${index + 1}`),
+        title: content.text(item, 'title'),
+        body: content.text(item, 'body'),
+        url: content.safeUrl(item.url),
+    })).filter((axis) => axis.title || axis.body)
+})
 </script>
 
 <template>
@@ -37,10 +48,18 @@ const axes = computed(() => content.items('programs').map((item, index) => ({
             <ul v-if="axes.length" class="axes">
                 <li v-for="(axis, index) in axes" :key="axis.key" class="axis">
                     <b>{{ String(index + 1).padStart(2, '0') }}</b>
-                    <h3 v-if="axis.title">{{ axis.title }}</h3>
+                    <h3 v-if="axis.title">
+                        <Link v-if="axis.url" :href="axis.url">{{ axis.title }}</Link>
+                        <template v-else>{{ axis.title }}</template>
+                    </h3>
                     <p v-if="axis.body">{{ axis.body }}</p>
                 </li>
             </ul>
         </div>
     </section>
 </template>
+
+<style scoped>
+.axis h3 a { color: inherit; text-decoration: none; }
+.axis h3 a:hover { text-decoration: underline; }
+</style>

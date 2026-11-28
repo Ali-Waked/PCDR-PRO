@@ -53,6 +53,7 @@ const COPY = {
 }
 
 const copy = computed(() => COPY[locale.value] ?? COPY.en)
+const photoLabel = computed(() => locale.value === 'ar' ? 'صورة' : 'photos')
 const title = computed(() => (typeof props.meta?.title === 'string' && props.meta.title.trim()) ? props.meta.title : copy.value.title)
 const description = computed(() => props.meta?.description || site.value?.description || '')
 const loading = computed(() => props.media === null)
@@ -187,9 +188,21 @@ function date(value) {
                                 <h2 id="albums-title">{{ props.media?.albums?.title || copy.albums }}</h2>
                             </header>
                             <div v-if="albums.length" class="album media-album">
-                                <figure v-for="(item, index) in albums" :key="item.id || item.key || index" class="ph" :class="{ big: index === 0 }" :style="item.media?.url ? { '--photo': `url('${item.media.url.replace(/'/g, '%27')}')` } : undefined">
-                                    <figcaption>{{ item.title || item.caption || item.label }}</figcaption>
-                                </figure>
+                                <template v-for="(item, index) in albums" :key="item.id || item.key || index">
+                                    <Link v-if="item.url" class="media-album__link" :href="item.url">
+                                        <figure class="ph" :class="{ big: index === 0 }" :style="item.media?.url ? { '--photo': `url('${item.media.url.replace(/'/g, '%27')}')` } : undefined">
+                                            <figcaption>
+                                                <span>{{ item.title || item.caption || item.label }}</span>
+                                                <small v-if="item.images?.length || item.dateLabel">
+                                                    {{ [item.images?.length ? `${item.images.length} ${photoLabel}` : '', item.dateLabel].filter(Boolean).join(' · ') }}
+                                                </small>
+                                            </figcaption>
+                                        </figure>
+                                    </Link>
+                                    <figure v-else class="ph" :class="{ big: index === 0 }" :style="item.media?.url ? { '--photo': `url('${item.media.url.replace(/'/g, '%27')}')` } : undefined">
+                                        <figcaption>{{ item.title || item.caption || item.label }}</figcaption>
+                                    </figure>
+                                </template>
                             </div>
                             <p v-else class="panel media-empty" role="status">{{ copy.emptyAlbums }}</p>
                         </section>
@@ -244,6 +257,9 @@ function date(value) {
 .media-card .date{margin-block-start:12px;font-size:13px;flex-wrap:wrap}
 .media-meta{margin-block-start:10px;color:var(--ink-soft);font-size:13px}
 .media-album{margin-block-start:0}
+.media-album__link{display:contents}
+.media-album__link figcaption{display:grid;gap:2px}
+.media-album__link figcaption small{font-weight:500;font-size:.75em;opacity:.82}
 .media-empty{margin-block-start:0;border-top:0;text-align:center;color:var(--ink-soft)}
 .media-skeleton{min-height:240px;animation:pcdr-pulse 1.4s ease-in-out infinite}
 @keyframes pcdr-pulse{50%{opacity:.45}}

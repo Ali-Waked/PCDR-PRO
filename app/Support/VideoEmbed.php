@@ -48,6 +48,67 @@ final class VideoEmbed
     }
 
     /**
+     * True only for an embed URL this class could have generated itself.
+     * Raw HTML from an editor can never introduce an arbitrary iframe.
+     */
+    public static function isSafeEmbedUrl(?string $url): bool
+    {
+        if ($url === null || $url === '' || preg_match('/[\x00-\x20<>"\']/', $url) === 1) {
+            return false;
+        }
+
+        $parts = parse_url($url);
+        if (! is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || ($parts['port'] ?? 443) !== 443
+            || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $path = (string) ($parts['path'] ?? '');
+
+        if ($host === 'www.youtube-nocookie.com'
+            && preg_match('#^/embed/([A-Za-z0-9_-]{11})$#', $path, $matches) === 1) {
+            $resolved = self::resolve('youtube', 'https://www.youtube.com/watch?v='.$matches[1]);
+
+            return $resolved !== null && hash_equals($resolved['embedUrl'], $url);
+        }
+
+        if ($host === 'www.facebook.com' && $path === '/plugins/video.php') {
+            $query = self::query($parts);
+            $href = $query['href'] ?? null;
+            $resolved = is_string($href) ? self::resolve('facebook', $href) : null;
+
+            return $resolved !== null && hash_equals($resolved['embedUrl'], $url);
+        }
+
+        return false;
+    }
+
+    /**
+     * Fixed, non-author-controlled attributes for a validated embed URL.
+     *
+     * @return array<string, string>|null
+     */
+    public static function iframeAttributes(?string $url): ?array
+    {
+        if (! self::isSafeEmbedUrl($url)) {
+            return null;
+        }
+
+        return [
+            'src' => (string) $url,
+            'title' => 'External video',
+            'class' => 'pcdr-rich-video',
+            'loading' => 'lazy',
+            'allow' => str_contains((string) $url, 'youtube-nocookie.com') ? self::YOUTUBE_ALLOW : self::FACEBOOK_ALLOW,
+            'allowfullscreen' => 'true',
+            'referrerpolicy' => 'strict-origin-when-cross-origin',
+        ];
+    }
+
+    /**
      * Detect the provider from the URL hostname without trusting any other
      * part of the submitted value.
      */

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Editor, EditorContent } from '@tiptap/vue-3'
+import { useHttp } from '@inertiajs/vue3'
+import { Editor, EditorContent, Node, mergeAttributes } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import TextAlign from '@tiptap/extension-text-align'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -8,6 +9,7 @@ import Highlight from '@tiptap/extension-highlight'
 import Image from '@tiptap/extension-image'
 import Superscript from '@tiptap/extension-superscript'
 import Subscript from '@tiptap/extension-subscript'
+import MediaPickerModal from './MediaPickerModal.vue'
 import UiIcon from '../Dashboard/UiIcon.vue'
 import { useI18n } from '../../composables/useI18n'
 
@@ -25,16 +27,24 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 
-const { t } = useI18n()
+const { t, localPath } = useI18n()
 const editor = ref(null)
 const activeDialog = ref('')
 const linkUrl = ref('')
 const linkError = ref('')
 const imageAlt = ref('')
+const videoUrl = ref('')
+const videoError = ref('')
+const videoBusy = ref(false)
+const mediaPickerOpen = ref(false)
+
+const videoHttp = useHttp({ url: '' })
+const pickerUrl = computed(() => localPath('cms/media/picker'))
+const videoEndpoint = computed(() => localPath('cms/rich-text/video'))
 
 const enabled = computed(() => ! props.disabled && ! props.readOnly)
 const direction = computed(() => (props.locale === 'ar' ? 'rtl' : 'ltr'))
-const showImages = computed(() => props.features.image !== false && props.media.length > 0)
+const showImages = computed(() => props.features.image !== false)
 const showExtras = computed(() => props.features.highlight !== false || props.features.superscript !== false || props.features.subscript !== false)
 
 const defaults = {
@@ -43,6 +53,7 @@ const defaults = {
     subscript: true,
     image: true,
     divider: true,
+    video: true,
 }
 
 function feature(name) {
@@ -53,18 +64,73 @@ function label(key, fallback) {
     return t(`ui.editor.${key}`, fallback)
 }
 
-const editorInstance = new Editor({
-    content: props.modelValue || '',
-    editable: enabled.value,
-    editorProps: {
-        attributes: {
-            class: 'pc-rte__content',
-            dir: direction.value,
-            lang: props.locale,
-            'aria-label': label('toolbar', 'Rich text editor'),
-        },
+/**
+ * Only iframes whose source has the exact shape produced by the server-side
+ * video resolver are accepted. The server sanitises every stored value again,
+ * so this node is an editor convenience rather than a security boundary.
+ */
+function isGeneratedEmbedUrl(src) {
+    if (typeof src !== 'string') {
+        return false
+    }
+
+    return /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/.test(src)
+        || /^https:\/\/www\.facebook\.com\/plugins\/video\.php\?href=/.test(src)
+}
+
+const SafeVideo = Node.create({
+    name: 'safeVideo',
+    group: 'block',
+    atom: true,
+    selectable: true,
+    draggable: true,
+
+    addAttributes() {
+        return {
+            src: { default: null },
+            title: { default: 'External video' },
+            class: { default: 'pcdr-rich-video' },
+            loading: { default: 'lazy' },
+            allow: { default: null },
+            allowfullscreen: { default: 'true' },
+            referrerpolicy: { default: 'strict-origin-when-cross-origin' },
+        }
     },
-    extensions: [
+
+    parseHTML() {
+        return [{
+            tag: 'iframe',
+            getAttrs: (element) => {
+                const src = element.getAttribute('src')
+                if (! isGeneratedEmbedUrl(src)) {
+                    return false
+                }
+
+                return {
+                    src,
+                    title: element.getAttribute('title') || 'External video',
+                    class: element.getAttribute('class') || 'pcdr-rich-video',
+                    loading: element.getAttribute('loading') || 'lazy',
+                    allow: element.getAttribute('allow'),
+                    allowfullscreen: element.getAttribute('allowfullscreen') || 'true',
+                    referrerpolicy: element.getAttribute('referrerpolicy') || 'strict-origin-when-cross-origin',
+                }
+            },
+        }]
+    },
+
+    renderHTML({ HTMLAttributes }) {
+        return ['iframe', mergeAttributes(HTMLAttributes, {
+            class: 'pcdr-rich-video',
+            loading: 'lazy',
+            allowfullscreen: 'true',
+            referrerpolicy: 'strict-origin-when-cross-origin',
+        })]
+    },
+})
+
+function buildExtensions(placeholder) {
+    return [
         StarterKit.configure({
             heading: { levels: [2, 3, 4] },
             link: {
@@ -78,12 +144,27 @@ const editorInstance = new Editor({
             alignments: ['right', 'center', 'left', 'justify'],
             defaultAlignment: props.locale === 'ar' ? 'right' : 'left',
         }),
-        Placeholder.configure({ placeholder: props.placeholder || label('placeholder', 'Start writing…') }),
+        Placeholder.configure({ placeholder: placeholder || label('placeholder', 'Start writing…') }),
         Highlight,
         Superscript,
         Subscript,
         Image.configure({ allowBase64: false, HTMLAttributes: { loading: 'lazy' } }),
-    ],
+        SafeVideo,
+    ]
+}
+
+const editorInstance = new Editor({
+    content: props.modelValue || '',
+    editable: enabled.value,
+    editorProps: {
+        attributes: {
+            class: 'pc-rte__content',
+            dir: direction.value,
+            lang: props.locale,
+            'aria-label': label('toolbar', 'Rich text editor'),
+        },
+    },
+    extensions: buildExtensions(props.placeholder),
     onUpdate: ({ editor: instance }) => {
         emit('update:modelValue', instance.getHTML())
     },
@@ -115,24 +196,7 @@ watch(() => props.modelValue, (value) => {
 })
 
 watch(() => props.placeholder, (value) => {
-    editorInstance.setOptions({
-        extensions: [
-            StarterKit.configure({
-                heading: { levels: [2, 3, 4] },
-                link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: 'noopener noreferrer nofollow' } },
-            }),
-            TextAlign.configure({
-                types: ['heading', 'paragraph'],
-                alignments: ['right', 'center', 'left', 'justify'],
-                defaultAlignment: props.locale === 'ar' ? 'right' : 'left',
-            }),
-            Placeholder.configure({ placeholder: value || label('placeholder', 'Start writing…') }),
-            Highlight,
-            Superscript,
-            Subscript,
-            Image.configure({ allowBase64: false, HTMLAttributes: { loading: 'lazy' } }),
-        ],
-    })
+    editorInstance.setOptions({ extensions: buildExtensions(value) })
 })
 
 onBeforeUnmount(() => editorInstance.destroy())
@@ -147,6 +211,7 @@ function run(command) {
 function toggleDialog(name) {
     activeDialog.value = activeDialog.value === name ? '' : name
     linkError.value = ''
+    videoError.value = ''
 }
 
 function submitLink() {
@@ -176,12 +241,49 @@ function insertImage(item) {
     if (! enabled.value) {
         return
     }
+
     editorInstance.chain().focus().setImage({
         src: item.url,
         alt: imageAlt.value || item.alt || item.name || '',
     }).run()
+
     imageAlt.value = ''
+    mediaPickerOpen.value = false
     activeDialog.value = ''
+}
+
+async function submitVideo() {
+    if (! enabled.value || videoBusy.value) {
+        return
+    }
+
+    const url = String(videoUrl.value || '').trim()
+    if (! /^https:\/\//i.test(url)) {
+        videoError.value = label('invalid_url', 'Enter a valid video URL.')
+        return
+    }
+
+    videoBusy.value = true
+    videoError.value = ''
+
+    try {
+        videoHttp.url = url
+        const response = await videoHttp.post(videoEndpoint.value, {
+            onError: (errors) => {
+                videoError.value = errors.url || errors.message || label('video_error', 'Only YouTube and Facebook videos are supported.')
+            },
+        })
+
+        if (typeof response?.html === 'string' && response.html.includes('<iframe')) {
+            editorInstance.chain().focus().insertContent(response.html).run()
+            videoUrl.value = ''
+            activeDialog.value = ''
+        }
+    } catch {
+        videoError.value = label('video_error', 'Only YouTube and Facebook videos are supported.')
+    } finally {
+        videoBusy.value = false
+    }
 }
 
 function clearFormatting() {
@@ -253,6 +355,7 @@ function isActive(name, attributes) {
                 <button v-if="showImages" type="button" class="pc-rte__button" :class="{ 'is-open': activeDialog === 'image' }" :title="label('image', 'Insert image')" :aria-label="label('image', 'Insert image')" @click="toggleDialog('image')">
                     <UiIcon name="image" :size="15" />
                 </button>
+                <button v-if="feature('video')" type="button" class="pc-rte__button pc-rte__button--text" :class="{ 'is-open': activeDialog === 'video' }" :title="label('video', 'Insert video')" :aria-label="label('video', 'Insert video')" @click="toggleDialog('video')">▶</button>
                 <button type="button" class="pc-rte__button" :title="label('clear', 'Clear formatting')" :aria-label="label('clear', 'Clear formatting')" @click="clearFormatting">
                     <UiIcon name="refresh" :size="15" />
                 </button>
@@ -273,13 +376,31 @@ function isActive(name, attributes) {
                     <span class="sr-only">{{ label('image_alt', 'Alternative text') }}</span>
                     <input v-model="imageAlt" type="text" :placeholder="label('image_alt_hint', 'Describe the image')">
                 </label>
-                <div class="pc-rte__media-list">
-                    <button v-for="item in media" :key="item.id" type="button" class="pc-rte__media-option" @click="insertImage(item)">
-                        <img :src="item.url" :alt="item.alt || item.name || ''" loading="lazy">
-                        <span>{{ item.name }}</span>
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    class="pc-btn pc-btn--secondary pc-btn--sm"
+                    :aria-expanded="mediaPickerOpen ? 'true' : 'false'"
+                    @click="mediaPickerOpen = true"
+                >{{ label('choose_media', 'Choose from media library') }}</button>
                 <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="toggleDialog('image')">{{ label('cancel', 'Cancel') }}</button>
+            </div>
+
+            <div v-if="activeDialog === 'video'" class="pc-rte__dialog" role="group" :aria-label="label('video_dialog_title', 'Insert video')">
+                <label class="pc-rte__dialog-field">
+                    <span class="sr-only">{{ label('video_url', 'Video URL') }}</span>
+                    <input
+                        v-model="videoUrl"
+                        type="url"
+                        inputmode="url"
+                        :placeholder="label('video_placeholder', 'https://www.youtube.com/watch?v=…')"
+                        @keydown.enter.prevent="submitVideo"
+                    >
+                </label>
+                <button type="button" class="pc-btn pc-btn--secondary pc-btn--sm" :disabled="videoBusy" @click="submitVideo">
+                    {{ videoBusy ? label('inserting', 'Inserting…') : label('insert', 'Insert') }}
+                </button>
+                <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="toggleDialog('video')">{{ label('cancel', 'Cancel') }}</button>
+                <span v-if="videoError" class="pc-error" role="alert">{{ videoError }}</span>
             </div>
         </div>
 
@@ -287,5 +408,13 @@ function isActive(name, attributes) {
             <EditorContent :editor="editorInstance" />
         </div>
         <p v-if="error" class="pc-error" role="alert">{{ error }}</p>
+
+        <MediaPickerModal
+            :open="mediaPickerOpen"
+            :url="pickerUrl"
+            accept="image"
+            @select="insertImage"
+            @close="mediaPickerOpen = false"
+        />
     </div>
 </template>

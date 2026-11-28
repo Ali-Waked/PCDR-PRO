@@ -113,18 +113,46 @@ final class HeroMediaRepairSeeder extends Seeder
             throw new RuntimeException("Hero demo image [{$definition['slug']}] is not readable.");
         }
 
-        $bytes = file_get_contents($sourcePath);
+        $size = filesize($sourcePath);
         $dimensions = @getimagesize($sourcePath);
 
-        if ($bytes === false || ! is_array($dimensions) || ($dimensions['mime'] ?? null) !== 'image/jpeg') {
+        if ($size === false || ! is_array($dimensions) || ($dimensions['mime'] ?? null) !== 'image/jpeg') {
             throw new RuntimeException("Hero demo image [{$definition['slug']}] is not a readable JPEG.");
         }
+
+        $checksumContext = hash_init('sha256');
+        $source = fopen($sourcePath, 'rb');
+        if ($source === false) {
+            throw new RuntimeException("Hero demo image [{$definition['slug']}] could not be opened.");
+        }
+
+        while (! feof($source)) {
+            $chunk = fread($source, 1024 * 1024);
+            if ($chunk === false) {
+                fclose($source);
+                throw new RuntimeException("Hero demo image [{$definition['slug']}] could not be read.");
+            }
+
+            hash_update($checksumContext, $chunk);
+        }
+
+        fclose($source);
+        $checksum = hash_final($checksumContext);
 
         $path = 'media/hero/'.$itemKey.'.jpg';
         $disk = Storage::disk('public');
 
         if (! $disk->exists($path)) {
-            $disk->put($path, $bytes, 'public');
+            $source = fopen($sourcePath, 'rb');
+            if ($source === false) {
+                throw new RuntimeException("Hero demo image [{$definition['slug']}] could not be opened.");
+            }
+
+            try {
+                $disk->writeStream($path, $source, ['visibility' => 'public']);
+            } finally {
+                fclose($source);
+            }
         }
 
         $media = Media::withTrashed()->firstOrNew(['path' => $path]);
@@ -141,10 +169,10 @@ final class HeroMediaRepairSeeder extends Seeder
                 'type' => 'image',
                 'mime_type' => 'image/jpeg',
                 'extension' => 'jpg',
-                'size_bytes' => strlen($bytes),
+                'size_bytes' => (int) $size,
                 'width' => (int) ($dimensions[0] ?? 0),
                 'height' => (int) ($dimensions[1] ?? 0),
-                'checksum' => hash('sha256', $bytes),
+                'checksum' => $checksum,
                 'original_name' => basename($sourcePath),
                 'is_restricted' => false,
             ])->save();

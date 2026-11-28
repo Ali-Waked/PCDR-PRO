@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Cms;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\AttachAlbumImagesRequest;
 use App\Http\Requests\Cms\ReorderSectionContentRequest;
 use App\Http\Requests\Cms\SaveSectionContentRequest;
 use App\Http\Requests\Cms\ToggleSectionContentRequest;
@@ -91,6 +92,29 @@ final class SectionContentController extends Controller
             'homepage_section_item',
             (string) $sectionItem->id,
             $before,
+        );
+
+        return $this->saved($locale);
+    }
+
+    public function attachAlbumImages(
+        string $locale,
+        string $section,
+        HomepageSectionItem $sectionItem,
+        AttachAlbumImagesRequest $request,
+    ): RedirectResponse {
+        $images = $this->content->attachAlbumImages(
+            $section,
+            $sectionItem,
+            array_map('intval', (array) $request->validated('media_ids')),
+        );
+
+        $this->audit->record(
+            'cms.album.images_attached',
+            'homepage_section_item',
+            (string) $sectionItem->id,
+            null,
+            ['mediaIds' => array_column($images, 'mediaId')],
         );
 
         return $this->saved($locale);

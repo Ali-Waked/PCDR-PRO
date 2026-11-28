@@ -14,12 +14,14 @@ use App\Models\Page;
 use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
+use App\Models\WebsiteOrganization;
 use App\Models\WebsitePage;
+use App\Support\MediaUrl;
+use App\Support\ReadingTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 
 final class HomepageService
 {
@@ -109,6 +111,8 @@ final class HomepageService
             'translations',
             'items.translations',
             'items.media.translations',
+            'items.children.translations',
+            'items.children.media.translations',
         ];
     }
 
@@ -140,7 +144,10 @@ final class HomepageService
             ->map(fn (HomepageSection $section) => $this->serializeSection($section, $locale, $includeUnpublished))
             ->all();
 
-        return $this->mergePresentationSections($payload, $locale);
+        return $this->applyOrganizationOverrides(
+            $this->mergePresentationSections($payload, $locale),
+            $locale,
+        );
     }
 
     /**
@@ -304,6 +311,46 @@ final class HomepageService
     }
 
     /**
+     * Vision and mission have one authoritative source: WebsiteOrganization.
+     * Inline records remain as layout labels, but their body always follows the
+     * shared identity record so the homepage cannot diverge from /about.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @return list<array<string, mixed>>
+     */
+    private function applyOrganizationOverrides(array $sections, string $locale): array
+    {
+        $organization = WebsiteOrganization::query()->with('translations')->first();
+        $translation = $organization?->translate($locale);
+        if ($translation === null || (! filled($translation->vision) && ! filled($translation->mission))) {
+            return $sections;
+        }
+
+        foreach ($sections as &$section) {
+            if (! in_array((string) ($section['key'] ?? ''), ['about', 'vision_mission', 'about_identity'], true)) {
+                continue;
+            }
+
+            foreach ($section['items'] as &$item) {
+                $key = (string) ($item['key'] ?? '');
+                $field = str_starts_with($key, 'vision') ? 'vision' : (str_starts_with($key, 'mission') ? 'mission' : null);
+                if ($field === null || ! filled($translation->{$field})) {
+                    continue;
+                }
+
+                $item['body'] = (string) $translation->{$field};
+                if (filled($translation->{$field.'_title'})) {
+                    $item['title'] = (string) $translation->{$field.'_title'};
+                }
+            }
+            unset($item);
+        }
+        unset($section);
+
+        return $sections;
+    }
+
+    /**
      * @param  array<string, mixed>  $source
      * @return array<string, mixed>
      */
@@ -406,7 +453,6 @@ final class HomepageService
                 'label' => $this->translated($item, 'label', $locale),
                 'body' => $this->translated($item, 'body', $locale),
                 'display' => $this->translated($item, 'display_value', $locale),
-                'url' => $this->safeLink($this->translated($item, 'url', $locale), $locale),
                 'value' => $item->numeric_value === null ? null : (float) $item->numeric_value,
                 'tab' => $item->tab,
                 'featured' => (bool) $item->is_featured,
@@ -416,6 +462,14 @@ final class HomepageService
                 'caption' => $this->translated($item, 'caption', $locale),
                 'unit' => $this->translated($item, 'unit', $locale),
                 'media' => $media,
+                'readingTime' => ReadingTime::minutes(
+                    $this->translated($item, 'body', $locale) ?? $this->translated($item, 'summary', $locale),
+                    $locale,
+                ),
+                'images' => $sectionKey === 'albums' ? $this->serializeAlbumImages($item, $locale) : [],
+                'url' => $sectionKey === 'albums'
+                    ? $this->albumUrl($item, $locale)
+                    : $this->safeLink($this->translated($item, 'url', $locale), $locale),
                 'published' => true,
             ];
         }
@@ -451,8 +505,43 @@ final class HomepageService
             'caption' => $this->translated($item, 'caption', $locale),
             'unit' => $this->translated($item, 'unit', $locale),
             'media' => $media ?? $this->serializeMedia($fallbackMedia, $locale),
+            'readingTime' => ReadingTime::minutes(
+                $this->translated($model, 'body', $locale) ?? $this->translated($model, 'description', $locale),
+                $locale,
+            ),
             'published' => true,
         ];
+    }
+
+    private function albumUrl(HomepageSectionItem $item, string $locale): ?string
+    {
+        $key = (string) $item->item_key;
+        if ($key === '') {
+            return null;
+        }
+
+        return route('public.album.show', ['locale' => $locale, 'album' => $key], false);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function serializeAlbumImages(HomepageSectionItem $album, string $locale): array
+    {
+        return $album->children
+            ->filter(static fn (HomepageSectionItem $child): bool => $child->isEligibleNow())
+            ->sortBy(static fn (HomepageSectionItem $child): array => [(int) $child->sort_order, (int) $child->id])
+            ->map(fn (HomepageSectionItem $child): array => [
+                'id' => (int) $child->id,
+                'key' => (string) $child->item_key,
+                'title' => $this->translated($child, 'title', $locale) ?? $this->translated($child, 'caption', $locale),
+                'caption' => $this->translated($child, 'caption', $locale),
+                'sortOrder' => (int) $child->sort_order,
+                'media' => $this->serializeMedia($child->media, $locale),
+            ])
+            ->filter(static fn (array $image): bool => $image['media'] !== null)
+            ->values()
+            ->all();
     }
 
     private function publicRecordUrl(string $type, string $locale): ?string
@@ -488,14 +577,7 @@ final class HomepageService
 
     private function mediaUrl(Media $media, string $locale): string
     {
-        if ($media->disk === config('website.uploads.private_disk')) {
-            return route('public.media.download', [
-                'locale' => $locale,
-                'uuid' => $media->uuid,
-            ]);
-        }
-
-        return Storage::disk($media->disk)->url($media->path);
+        return MediaUrl::for($media, $locale);
     }
 
     private function translated(Model $model, string $field, string $locale): mixed

@@ -41,6 +41,7 @@ abstract class PublicController extends Controller
         string $title,
         ?string $description,
         string $path,
+        ?Media $image = null,
         array $overrides = [],
     ): array {
         $page = WebsitePage::query()->with('translations')->where('key', $key)->first();
@@ -49,6 +50,6 @@ abstract class PublicController extends Controller
         $seoTitle = $translation?->getAttribute('seo_title') ?: $translation?->getAttribute('name') ?: $title;
         $seoDescription = $translation?->getAttribute('seo_description') ?: $description;
 
-        return $this->seo($locale, (string) $seoTitle, $seoDescription, $path, overrides: $overrides);
+        return $this->seo($locale, (string) $seoTitle, $seoDescription, $path, $image, $overrides);
     }
 }
