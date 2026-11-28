@@ -1,41 +1,49 @@
 # Footer Introductory Video CMS
 
-Status: implemented architecture and editor guide
+Status: implemented editor and integration guide
 Audience: CMS editors, backend and frontend maintainers, QA
-Applies to: `resources/js/Pages/Cms/Settings/Index.vue` and `resources/js/Components/RedesignHome/ProPrototypeFooter.vue`
+Applies to: `resources/js/Pages/Cms/Settings/Index.vue`, `resources/js/Components/Cms/FooterVideoPreview.vue` and `resources/js/Components/RedesignHome/ProPrototypeFooter.vue`
 
 ## 1. Single source of truth
 
-The introductory video is configured in **Website Settings**. There is no separate video module, no second database table and no frontend-only setting. Legacy homepage `footer-video` items are left untouched and are not read by the public player.
+The introductory video is configured in the CMS dashboard under **Site settings** (`/{locale}/cms/settings`), in the **Introductory video** card. There is no separate video module, no second database table and no frontend-only setting. Legacy homepage `footer-video` items are left untouched and are not read by the public player.
+
+The video URL is the source of truth. The provider is detected automatically from the URL hostname; editors never choose a provider.
 
 | Canonical key | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `footer.video.provider` | `video_provider` | `youtube` | `youtube` or `facebook`; controls which allowlist is applied. |
-| `footer.video.url` | `video_url` | `null` | Provider URL. Stored as submitted; delivered publicly only after canonicalization. |
+| `footer.video.url` | `video_url` | `null` | HTTPS YouTube or Facebook video URL. Stored as submitted; delivered publicly only after canonicalization. |
 | `footer.video.title` | localized `text` | Arabic `الفيلم التعريفي بالجمعية`, English `Association Introduction Film` | Title above the player and accessible name for the play button/iframe. |
-| `footer.video.poster_media_id` | `media` | `null` | Optional ID of a **public image** in the existing Media Library. |
 | `footer.video.visible` | `boolean` | `1` | Shows or hides the footer section without deleting configuration. |
+| `footer.video.poster_media_id` | `media` | `null` | Legacy backward-compatibility value. Kept in storage and in the public payload, but it is no longer exposed in the editor form. |
 
-The keys are declared once in `App\Support\SiteSettingsCatalog`. `SiteSettingsSeeder` initializes only missing values and never overwrites an editor's saved value.
+The keys are declared once in `App\Support\SiteSettingsCatalog`. `SiteSettingsSeeder` initializes only missing values and never overwrites an editor's saved value. The obsolete `footer.video.provider` setting was removed from the catalogue and seeder; a forward migration deletes the old row from existing databases.
 
 ## 2. CMS editing and preview
 
-An editor with `settings.update` permission sees a dedicated **Introductory video** card at the top of Website Settings. The card provides:
+An editor with `settings.update` permission sees the dedicated **Introductory video** card at the top of Site settings. The card contains only:
 
-- provider selection (YouTube or Facebook);
-- a full video URL field;
-- localized Arabic and English titles;
-- a Media Library poster picker restricted to public images;
-- a separate visibility control;
-- a backend preview backed by `POST /{locale}/cms/settings/video-preview`.
+- Arabic video title;
+- English video title;
+- video URL;
+- a read-only detected-provider indicator (`YouTube`, `Facebook`, `Unsupported URL` or the empty-state hint);
+- enable/disable visibility;
+- a live backend preview;
+- the Save button.
 
-The preview endpoint reuses the same server-side resolver as the public site. It accepts only `{ provider, url }`, validates them with `PreviewFooterVideoRequest`, and returns the canonical `url`, `embedUrl`, `sandbox` and `allow` values. It never accepts raw iframe HTML. A successful preview proves the URL was accepted by the allowlist; it cannot prove that the provider will actually stream the video in a third-party frame.
+There is no provider dropdown, media-library picker, poster upload, manual iframe field or manual embed-URL field. The detected-provider indicator is immediate and presentation-only; the server remains authoritative.
+
+The preview endpoint is `POST /{locale}/cms/settings/video-preview`. It accepts only `{ url }`, validates it with `PreviewFooterVideoRequest`, detects the provider, and returns the canonical `provider`, `url`, `embedUrl`, `sandbox` and `allow` values. It never accepts raw iframe HTML and never requires the setting to be saved first. A successful preview proves the URL passed the allowlist; it cannot prove that the provider will actually stream the video in a third-party frame.
+
+All form labels and option texts come from `website.ui`, which is shared with the frontend as the Inertia `ui` prop. Translation keys were previously placed in `lang/{locale}/ui.php` while `useI18n()` reads `page.props.ui`, which made selects and labels appear empty; that mismatch has been removed.
 
 Saving any setting flushes the cached public site, homepage and navigation payloads, so public changes appear immediately on the next request.
 
-## 3. Server-side validation and canonicalization
+## 3. Server-side detection, validation and canonicalization
 
-`App\Support\VideoEmbed` is the only authoritative resolver. It rejects missing providers, unsupported providers, empty or malformed URLs, any whitespace/control characters or `<`, `>`, `"`, `'`, non-HTTPS schemes, non-default ports, embedded credentials, unsupported hosts, arbitrary iframe markup, `javascript:` and `data:` schemes.
+`App\Support\VideoEmbed` is the only authoritative resolver. `VideoEmbed::resolve(null, $url)` detects the provider from an allowlisted HTTPS hostname. An explicit provider argument is accepted only for backwards compatibility with older stored data; it can never bypass the hostname allowlist.
+
+The resolver rejects empty or malformed URLs, whitespace/control characters, `<`, `>`, `"`, `'`, non-HTTPS schemes, non-default ports, embedded credentials, unsupported hosts, arbitrary iframe markup, `javascript:` and `data:` schemes. `resources/js/Support/videoProvider.js` mirrors only the hostname allowlist so the admin indicator can respond without a network request.
 
 ### YouTube
 
@@ -51,15 +59,16 @@ The ID must be exactly 11 characters matching `[A-Za-z0-9_-]`. The public canoni
 
 Accepted, HTTPS only:
 
-- hosts: `facebook.com`, `www.facebook.com`, `m.facebook.com`, `fb.com`, `www.fb.com`;
+- hosts: `facebook.com`, `www.facebook.com`, `m.facebook.com`, `fb.com`, `www.fb.com`, `fb.watch`, `www.fb.watch`;
 - `/watch?v={id}`, `/video.php?v={id}`, `/photo.php?v={id}`;
-- `/reel/{id}`, `/videos/{id}`, `/{profile}/videos/{id}`.
+- `/reel/{id}`, `/videos/{id}`, `/{profile}/videos/{id}`;
+- `fb.watch/{slug}` short links, where the slug is a safely matched `[A-Za-z0-9_-]{6,40}` token. No network request is made to resolve the short link; the canonical short URL is passed to the official plugin endpoint.
 
-The ID must be 8–20 digits. The public canonical URL is always `https://www.facebook.com/watch/?v={id}` and the embed URL uses the official plugin endpoint:
+Numeric Facebook IDs must be 8–20 digits. The canonical URL is `https://www.facebook.com/watch/?v={id}` (or the original `fb.watch/{slug}` URL) and the embed URL uses the official plugin endpoint:
 
 `https://www.facebook.com/plugins/video.php?href={encoded canonical URL}&show_text=false&width=560`
 
-Vimeo, TikTok, local files and all other providers are rejected by the central setting. The legacy `resources/js/Support/videoEmbed.js` helper still supports Vimeo and same-origin video files for older consumers, but the public footer does not import it and must not construct its own iframe URL.
+Vimeo, TikTok, local files and all other providers are rejected by the central setting. The legacy `resources/js/Support/videoEmbed.js` helper still supports Vimeo and same-origin video files for older consumers, but the footer video CMS does not import it and the public footer must not construct its own iframe URL.
 
 ## 4. Public payload contract
 
@@ -83,22 +92,23 @@ Vimeo, TikTok, local files and all other providers are rejected by the central s
 Field semantics:
 
 - `visible` comes only from `footer.video.visible`.
-- `available` means the stored provider/URL pair resolved to a safe canonical embed. It does **not** mean the provider currently permits playback.
-- `provider`, `url`, `watchUrl`, `embedUrl`, `sandbox` and `allow` are produced by `VideoEmbed`, never copied from raw administrator input. `url` and `watchUrl` are the canonical provider-facing URL, not the raw submitted URL.
+- `available` means the stored URL resolved to a safe canonical embed. It does **not** mean the provider currently permits playback.
+- `provider`, `url`, `watchUrl`, `embedUrl`, `sandbox` and `allow` are produced by `VideoEmbed`, never copied from raw administrator input. `url` and `watchUrl` are canonical provider-facing URLs, not the raw submitted URL.
 - `title` is the localized setting value, falling back to `config('website.footer_video')` only when the setting is empty.
-- `posterUrl` is resolved inside the cached public payload from `footer.video.poster_media_id` only when the Media Library record is an image on the `public` disk and is not restricted. An invalid, deleted, restricted or non-image record resolves to `null` without breaking the page.
+- `posterUrl` is resolved inside the cached public payload from the legacy `footer.video.poster_media_id` only when the Media Library record is an image on the `public` disk and is not restricted. An invalid, deleted, restricted or non-image record resolves to `null` without breaking the page.
 - `sandbox` and `allow` are fixed per provider. Facebook uses `allow: encrypted-media; picture-in-picture`.
 
-Hiding the section sets only `visible: false`; the rest of the configuration remains available and editable.
+Hiding the section sets only `visible: false`; the URL, titles and preview remain available and editable.
 
 ## 5. Public player behavior
 
 `ProPrototypeFooter.vue` renders the section only when both `visible` and `embedUrl` are truthy. It consumes `site.footerVideo` directly and contains no URL parsing or provider allowlist.
 
-- The player is a 16:9 frame with a click-to-load poster button. No iframe is created before the editor-configured user action, and nothing autoplays with sound.
-- The poster is a real `<img loading="lazy">` with empty alternative text; the play button carries an accessible label including the localized title.
+- The player is a 16:9 frame with a click-to-load cover. No iframe is created before the visitor clicks play, and nothing autoplays with sound.
+- The cover uses a real `<img loading="lazy">` when a legacy poster is available; the play button carries an accessible label including the localized title.
 - The iframe uses the server-provided `src`, `sandbox` and `allow`, plus `referrerpolicy="strict-origin-when-cross-origin"` and `loading="lazy"`.
 - An always-available `target="_blank" rel="noopener noreferrer"` link labelled `مشاهدة الفيديو` / `Watch video` points to the canonical provider URL.
+- Headings and labels are resolved from the same `website.ui` translations used by the admin form, so they work in both RTL and LTR.
 - If the iframe emits an error event, a localized fallback message directs visitors to the provider website.
 - Layout uses `min-width: 0` and fluid frame sizing; no dialogs, modals or fixed widths are used. Arabic and English inherit the document's RTL/LTR direction. Hover/scaling transitions are disabled under `prefers-reduced-motion: reduce`.
 
@@ -106,16 +116,18 @@ Hiding the section sets only `visible: false`; the rest of the configuration rem
 
 1. **A valid URL is not a guarantee of an embeddable video.** YouTube and Facebook can refuse third-party playback because of uploader privacy, audience, region, age, copyright, login or embedded-player restrictions. The browser cannot reliably detect those provider-side decisions cross-origin, so the public footer keeps the external watch link visible even when the iframe loads an error page.
 2. **Preview is allowlist validation plus an iframe render.** It cannot verify private/unlisted access, playback rights, region availability or Facebook audience permissions. Editors must open the canonical watch URL while logged out to confirm public access.
-3. **Facebook embedding depends on the video owner's privacy and embedding settings.** A valid numeric Facebook video ID may still be blocked in `plugins/video.php`. This app cannot override that restriction or turn a private video public.
-4. **The app does not scrape provider metadata.** Poster images must be selected from this application's public Media Library; thumbnails are not fetched from YouTube or Facebook.
-5. **Only the two allowlisted providers are supported in the central setting.** Changing the provider does not migrate the old URL; editors must enter a URL valid for the selected provider.
-6. **Restricted local media cannot be used as a poster.** The picker, save validation and cached public resolution all enforce public images. `DeleteMedia` also blocks deleting an image still referenced by `footer.video.poster_media_id`.
+3. **Facebook embedding depends on the video owner's privacy and embedding settings.** A valid numeric Facebook video ID or `fb.watch` slug may still be blocked in `plugins/video.php`. This app cannot override that restriction or turn a private video public.
+4. **The app does not scrape provider metadata or fetch thumbnails.** The editor form no longer offers a poster picker; the legacy poster value is only preserved for existing installations.
+5. **Only the two allowlisted providers are supported in the central setting.** Unsupported domains produce the detected-provider state `Unsupported URL` and a validation error on preview/save.
+6. **Restricted local media cannot be used as a legacy poster.** Save validation and cached public resolution enforce public images. `DeleteMedia` also blocks deleting an image still referenced by `footer.video.poster_media_id`.
 
 ## 7. Verification
 
 ```bash
 php artisan test --compact \
+  tests/Unit/VideoEmbedTest.php \
   tests/Feature/FooterVideoCmsTest.php \
+  tests/Feature/TranslationKeysTest.php \
   tests/Feature/PublicFooterIntegrationTest.php \
   tests/Feature/PublicSiteSettingsIntegrationTest.php \
   tests/Feature/CmsSiteSettingsRedesignTest.php \
@@ -123,9 +135,9 @@ php artisan test --compact \
   tests/Feature/HomepageBackendIntegrationTest.php \
   tests/Feature/RedesignHomepageCmsTest.php \
   tests/Feature/MediaPublicDeliveryTest.php
-node --test tests/videoEmbed.test.mjs
+node --test tests/videoProvider.test.mjs tests/videoEmbed.test.mjs
 php artisan route:list --name=cms.settings
 npm run build
 ```
 
-`tests/e2e/footer-video-cms.spec.mjs` covers admin configure → save → guest footer → URL change → hide → re-enable → Facebook switch, plus RTL/LTR and 360/390/430/768/1280/1440px layout checks. It requires a running app and `E2E_EMAIL` / `E2E_PASSWORD` for an already-seeded CMS-capable user; it skips rather than inventing credentials.
+`tests/e2e/footer-video-cms.spec.mjs` covers admin configure → immediate provider detection → preview → save → reload persistence → guest footer → URL change → hide → re-enable → Facebook switch → unsupported URL → empty URL, plus RTL/LTR and 360/390/430/768/1280/1440px layout checks. It requires a running app and `E2E_EMAIL` / `E2E_PASSWORD` for an already-seeded CMS-capable user; it skips rather than inventing credentials.

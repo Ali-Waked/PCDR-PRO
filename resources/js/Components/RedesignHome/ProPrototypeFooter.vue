@@ -61,12 +61,12 @@ const complaintsHref = computed(() => complaintsLink.value?.url || '')
 // safe, already-resolved embed payload. The footer never builds iframe URLs.
 const footerVideo = computed(() => site.value?.footerVideo || null)
 const videoAvailable = computed(() => Boolean(footerVideo.value?.visible && footerVideo.value?.embedUrl))
-const videoHeading = computed(() => t('footer_video_heading', 'المرئيات'))
+const videoHeading = computed(() => t('footer_video_heading', 'Audiovisuals'))
 const videoTitle = computed(() => footerVideo.value?.title || '')
-const watchLabel = computed(() => t('footer_watch_video', 'مشاهدة الفيديو'))
+const watchLabel = computed(() => t('footer_watch_video', 'Watch video'))
 const fallbackMessage = computed(() => t(
     'footer_video_fallback',
-    'لا يمكن تشغيل هذا الفيديو هنا. يمكنك مشاهدته على موقع المزوّد.',
+    'This video cannot be played here. Watch it on the provider website.',
 ))
 const playbackActive = ref(false)
 const playbackFailed = ref(false)

@@ -46,7 +46,6 @@ final class FooterVideoCmsTest extends TestCase
         $poster = $this->publicImage();
 
         $this->save($owner, [
-            ['key' => 'footer.video.provider', 'value' => 'youtube'],
             ['key' => 'footer.video.url', 'value' => 'https://youtu.be/abcdefghijk?t=12'],
             ['key' => 'footer.video.title', 'translations' => [
                 'ar' => 'الفيلم التعريفي بالجمعية',
@@ -56,11 +55,7 @@ final class FooterVideoCmsTest extends TestCase
             ['key' => 'footer.video.visible', 'value' => '1'],
         ])->assertRedirect();
 
-        $this->assertDatabaseHas('website_settings', [
-            'key' => 'footer.video.provider',
-            'value' => 'youtube',
-            'is_public' => 1,
-        ]);
+        $this->assertDatabaseMissing('website_settings', ['key' => 'footer.video.provider']);
         $this->assertDatabaseHas('website_settings', [
             'key' => 'footer.video.url',
             'value' => 'https://youtu.be/abcdefghijk?t=12',
@@ -96,7 +91,6 @@ final class FooterVideoCmsTest extends TestCase
         $owner = User::factory()->platformOwner()->create();
 
         $this->save($owner, [
-            ['key' => 'footer.video.provider', 'value' => 'facebook'],
             ['key' => 'footer.video.url', 'value' => 'https://www.facebook.com/reel/123456789012345/'],
             ['key' => 'footer.video.title', 'translations' => ['ar' => 'فيلم الجمعية', 'en' => 'Association film']],
             ['key' => 'footer.video.visible', 'value' => '1'],
@@ -124,7 +118,6 @@ final class FooterVideoCmsTest extends TestCase
         $owner = User::factory()->platformOwner()->create();
 
         $this->save($owner, [
-            ['key' => 'footer.video.provider', 'value' => 'youtube'],
             ['key' => 'footer.video.url', 'value' => 'https://www.youtube.com/watch?v=abcdefghijk'],
             ['key' => 'footer.video.visible', 'value' => '1'],
         ])->assertRedirect();
@@ -135,7 +128,6 @@ final class FooterVideoCmsTest extends TestCase
         );
 
         $this->save($owner, [
-            ['key' => 'footer.video.provider', 'value' => 'youtube'],
             ['key' => 'footer.video.url', 'value' => 'https://www.youtube.com/shorts/zyxwvutsrqp'],
             ['key' => 'footer.video.visible', 'value' => '1'],
         ])->assertRedirect();
@@ -152,7 +144,6 @@ final class FooterVideoCmsTest extends TestCase
         $poster = $this->publicImage();
 
         $this->save($owner, [
-            ['key' => 'footer.video.provider', 'value' => 'youtube'],
             ['key' => 'footer.video.url', 'value' => 'https://www.youtube.com/watch?v=abcdefghijk'],
             ['key' => 'footer.video.title', 'translations' => ['ar' => 'الفيلم التعريفي', 'en' => 'Introduction film']],
             ['key' => 'footer.video.poster_media_id', 'value' => (string) $poster->id],
@@ -163,10 +154,6 @@ final class FooterVideoCmsTest extends TestCase
             ['key' => 'footer.video.visible', 'value' => '0'],
         ])->assertRedirect();
 
-        $this->assertDatabaseHas('website_settings', [
-            'key' => 'footer.video.provider',
-            'value' => 'youtube',
-        ]);
         $this->assertDatabaseHas('website_settings', [
             'key' => 'footer.video.url',
             'value' => 'https://www.youtube.com/watch?v=abcdefghijk',
@@ -195,35 +182,23 @@ final class FooterVideoCmsTest extends TestCase
         $owner = User::factory()->platformOwner()->create();
 
         foreach ([
-            'youtube' => [
-                'http://www.youtube.com/watch?v=abcdefghijk',
-                'https://vimeo.com/123456789',
-                'https://youtube.com.evil.test/watch?v=abcdefghijk',
-                'https://www.youtube.com/watch?v=short',
-                'javascript:alert(1)',
-                'data:text/html,<script>alert(1)</script>',
-                '<iframe src="https://www.youtube.com/embed/abcdefghijk"></iframe>',
-            ],
-            'facebook' => [
-                'https://facebook.com.evil.test/watch?v=123456789012345',
-                'https://www.facebook.com/watch?v=abc',
-                'https://www.tiktok.com/@pcdr/video/123456789012345',
-                'javascript:alert(1)',
-                '<iframe src="https://www.facebook.com/plugins/video.php"></iframe>',
-            ],
-        ] as $provider => $urls) {
-            foreach ($urls as $url) {
-                $this->save($owner, [
-                    ['key' => 'footer.video.provider', 'value' => $provider],
-                    ['key' => 'footer.video.url', 'value' => $url],
-                ])->assertSessionHasErrors('settings.1.value');
+            'https://vimeo.com/123456789',
+            '<iframe src="https://www.youtube.com/embed/abcdefghijk"></iframe>',
+        ] as $url) {
+            $this->save($owner, [
+                ['key' => 'footer.video.url', 'value' => $url],
+            ])->assertSessionHasErrors('settings.0.value');
 
-                $this->assertDatabaseMissing('website_settings', ['key' => 'footer.video.url']);
-            }
+            $this->assertDatabaseMissing('website_settings', ['key' => 'footer.video.url']);
         }
 
-        $this->assertSame('Enter a valid HTTPS video URL for the selected provider.', __('website.cms.setting_video_url_invalid', [], 'en'));
-        $this->assertSame('أدخل رابط فيديو HTTPS صالحًا للمزوّد المحدد.', __('website.cms.setting_video_url_invalid', [], 'ar'));
+        $this->save($owner, [
+            ['key' => 'footer.video.provider', 'value' => 'youtube'],
+        ])->assertSessionHasErrors('settings.0.key');
+
+        $this->assertDatabaseMissing('website_settings', ['key' => 'footer.video.provider']);
+        $this->assertSame('Enter a valid HTTPS YouTube or Facebook video URL.', __('website.cms.setting_video_url_invalid', [], 'en'));
+        $this->assertSame('أدخل رابط فيديو HTTPS صالحاً من يوتيوب أو فيسبوك.', __('website.cms.setting_video_url_invalid', [], 'ar'));
     }
 
     public function test_poster_must_be_a_public_image_from_the_media_library(): void
@@ -284,7 +259,6 @@ final class FooterVideoCmsTest extends TestCase
         $owner = User::factory()->platformOwner()->create();
 
         $this->actingAs($owner)->postJson('/en/cms/settings/video-preview', [
-            'provider' => 'youtube',
             'url' => 'https://www.youtube.com/watch?v=abcdefghijk',
         ])->assertOk()->assertExactJson([
             'provider' => 'youtube',
@@ -295,7 +269,6 @@ final class FooterVideoCmsTest extends TestCase
         ]);
 
         $this->actingAs($owner)->postJson('/en/cms/settings/video-preview', [
-            'provider' => 'facebook',
             'url' => 'https://www.facebook.com/watch?v=123456789012345',
         ])->assertOk()->assertJsonPath('provider', 'facebook')
             ->assertJsonPath('embedUrl', 'https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Fwatch%2F%3Fv%3D123456789012345&show_text=false&width=560');
@@ -303,12 +276,12 @@ final class FooterVideoCmsTest extends TestCase
         $this->actingAs($owner)->postJson('/ar/cms/settings/video-preview', [
             'provider' => 'youtube',
             'url' => 'https://vimeo.com/123456789',
-        ])->assertUnprocessable()->assertJsonValidationErrors('url');
+        ])->assertUnprocessable()->assertJsonValidationErrors('url')
+            ->assertJsonMissingValidationErrors('provider');
 
         $this->actingAs($owner)->postJson('/ar/cms/settings/video-preview', [
-            'provider' => 'vimeo',
-            'url' => 'https://vimeo.com/123456789',
-        ])->assertUnprocessable()->assertJsonValidationErrors('provider');
+            'url' => '',
+        ])->assertUnprocessable()->assertJsonValidationErrors('url');
     }
 
     public function test_users_without_settings_permission_cannot_configure_or_preview_the_video(): void
@@ -320,7 +293,6 @@ final class FooterVideoCmsTest extends TestCase
             ['key' => 'footer.video.url', 'value' => 'https://www.youtube.com/watch?v=abcdefghijk'],
         ])->assertForbidden();
         $this->actingAs($user)->postJson('/en/cms/settings/video-preview', [
-            'provider' => 'youtube',
             'url' => 'https://www.youtube.com/watch?v=abcdefghijk',
         ])->assertForbidden();
 
@@ -342,6 +314,7 @@ final class FooterVideoCmsTest extends TestCase
             'prefers-reduced-motion',
             'data-footer-video-play',
             'data-footer-video-external',
+            'Audiovisuals',
         ] as $marker) {
             $this->assertStringContainsString($marker, $footer, $marker.' marker missing.');
         }
@@ -354,11 +327,10 @@ final class FooterVideoCmsTest extends TestCase
 
         foreach ([
             'data-cms-footer-video',
-            'cms-footer-video-provider',
+            'data-testid="cms-footer-video-detected"',
+            'detectedVideoProviderLabel',
             'cms-footer-video-url',
             'cms-footer-video-title-',
-            'ContentMediaField',
-            'cms-footer-video-poster',
             'cms-footer-video-visible',
             'FooterVideoPreview',
             "localPath('cms/settings/video-preview')",
@@ -366,10 +338,69 @@ final class FooterVideoCmsTest extends TestCase
             $this->assertStringContainsString($marker, $settings, $marker.' marker missing.');
         }
 
-        $this->assertSame('المرئيات', __('ui.footer_video_heading', [], 'ar'));
-        $this->assertSame('مشاهدة الفيديو', __('ui.footer_watch_video', [], 'ar'));
-        $this->assertSame('Audiovisuals', __('ui.footer_video_heading', [], 'en'));
-        $this->assertSame('Watch video', __('ui.footer_watch_video', [], 'en'));
+        foreach ([
+            'cms-footer-video-provider',
+            'cms-footer-video-poster',
+            'ContentMediaField',
+            'videoProviderOptions',
+            'footer.video.provider',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $settings, $forbidden.' marker must not be used.');
+        }
+
+        $preview = (string) File::get(resource_path('js/Components/Cms/FooterVideoPreview.vue'));
+
+        foreach ([
+            'useHttp({ url: props.url })',
+            'data-testid="cms-footer-video-preview-iframe"',
+            ':sandbox="preview.sandbox"',
+            ':allow="preview.allow"',
+            'aspect-ratio: 16 / 9',
+        ] as $marker) {
+            $this->assertStringContainsString($marker, $preview, $marker.' marker missing.');
+        }
+
+        $this->assertStringNotContainsString('props.provider', $preview);
+    }
+
+    public function test_admin_page_shares_footer_video_translations_through_the_inertia_ui_prop(): void
+    {
+        $owner = User::factory()->platformOwner()->create();
+
+        $this->actingAs($owner)->get('/en/cms/settings')->assertOk();
+
+        $en = $this->pageProps('/en/cms/settings')['ui'];
+        foreach ([
+            'footer_video_heading' => 'Audiovisuals',
+            'footer_video_play' => 'Play video',
+            'footer_watch_video' => 'Watch video',
+            'cms_footer_video_title' => 'Introductory video',
+            'cms_footer_video_detected' => 'Detected provider',
+            'cms_footer_video_detected_youtube' => 'YouTube',
+            'cms_footer_video_detected_facebook' => 'Facebook',
+            'cms_footer_video_detected_unsupported' => 'Unsupported URL',
+        ] as $key => $expected) {
+            $this->assertArrayHasKey($key, $en);
+            $this->assertSame($expected, $en[$key]);
+        }
+
+        $ar = $this->pageProps('/ar/cms/settings')['ui'];
+        $this->assertSame('المرئيات', $ar['footer_video_heading']);
+        $this->assertSame('الفيلم التعريفي', $ar['cms_footer_video_title']);
+        $this->assertSame('رابط غير مدعوم', $ar['cms_footer_video_detected_unsupported']);
+    }
+
+    public function test_admin_page_does_not_ship_the_manual_provider_setting(): void
+    {
+        $owner = User::factory()->platformOwner()->create();
+
+        $this->actingAs($owner)->get('/en/cms/settings')->assertOk();
+
+        $keys = array_column($this->pageProps('/en/cms/settings')['settings'], 'key');
+        $this->assertContains('footer.video.url', $keys);
+        $this->assertContains('footer.video.title', $keys);
+        $this->assertContains('footer.video.visible', $keys);
+        $this->assertNotContains('footer.video.provider', $keys);
     }
 
     /** @param list<array<string, mixed>> $settings */
@@ -381,6 +412,12 @@ final class FooterVideoCmsTest extends TestCase
     /** @return array<string, mixed> */
     private function sitePayload(string $url): array
     {
+        return $this->pageProps($url)['site']['footerVideo'];
+    }
+
+    /** @return array<string, mixed> */
+    private function pageProps(string $url): array
+    {
         $html = (string) $this->get($url)->assertOk()->getContent();
         $this->assertSame(
             1,
@@ -391,7 +428,7 @@ final class FooterVideoCmsTest extends TestCase
         $page = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($page);
 
-        return $page['props']['site']['footerVideo'];
+        return $page['props'];
     }
 
     /** @param array<string, mixed> $attributes */

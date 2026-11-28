@@ -9,6 +9,7 @@ import {
 const VIDEO_A = 'https://www.youtube.com/watch?v=abcdefghijk'
 const VIDEO_B = 'https://www.youtube.com/shorts/zyxwvutsrqp'
 const FACEBOOK_VIDEO = 'https://www.facebook.com/watch?v=123456789012345'
+const INVALID_VIDEO = 'https://vimeo.com/123456789'
 const YOUTUBE_TITLE_EN = 'E2E Introduction Film'
 const YOUTUBE_TITLE_AR = 'الفيلم التعريفي التجريبي'
 
@@ -31,6 +32,10 @@ async function choose(page, card, testId, label) {
   const listbox = page.locator('.pc-selection__panel .pc-selection__list')
   await expect(listbox).toBeVisible()
   await listbox.getByRole('option', { name: label, exact: true }).click()
+}
+
+async function assertDetected(card, label) {
+  await expect(card.getByTestId('cms-footer-video-detected')).toContainText(label)
 }
 
 async function saveSettings(page) {
@@ -103,8 +108,10 @@ test('administrator configures, changes, hides and restores the public footer vi
 
   try {
     let card = await openSettings(page)
-    await choose(page, card, 'cms-footer-video-provider', 'YouTube')
     await card.getByTestId('cms-footer-video-url').fill(VIDEO_A)
+    await assertDetected(card, 'YouTube')
+    await expect(card.getByTestId('cms-footer-video-preview-iframe'))
+      .toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/abcdefghijk')
     await card.getByTestId('cms-footer-video-title-en').fill(YOUTUBE_TITLE_EN)
     await card.getByTestId('cms-footer-video-title-ar').fill(YOUTUBE_TITLE_AR)
     await choose(page, card, 'cms-footer-video-visible', 'Enabled')
@@ -118,7 +125,9 @@ test('administrator configures, changes, hides and restores the public footer vi
     }
 
     card = await openSettings(page)
+    await expect(card.getByTestId('cms-footer-video-url')).toHaveValue(VIDEO_A)
     await card.getByTestId('cms-footer-video-url').fill(VIDEO_B)
+    await assertDetected(card, 'YouTube')
     await saveSettings(page)
 
     guest = await openGuest(browser, 'en', 1280)
@@ -142,8 +151,11 @@ test('administrator configures, changes, hides and restores the public footer vi
     card = await openSettings(page)
     await expect(card.getByTestId('cms-footer-video-url')).toHaveValue(VIDEO_B)
     await choose(page, card, 'cms-footer-video-visible', 'Enabled')
-    await choose(page, card, 'cms-footer-video-provider', 'Facebook')
+
     await card.getByTestId('cms-footer-video-url').fill(FACEBOOK_VIDEO)
+    await assertDetected(card, 'Facebook')
+    await expect(card.getByTestId('cms-footer-video-preview-iframe'))
+      .toHaveAttribute('src', /facebook\.com\/plugins\/video\.php/)
     await card.getByTestId('cms-footer-video-title-en').fill('E2E Facebook Film')
     await card.getByTestId('cms-footer-video-title-ar').fill('فيلم فيسبوك التجريبي')
     await saveSettings(page)
@@ -162,6 +174,18 @@ test('administrator configures, changes, hides and restores the public footer vi
     } finally {
       await guest.context.close()
     }
+
+    card = await openSettings(page)
+    await card.getByTestId('cms-footer-video-url').fill(INVALID_VIDEO)
+    await assertDetected(card, 'Unsupported URL')
+    await expect(card.locator('[data-cms-footer-video-preview] .pc-error')).toHaveText(
+      'This URL is not a supported YouTube or Facebook video.',
+    )
+    await expect(card.getByTestId('cms-footer-video-preview-iframe')).toHaveCount(0)
+
+    await card.getByTestId('cms-footer-video-url').fill('')
+    await assertDetected(card, 'Enter a URL to detect the provider')
+    await expect(card.getByTestId('cms-footer-video-preview-iframe')).toHaveCount(0)
   } finally {
     await context.close()
   }
@@ -180,8 +204,8 @@ test('public footer player is responsive and mirrored in both locales', async ({
 
   try {
     const card = await openSettings(page)
-    await choose(page, card, 'cms-footer-video-provider', 'YouTube')
     await card.getByTestId('cms-footer-video-url').fill(VIDEO_B)
+    await assertDetected(card, 'YouTube')
     await card.getByTestId('cms-footer-video-title-en').fill(YOUTUBE_TITLE_EN)
     await card.getByTestId('cms-footer-video-title-ar').fill(YOUTUBE_TITLE_AR)
     await choose(page, card, 'cms-footer-video-visible', 'Enabled')

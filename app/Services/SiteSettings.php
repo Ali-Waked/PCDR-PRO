@@ -95,8 +95,7 @@ final class SiteSettings
         $values ??= $this->publicValues($locale);
         $value = static fn (string $key): ?string => $values[$key] ?? null;
 
-        $provider = $value('footer.video.provider');
-        $resolved = VideoEmbed::resolve($provider, $value('footer.video.url'));
+        $resolved = VideoEmbed::resolve(null, $value('footer.video.url'));
 
         return [
             'visible' => filter_var($value('footer.video.visible'), FILTER_VALIDATE_BOOLEAN),

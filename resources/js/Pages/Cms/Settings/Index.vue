@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
-import ContentMediaField from '../../../Components/Cms/ContentMediaField.vue'
 import FooterVideoPreview from '../../../Components/Cms/FooterVideoPreview.vue'
 import SelectionControl from '../../../Components/Selection/SelectionControl.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
+import { detectVideoProvider } from '../../../Support/videoProvider'
 
 const props = defineProps({
     settings: { type: Array, default: () => [] },
@@ -56,11 +56,6 @@ const intervalOptions = [
     { value: '3', label: '3' },
 ]
 
-const videoProviderOptions = [
-    { value: 'youtube', label: 'YouTube' },
-    { value: 'facebook', label: 'Facebook' },
-]
-
 const booleanOptions = computed(() => [
     { value: '1', label: t('cms_automation_status_enabled', 'Enabled') },
     { value: '0', label: t('cms_automation_status_disabled', 'Disabled') },
@@ -78,10 +73,6 @@ function selectOptions(setting) {
     if (setting.type === 'timezone') {
         return timezoneOptions.value
     }
-    if (setting.type === 'video_provider') {
-        return videoProviderOptions
-    }
-
     return []
 }
 
@@ -128,13 +119,21 @@ function videoTranslation(key) {
     return row ? (form.settings[row.index]?.translations?.[locale.value] ?? '') : ''
 }
 
-const videoProvider = computed(() => String(videoValue('footer.video.provider') || 'youtube'))
 const videoUrl = computed(() => String(videoValue('footer.video.url') || ''))
 const videoTitle = computed(() => String(videoTranslation('footer.video.title') || ''))
+const detectedVideoProvider = computed(() => detectVideoProvider(videoUrl.value))
+const detectedVideoProviderLabel = computed(() => {
+    if (detectedVideoProvider.value === 'youtube') {
+        return t('cms_footer_video_detected_youtube')
+    }
+    if (detectedVideoProvider.value === 'facebook') {
+        return t('cms_footer_video_detected_facebook')
+    }
 
-const posterOptions = computed(() => props.media.filter((item) => (
-    item && String(item.type) === 'image' && item.restricted !== true
-)))
+    return videoUrl.value.trim() === ''
+        ? t('cms_footer_video_detected_empty')
+        : t('cms_footer_video_detected_unsupported')
+})
 
 function inputType(setting) {
     if (setting.type === 'url') {
@@ -149,7 +148,7 @@ function inputType(setting) {
     if (setting.type === 'locale') {
         return 'locale'
     }
-    if (['boolean', 'interval', 'timezone', 'video_provider'].includes(setting.type)) {
+    if (['boolean', 'interval', 'timezone'].includes(setting.type)) {
         return 'select'
     }
     if (setting.type === 'integer') {
@@ -367,7 +366,7 @@ function submitImage(setting) {
             </div>
 
             <section
-                v-if="['footer.video.provider', 'footer.video.url', 'footer.video.title', 'footer.video.poster_media_id', 'footer.video.visible'].every(videoRow)"
+                v-if="['footer.video.url', 'footer.video.title', 'footer.video.visible'].every(videoRow)"
                 class="pc-card pc-footer-video"
                 aria-labelledby="footer-video-title"
                 data-cms-footer-video
@@ -380,15 +379,19 @@ function submitImage(setting) {
                     <UiIcon name="video" :size="18" />
                 </div>
                 <div class="pc-card__body pc-form-grid">
-                    <SelectionControl
-                        v-model="form.settings[videoRow('footer.video.provider').index].value"
-                        :label="t('cms_footer_video_provider')"
-                        :options="videoProviderOptions.map((option) => ({ ...option, label: option.value === 'youtube' ? t('cms_footer_video_youtube') : t('cms_footer_video_facebook') }))"
-                        :error="valueError(videoRow('footer.video.provider'))"
-                        :searchable="false"
-                        :disabled="!canUpdate"
-                        data-testid="cms-footer-video-provider"
-                    />
+                    <div class="pc-field pc-field--full" data-testid="cms-footer-video-detected">
+                        <span class="pc-label">{{ t('cms_footer_video_detected') }}</span>
+                        <span
+                            class="pc-badge"
+                            :class="detectedVideoProvider === 'youtube'
+                                ? 'pc-badge--teal'
+                                : detectedVideoProvider === 'facebook'
+                                    ? 'pc-badge--green'
+                                    : 'pc-badge--slate'"
+                        >
+                            {{ detectedVideoProviderLabel }}
+                        </span>
+                    </div>
                     <label class="pc-field pc-field--full">
                         <span class="pc-label">{{ t('cms_footer_video_url') }}</span>
                         <input
@@ -421,17 +424,6 @@ function submitImage(setting) {
                             >
                         </label>
                     </fieldset>
-                    <div class="pc-field pc-field--full">
-                        <ContentMediaField
-                            :model-value="form.settings[videoRow('footer.video.poster_media_id').index].value"
-                            :label="t('cms_footer_video_poster')"
-                            :options="posterOptions"
-                            accept="image"
-                            :disabled="!canUpdate"
-                            data-testid="cms-footer-video-poster"
-                            @update:model-value="form.settings[videoRow('footer.video.poster_media_id').index].value = $event"
-                        />
-                    </div>
                     <SelectionControl
                         v-model="form.settings[videoRow('footer.video.visible').index].value"
                         :label="t('cms_footer_video_visible')"
@@ -443,7 +435,6 @@ function submitImage(setting) {
                     />
                     <div class="pc-field pc-field--full">
                         <FooterVideoPreview
-                            :provider="videoProvider"
                             :url="videoUrl"
                             :title="videoTitle"
                             :path="localPath('cms/settings/video-preview')"

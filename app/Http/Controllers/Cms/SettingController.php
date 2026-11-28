@@ -160,9 +160,9 @@ final class SettingController extends Controller
     {
         $this->authorize('settings.update');
 
-        /** @var array{provider: string, url: string} $validated */
+        /** @var array{url: string} $validated */
         $validated = $request->validated();
-        $resolved = VideoEmbed::resolve($validated['provider'], $validated['url']);
+        $resolved = VideoEmbed::resolve(null, $validated['url']);
 
         abort_if($resolved === null, 422, __('website.cms.setting_video_url_invalid'));
 

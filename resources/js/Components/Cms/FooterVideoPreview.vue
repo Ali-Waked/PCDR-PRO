@@ -4,20 +4,19 @@ import { useHttp } from '@inertiajs/vue3'
 import { useI18n } from '../../composables/useI18n'
 
 const props = defineProps({
-    provider: { type: String, default: '' },
     url: { type: String, default: '' },
     title: { type: String, default: '' },
     path: { type: String, required: true },
 })
 
 const { t } = useI18n()
-const previewHttp = useHttp({ provider: props.provider, url: props.url })
+const previewHttp = useHttp({ url: props.url })
 const preview = ref(null)
 const busy = ref(false)
 const failed = ref(false)
 let timer = null
 
-const hasInput = computed(() => props.provider !== '' && props.url.trim() !== '')
+const hasInput = computed(() => props.url.trim() !== '')
 
 function clear() {
     preview.value = null
@@ -33,7 +32,7 @@ async function refresh() {
     }
 
     busy.value = true
-    Object.assign(previewHttp, { provider: props.provider, url: props.url })
+    Object.assign(previewHttp, { url: props.url })
 
     try {
         preview.value = await previewHttp.post(props.path)
@@ -50,7 +49,7 @@ function schedule() {
     timer = window.setTimeout(refresh, 450)
 }
 
-watch(() => [props.provider, props.url], schedule, { immediate: true })
+watch(() => props.url, schedule, { immediate: true })
 onBeforeUnmount(() => window.clearTimeout(timer))
 </script>
 
@@ -68,6 +67,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
                 <iframe
                     :src="preview.embedUrl"
                     :title="title || t('cms_footer_video_title')"
+                    data-testid="cms-footer-video-preview-iframe"
                     :sandbox="preview.sandbox"
                     :allow="preview.allow"
                     referrerpolicy="strict-origin-when-cross-origin"

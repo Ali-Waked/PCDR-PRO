@@ -66,13 +66,6 @@ final class UpdateSiteSettingsRequest extends FormRequest
             return $rules;
         }
 
-        $provider = null;
-        foreach ($submitted as $entry) {
-            if (is_array($entry) && ($entry['key'] ?? null) === 'footer.video.provider') {
-                $provider = is_string($entry['value'] ?? null) ? strtolower($entry['value']) : null;
-            }
-        }
-
         foreach ($submitted as $index => $entry) {
             if (! is_array($entry)) {
                 continue;
@@ -92,8 +85,8 @@ final class UpdateSiteSettingsRequest extends FormRequest
                     'nullable',
                     'string',
                     'max:2000',
-                    function (string $attribute, mixed $value, Closure $fail) use ($provider): void {
-                        if ($value !== null && $value !== '' && VideoEmbed::resolve($provider, is_string($value) ? $value : null) === null) {
+                    function (string $attribute, mixed $value, Closure $fail): void {
+                        if ($value !== null && $value !== '' && VideoEmbed::resolve(null, is_string($value) ? $value : null) === null) {
                             $fail(__('website.cms.setting_video_url_invalid'));
                         }
                     },

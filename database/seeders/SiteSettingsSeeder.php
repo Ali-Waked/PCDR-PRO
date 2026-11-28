@@ -82,12 +82,6 @@ final class SiteSettingsSeeder extends Seeder
             'localized' => true,
             'value' => ['ar' => null, 'en' => null],
         ],
-        'footer.video.provider' => [
-            'group' => 'footer',
-            'type' => 'video_provider',
-            'localized' => false,
-            'value' => 'youtube',
-        ],
         'footer.video.url' => [
             'group' => 'footer',
             'type' => 'video_url',

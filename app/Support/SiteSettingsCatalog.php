@@ -25,7 +25,6 @@ final class SiteSettingsCatalog
         'seo.og_image' => ['group' => 'seo', 'localized' => false, 'type' => 'url'],
         'footer.copyright' => ['group' => 'footer', 'localized' => true, 'type' => 'text'],
         'footer.legal_note' => ['group' => 'footer', 'localized' => true, 'type' => 'textarea'],
-        'footer.video.provider' => ['group' => 'footer', 'localized' => false, 'type' => 'video_provider'],
         'footer.video.url' => ['group' => 'footer', 'localized' => false, 'type' => 'video_url'],
         'footer.video.title' => ['group' => 'footer', 'localized' => true, 'type' => 'text'],
         'footer.video.poster_media_id' => ['group' => 'footer', 'localized' => false, 'type' => 'media'],
