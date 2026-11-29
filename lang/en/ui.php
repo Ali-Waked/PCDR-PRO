@@ -475,6 +475,7 @@ return [
         'platform_settings' => 'Platform settings',
         'cms_dashboard' => 'Content dashboard',
         'content_management' => 'Content Management',
+        'vision_mission' => 'Vision & Mission',
         'pillars' => 'Strategic Goals',
         'programs' => 'Programmes',
         'projects' => 'Projects',

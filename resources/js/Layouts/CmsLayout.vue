@@ -56,6 +56,7 @@ const iconFor = {
     notifications: 'bell',
     email_templates: 'template',
     cms_settings: 'settings',
+    vision_mission: 'eye',
 }
 
 const navigationGroups = computed(() => (page.props.adminNavigation ?? []).map((group) => ({

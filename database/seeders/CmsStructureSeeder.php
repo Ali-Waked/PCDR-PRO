@@ -6,9 +6,9 @@ namespace Database\Seeders;
 
 use App\Models\HomepageSection;
 use App\Models\HomepageSectionItem;
-use App\Models\WebsiteOrganization;
 use App\Models\WebsitePage;
 use App\Services\HomepageService;
+use App\Services\VisionMissionService;
 use Illuminate\Database\Seeder;
 
 /**
@@ -83,23 +83,7 @@ final class CmsStructureSeeder extends Seeder
 
     private function seedOrganization(): void
     {
-        $organization = WebsiteOrganization::query()->firstOrCreate([]);
-
-        foreach (config('website.locales', ['ar', 'en']) as $locale) {
-            $translation = $organization->translations()->firstOrNew(['locale' => $locale]);
-            if ($translation->exists) {
-                continue;
-            }
-
-            $translation->fill([
-                'title' => config('website.name.'.$locale),
-                'description' => config('website.description.'.$locale),
-                'vision_title' => $locale === 'ar' ? 'رؤيتنا' : 'Our vision',
-                'vision' => config('website.vision.'.$locale),
-                'mission_title' => $locale === 'ar' ? 'رسالتنا' : 'Our mission',
-                'mission' => config('website.mission.'.$locale),
-            ])->save();
-        }
+        app(VisionMissionService::class)->initialize();
     }
 
     private function moveLegacyItems(): void

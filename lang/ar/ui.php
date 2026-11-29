@@ -475,6 +475,7 @@ return [
         'platform_settings' => 'إعدادات المنصة',
         'cms_dashboard' => 'لوحة المحتوى',
         'content_management' => 'إدارة محتوى الموقع',
+        'vision_mission' => 'الرؤية والرسالة',
         'pillars' => 'الأهداف الاستراتيجية',
         'programs' => 'البرامج',
         'projects' => 'المشاريع',

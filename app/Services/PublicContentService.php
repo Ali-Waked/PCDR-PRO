@@ -28,6 +28,7 @@ final class PublicContentService
     public function __construct(
         private readonly HomepageService $homepage,
         private readonly SiteSettings $settings,
+        private readonly VisionMissionService $visionMission,
     ) {}
 
     /**
@@ -94,10 +95,11 @@ final class PublicContentService
     public function aboutVision(string $locale): array
     {
         $about = $this->about($locale);
+        $content = $this->visionMission->payload($locale);
 
         return [
-            'vision' => $about['vision'],
-            'mission' => $about['mission'],
+            'vision' => $content['vision'],
+            'mission' => $content['mission'],
             'body' => $about['body'],
             'image' => $about['image'],
         ];

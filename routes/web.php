@@ -36,6 +36,7 @@ use App\Http\Controllers\Cms\SectionContentController;
 use App\Http\Controllers\Cms\SettingController;
 use App\Http\Controllers\Cms\StructureController;
 use App\Http\Controllers\Cms\SubmissionEmailController;
+use App\Http\Controllers\Cms\VisionMissionController;
 use App\Http\Controllers\Phase5\WebhookController;
 use App\Http\Controllers\Public\AboutChildController;
 use App\Http\Controllers\Public\AboutController;
@@ -147,6 +148,15 @@ Route::prefix('{locale}')
                     ->middleware('cms:website_structure.view')->name('content-management.index');
                 Route::get('/homepage-settings', [StructureController::class, 'homepageSettings'])
                     ->middleware('cms:website_structure.view')->name('homepage-settings.index');
+
+                // Dedicated editor for the shared Vision and Mission copy. It uses
+                // the existing homepage.update permission and the same organization
+                // translations that feed the public page.
+                Route::get('/vision-mission', [VisionMissionController::class, 'edit'])
+                    ->middleware('cms:homepage.update')->name('vision-mission.edit');
+                Route::put('/vision-mission', [VisionMissionController::class, 'update'])
+                    ->middleware('cms:homepage.update')->name('vision-mission.update');
+
                 Route::patch('/content-management/pages/{websitePage:key}/toggle', [StructureController::class, 'togglePage'])
                     ->middleware('cms:website_structure.update')->name('content-management.pages.toggle');
                 Route::patch('/content-management/sections/{homepageSection:key}/toggle', [StructureController::class, 'toggleSection'])
