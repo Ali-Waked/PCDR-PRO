@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { ref } from 'vue'
 
 import { useHomepageContent } from '../resources/js/composables/useHomepageContent.js'
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const source = (relativePath) => readFileSync(path.join(projectRoot, relativePath), 'utf8')
 
 const sections = [
     {
@@ -90,6 +96,112 @@ test('useHomepageContent keeps removed public paths inert and allows editorial r
     assert.equal(content.safeUrl('/\\evil.example'), '')
     assert.equal(content.safeUrl('/%5Cevil.example'), '')
     assert.equal(content.safeUrl('/ar/page\nX-Evil: 1'), '')
+})
+
+test('useHomepageContent accepts Media Library URLs emitted by the backend', () => {
+    const content = useHomepageContent([])
+
+    const publicImage = { media: { url: 'http://localhost:8000/storage/media/hero/slide-1.jpg', alt: 'Hero image' } }
+    const secureImage = { media: { url: 'https://cdn.example.test/media/hero/slide-2.jpg' } }
+    const privateImage = { media: { url: '/en/media/uuid/download?signature=abc' } }
+
+    assert.equal(content.mediaUrl(publicImage), 'http://localhost:8000/storage/media/hero/slide-1.jpg')
+    assert.equal(content.mediaUrl(secureImage), 'https://cdn.example.test/media/hero/slide-2.jpg')
+    assert.equal(content.mediaUrl(privateImage), '/en/media/uuid/download?signature=abc')
+    assert.equal(content.mediaAlt(publicImage), 'Hero image')
+})
+
+test('useHomepageContent rejects unsafe media URLs without rejecting configured images', () => {
+    const content = useHomepageContent([])
+
+    for (const url of ['javascript:alert(1)', 'data:text/html,unsafe', '//evil.example/image.png', '/\\evil.example', 'http://localhost:8000/storage/bad\nimage.png']) {
+        assert.equal(content.mediaUrl({ media: { url } }), '')
+    }
+
+    assert.equal(content.mediaUrl({ media: { url: '' } }), '')
+    assert.equal(content.mediaUrl({ media: null }), '')
+    assert.equal(content.mediaUrl(null), '')
+})
+
+test('useHomepageContent keeps CMS slide order and emits renderable media URLs', () => {
+    const content = useHomepageContent([{
+        key: 'hero',
+        items: [
+            {
+                key: 'slide-second',
+                slide: true,
+                sortOrder: 2,
+                media: { url: 'http://localhost:8000/storage/media/hero/second.jpg' },
+            },
+            {
+                key: 'slide-first',
+                slide: true,
+                sortOrder: 1,
+                media: { url: 'http://localhost:8000/storage/media/hero/first.jpg' },
+            },
+            {
+                key: 'primary',
+                slide: false,
+                sortOrder: 0,
+                media: { url: 'http://localhost:8000/storage/media/hero/control.jpg' },
+            },
+        ],
+    }])
+
+    const slides = content.items('hero').filter((item) => item.slide === true)
+
+    assert.deepEqual(slides.map((item) => content.mediaUrl(item)), [
+        'http://localhost:8000/storage/media/hero/first.jpg',
+        'http://localhost:8000/storage/media/hero/second.jpg',
+    ])
+})
+
+test('first hero Swiper renders CMS media and keeps its empty state, controls and responsive styling', () => {
+    const carousel = source('resources/js/Components/RedesignHome/ProHeroCarousel.vue')
+
+    for (const needle of [
+        "content.items('hero')",
+        'item.slide === true',
+        'content.mediaUrl(item)',
+        ':src="slide.media"',
+        'v-if="slides.length"',
+        'v-if="hasImage(slide)"',
+        '@error="imageFailed(slide)"',
+        'hero__image-fallback',
+        'class="pp"',
+        'class="bars"',
+        'role="group"',
+        "setInterval(() => show(current.value + 1), 6500)",
+        '@touchstart.passive="onTouchStart"',
+        '@keydown="onKeydown"',
+    ]) {
+        assert.ok(carousel.includes(needle), `Missing carousel behavior: ${needle}`)
+    }
+
+    assert.ok(!carousel.includes("startsWith('slide-')"))
+
+    const home = source('resources/js/Pages/Public/Home.vue')
+    assert.ok(home.includes('hero: ProHeroCarousel'))
+
+    const editor = source('resources/js/Pages/Cms/ContentManagement/HeroSection.vue')
+    for (const needle of [
+        "media_id: item.mediaId ?? ''",
+        ':options="media"',
+        'item.isSlide === true',
+    ]) {
+        assert.ok(editor.includes(needle), `Missing CMS media binding: ${needle}`)
+    }
+
+    const css = source('resources/css/pcdr-prototype.css')
+    for (const needle of [
+        '.pcdr-prototype .hero__image{position:absolute;inset:0;z-index:0;inline-size:100%;block-size:100%;object-fit:cover;object-position:center}',
+        '.pcdr-prototype .hero__image-fallback',
+        '.pcdr-prototype .bars button[aria-current="true"]',
+        'min-height:clamp(520px,78vh,720px)',
+        'width:clamp(30px,7vw,52px)',
+    ]) {
+        assert.ok(css.includes(needle), `Missing responsive carousel style: ${needle}`)
+    }
 })
 
 test('useHomepageContent exposes visibility-aware ordered sections', () => {

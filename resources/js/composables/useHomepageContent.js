@@ -105,8 +105,33 @@ export function useHomepageContent(sectionsSource) {
             .some((prefix) => path === `/${prefix}` || path.startsWith(`/${prefix}/`))
     }
 
+    /**
+     * Media URLs come from the backend MediaUrl generator, including signed
+     * download routes and same-origin public storage URLs. They need their own
+     * validator: reusing the link policy would discard valid `http://` storage
+     * URLs in local and staging installations.
+     */
+    function safeMediaUrl(value) {
+        if (typeof value !== 'string') {
+            return ''
+        }
+
+        const url = value.trim()
+        if (!url || url !== value) {
+            return ''
+        }
+        if (/[\\\u0000-\u001F\u007F\s]/i.test(url) || /%5c/i.test(url)) {
+            return ''
+        }
+        if (/^https?:\/\/[^\s/?#]+[^\s]*$/i.test(url)) {
+            return url
+        }
+
+        return url.startsWith('/') && !url.startsWith('//') ? url : ''
+    }
+
     function mediaUrl(item) {
-        return safeUrl(item?.media?.url)
+        return safeMediaUrl(item?.media?.url)
     }
 
     function mediaAlt(item) {
