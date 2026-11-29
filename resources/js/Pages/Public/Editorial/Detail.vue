@@ -8,5 +8,5 @@ defineProps({
 </script>
 
 <template>
-    <ProStandalonePage :page="page" :meta="meta" />
+    <ProStandalonePage :page="page" :meta="meta" compact />
 </template>

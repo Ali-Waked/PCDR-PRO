@@ -5,6 +5,7 @@ import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../Components/Public/PageHero.vue'
 import SelectionControl from '../../Components/Selection/SelectionControl.vue'
 import { useI18n } from '../../composables/useI18n'
 import {
@@ -203,14 +204,9 @@ function submit() {
         <ProPillHeader />
 
         <main id="top">
-            <section class="sec complaints-hero">
-                <div class="wrap">
-                    <div class="eyebrow"><b>01</b><span>{{ t('ui.complaints.title') }}</span></div>
-                    <h1 class="h2">{{ t('ui.complaints.title') }}</h1>
-                    <div class="deco" aria-hidden="true"></div>
-                    <p class="complaints-hero__lead">{{ t('ui.complaints.intro') }}</p>
-                </div>
-            </section>
+            <PageHero :title="t('ui.complaints.title')">
+                <template #description>{{ t('ui.complaints.intro') }}</template>
+            </PageHero>
 
             <section class="sec complaints-body">
                 <div class="wrap complaints-layout">

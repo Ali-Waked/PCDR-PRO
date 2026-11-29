@@ -96,6 +96,9 @@ final class EditorialContentController extends PublicController
                 'lead' => $record['shortDescription'],
                 'backLabel' => $record['backLabel'],
                 'backUrl' => $record['backUrl'],
+                'category' => $record['strategicGoal']['title'] ?? null,
+                'publicationDate' => $record['publicationDate'] ?? $record['publishedAt'] ?? null,
+                'readingTime' => $record['readingTime'] ?? null,
                 'blocks' => [
                     [
                         'id' => 'content',

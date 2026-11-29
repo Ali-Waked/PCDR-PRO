@@ -22,14 +22,13 @@ final class Seo
     ): array {
         $identity = $this->settings->publicIdentity($locale);
         $description ??= $identity['description'];
-        $shortName = $identity['shortName'];
         $siteTitle = $identity['seoTitle'];
         $path ??= request()->path();
         $alternates = Locale::alternates($path);
         $ogImage = $identity['ogImage'] ?: $image?->url();
 
         $data = [
-            'title' => $title.' — '.$shortName,
+            'title' => $title,
             'description' => mb_strimwidth($description, 0, 320, '…', 'UTF-8'),
             'canonical' => url('/'.ltrim($path, '/')),
             'locale' => $locale,

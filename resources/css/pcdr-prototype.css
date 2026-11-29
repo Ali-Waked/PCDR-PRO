@@ -382,35 +382,8 @@
   .pcdr-prototype .fab svg{width:18px;height:18px}
 }
 
-/* Shared brand surface for every public page hero. */
-.pcdr-prototype .about-hero,
-.pcdr-prototype .media-hero,
-.pcdr-prototype .contact-hero,
-.pcdr-prototype .programs-hero,
-.pcdr-prototype .partner-hero,
-.pcdr-prototype .complaints-hero,
-.pcdr-prototype .standalone-hero{background:var(--brand-hero);color:var(--on-deep)}
-.pcdr-prototype .about-hero .eyebrow,
-.pcdr-prototype .media-hero .eyebrow,
-.pcdr-prototype .contact-hero .eyebrow,
-.pcdr-prototype .programs-hero .eyebrow,
-.pcdr-prototype .partner-hero .eyebrow,
-.pcdr-prototype .complaints-hero .eyebrow,
-.pcdr-prototype .standalone-hero .eyebrow,
-.pcdr-prototype .about-hero .h2,
-.pcdr-prototype .media-hero .h2,
-.pcdr-prototype .contact-hero .h2,
-.pcdr-prototype .programs-hero .h2,
-.pcdr-prototype .partner-hero .h2,
-.pcdr-prototype .complaints-hero .h2,
-.pcdr-prototype .standalone-hero .h2{color:var(--on-deep)}
-.pcdr-prototype .about-hero .eyebrow b,
-.pcdr-prototype .media-hero .eyebrow b,
-.pcdr-prototype .contact-hero .eyebrow b,
-.pcdr-prototype .programs-hero .eyebrow b,
-.pcdr-prototype .partner-hero .eyebrow b,
-.pcdr-prototype .complaints-hero .eyebrow b,
-.pcdr-prototype .standalone-hero .eyebrow b{color:var(--sand)}
+/* The shared hero owns its own spacing; the section under its wave starts flush. */
+.pcdr-prototype .page-hero + :is(.sec, .standalone-body > .sec:first-child){padding-block-start:0}
 
 /* Complaints page: page-scoped overrides of the approved prototype palette. */
 .pcdr-prototype.complaints-page {
@@ -418,19 +391,6 @@
   --complaints-accent-soft:rgba(35,126,122,.12);
   --complaints-danger:#C23B30;
   --complaints-danger-soft:rgba(194,59,48,.10);
-}
-.pcdr-prototype.complaints-page .complaints-hero {
-  padding-block:clamp(40px,7vw,76px);
-  background:var(--brand-hero);
-  color:var(--on-deep);
-}
-.pcdr-prototype.complaints-page .complaints-hero .eyebrow,
-.pcdr-prototype.complaints-page .complaints-hero .h2 {color:var(--on-deep)}
-.pcdr-prototype.complaints-page .complaints-hero .deco {
-  inline-size:72px;block-size:4px;margin-block:18px 14px;border-radius:999px;background:var(--sand);
-}
-.pcdr-prototype.complaints-page .complaints-hero__lead {
-  max-inline-size:760px;color:var(--on-deep-soft);font-size:clamp(15px,2.2vw,19px);line-height:1.8;
 }
 .pcdr-prototype.complaints-page .complaints-layout {
   display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:24px;align-items:start;
@@ -524,14 +484,7 @@
 
 /* Public partners directory — shares the approved prototype shell */
 .pcdr-prototype .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.pcdr-prototype .partner-hero{position:relative;overflow:hidden;padding-block:clamp(56px,9vw,100px);background:linear-gradient(155deg,#16233E 0%,#2A3B62 52%,#3E8A84 100%);color:#fff}
-.pcdr-prototype .partner-hero::before{content:"";position:absolute;inset-inline-end:-10%;top:-30%;width:min(56vw,520px);aspect-ratio:1;border:1px solid rgba(216,183,127,.32);border-radius:50%;box-shadow:0 0 0 44px rgba(216,183,127,.06),0 0 0 88px rgba(216,183,127,.04);pointer-events:none}
-.pcdr-prototype .partner-hero .wrap{position:relative;z-index:1}
-.pcdr-prototype .partner-hero .eyebrow{color:var(--on-deep-soft)}
-.pcdr-prototype .partner-hero .eyebrow b{color:var(--sand)}
-.pcdr-prototype .partner-hero .h2{max-width:24ch;color:#fff}
-.pcdr-prototype .partner-lede{max-width:72ch;margin-top:18px;color:var(--on-deep-soft);font-size:clamp(16px,2.2vw,19px)}
-.pcdr-prototype .partner-count{display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px var(--f-head)}
+.pcdr-prototype .partner-count{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-soft);font:700 14px var(--f-head)}
 .pcdr-prototype .partner-directory{background:var(--bg)}
 .pcdr-prototype .partner-filters{display:flex;flex-wrap:wrap;gap:10px;margin-block-end:34px}
 .pcdr-prototype .partner-filter{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-soft);font:700 15px var(--f-head);text-decoration:none;transition:background .2s,border-color .2s,color .2s}

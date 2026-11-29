@@ -5,6 +5,7 @@ import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../Components/Public/PageHero.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -116,17 +117,14 @@ const anchors = computed(() => [
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <section class="sec about-hero" aria-labelledby="about-title">
-                <div class="wrap">
-                    <p class="eyebrow"><b>01</b> {{ props.about?.eyebrow || copy.eyebrow }}</p>
-                    <h1 id="about-title" class="h2">{{ heroTitle }}</h1>
-                    <div class="deco" aria-hidden="true" />
-                    <p class="about-lede">{{ heroBody }}</p>
+            <PageHero :title="heroTitle">
+                <template #description>{{ heroBody }}</template>
+                <template #meta>
                     <nav class="about-jump" :aria-label="copy.jump">
                         <a v-for="anchor in anchors" :key="anchor.id" :href="`#${anchor.id}`">{{ anchor.label }}</a>
                     </nav>
-                </div>
-            </section>
+                </template>
+            </PageHero>
 
             <section id="overview" class="sec about-overview" aria-labelledby="about-overview-title">
                 <div class="wrap about-overview__grid">
@@ -214,13 +212,9 @@ const anchors = computed(() => [
 </template>
 
 <style scoped>
-.about-hero{background:var(--brand-hero);color:var(--on-deep)}
-.about-hero .eyebrow,.about-hero .h2{color:var(--on-deep)}
-.about-hero .eyebrow b{color:var(--sand)}
-.about-lede{max-width:74ch;margin-top:18px;color:var(--on-deep-soft);font-size:clamp(16px,2.2vw,19px)}
-.about-jump{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.about-jump a{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:700;text-decoration:none;font-size:14px}
-.about-jump a:hover{background:var(--sand);color:var(--deep);border-color:var(--sand)}
+.about-jump{display:flex;flex-wrap:wrap;gap:10px}
+.about-jump a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
+.about-jump a:hover,.about-jump a:focus-visible{background:var(--sand);color:var(--deep);border-color:var(--sand)}
 .about-overview{background:var(--bg)}
 .about-overview__grid,.about-statement__grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}
 @media(min-width:860px){.about-overview__grid{grid-template-columns:minmax(260px,.85fr) minmax(0,1.4fr)}.about-statement__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

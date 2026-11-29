@@ -50,7 +50,7 @@ final class StrategicGoalsPublicPageTest extends TestCase
         $this->assertStringNotContainsString('Hidden goal', $serialized);
         $this->assertStringNotContainsString('محاور العمل', $serialized);
 
-        $this->assertSame('الأهداف الاستراتيجية — PCDR', $props['meta']['title'] ?? null);
+        $this->assertSame('الأهداف الاستراتيجية', $props['meta']['title'] ?? null);
         $this->assertSame(
             'الأهداف الاستراتيجية المعتمدة لعمل الجمعية كما تنشرها المصادر المعتمدة.',
             $props['meta']['description'] ?? null,
@@ -73,7 +73,8 @@ final class StrategicGoalsPublicPageTest extends TestCase
         $this->assertStringContainsString('items: array(content?.goals)', $pageMapping);
 
         $component = (string) file_get_contents(resource_path('js/Components/RedesignHome/ProStandalonePage.vue'));
-        $this->assertStringContainsString('<b>01</b>', $component);
+        $this->assertStringContainsString('<PageHero', $component);
+        $this->assertStringNotContainsString('<b>01</b>', $component);
         $this->assertStringContainsString('{{ pad(index + 2) }}', $component);
         $this->assertStringContainsString('function goals(block)', $component);
         $this->assertStringContainsString('Number(left?.order ?? 0) - Number(right?.order ?? 0)', $component);

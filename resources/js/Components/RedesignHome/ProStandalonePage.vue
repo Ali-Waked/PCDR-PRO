@@ -5,12 +5,14 @@ import ProPillHeader from './ProPillHeader.vue'
 import ProPrototypeFooter from './ProPrototypeFooter.vue'
 import ProPrototypeSprite from './ProPrototypeSprite.vue'
 import ProTopStrip from './ProTopStrip.vue'
+import PageHero from '../Public/PageHero.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
 const props = defineProps({
     page: { type: Object, required: true },
     meta: { type: Object, default: null },
+    compact: { type: Boolean, default: false },
 })
 
 const { locale, direction, alternateUrl, localPath, formatDate, site } = useI18n()
@@ -33,6 +35,11 @@ const title = computed(() => (typeof props.meta?.title === 'string' && props.met
     ? props.meta.title
     : (props.page?.title || ''))
 const description = computed(() => props.meta?.description || site.value?.description || '')
+const heroDescription = computed(() => props.page?.lead || '')
+const heroCategory = computed(() => (
+    props.page?.category?.name || props.page?.category || props.page?.strategicGoal?.title || ''
+))
+const heroPublishedAt = computed(() => props.page?.publicationDate || props.page?.publishedAt || '')
 const blocks = computed(() => Array.isArray(props.page?.blocks) ? props.page.blocks : [])
 
 function pad(value) {
@@ -103,17 +110,24 @@ function date(value) {
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <section class="sec standalone-hero" aria-labelledby="standalone-title">
-                <div class="wrap">
-                    <p class="eyebrow"><b>01</b> {{ props.page?.eyebrow }}</p>
-                    <h1 id="standalone-title" class="h2">{{ props.page?.title }}</h1>
-                    <div class="deco" aria-hidden="true" />
-                    <p v-if="props.page?.lead" class="standalone-lede">{{ props.page.lead }}</p>
+            <PageHero
+                :title="props.page?.title || title"
+                :description="heroDescription"
+                :compact="compact"
+            >
+                <template v-if="heroCategory || heroPublishedAt || props.page?.readingTime || props.page?.backUrl" #meta>
+                    <span v-if="heroCategory" class="page-hero__tag">{{ heroCategory }}</span>
+                    <time v-if="date(heroPublishedAt)" class="page-hero__date" :datetime="heroPublishedAt">
+                        {{ date(heroPublishedAt) }}
+                    </time>
+                    <span v-if="props.page?.readingTime" class="page-hero__date">
+                        {{ props.page.readingTime }} {{ copy.minutes }}
+                    </span>
                     <a v-if="props.page?.backUrl" :href="props.page.backUrl" class="standalone-back">
                         {{ props.page.backLabel || copy.back }}
                     </a>
-                </div>
-            </section>
+                </template>
+            </PageHero>
 
             <div id="standalone-content" class="standalone-body">
                 <section
@@ -247,8 +261,9 @@ function date(value) {
 </template>
 
 <style scoped>
-.standalone-lede{max-inline-size:74ch;margin-block-start:18px;color:var(--on-deep-soft);font-size:clamp(16px,2.2vw,19px)}
-.standalone-back{display:inline-flex;align-items:center;gap:8px;margin-block-start:16px;padding:9px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-weight:700;text-decoration:none}
+.page-hero__tag,.page-hero__date{display:inline-flex;align-items:center;min-block-size:32px;padding:5px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-soft);font-size:13px;font-weight:700}
+.page-hero__tag{background:var(--sand);border-color:var(--sand);color:var(--deep)}
+.standalone-back{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-weight:700;text-decoration:none}
 .standalone-back:hover,.standalone-back:focus-visible{border-color:var(--accent);color:var(--accent)}
 .standalone-body{background:var(--bg)}
 .standalone-section + .standalone-section{border-block-start:1px solid var(--line)}

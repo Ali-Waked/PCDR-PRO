@@ -68,6 +68,11 @@ const revealDirective = {
 }
 
 createInertiaApp({
+    title: (title, page) => {
+        const shortName = page?.props?.site?.shortName || 'PCDR'
+
+        return title ? `${title} — ${shortName}` : shortName
+    },
     resolve: (name) => {
         const pages = import.meta.glob('./Pages/**/*.vue', { eager: true })
         return pages[`./Pages/${name}.vue`]

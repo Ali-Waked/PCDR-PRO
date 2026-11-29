@@ -247,7 +247,8 @@ final class VisionMissionManagementTest extends TestCase
         $this->assertStringContainsString("key: 'vision', title: vision.title || copy.vision, body: vision.body", $mapping);
         $this->assertStringContainsString("key: 'mission', title: mission.title || copy.mission, body: mission.body", $mapping);
 
-        $this->assertStringContainsString('standalone-hero', $layout);
+        $this->assertStringContainsString('PageHero', $layout);
+        $this->assertStringNotContainsString('standalone-hero', $layout);
         $this->assertStringContainsString('standalone-grid', $layout);
         $this->assertStringContainsString('ProPrototypeSprite', $layout);
         $this->assertStringContainsString('ProPrototypeFooter', $layout);

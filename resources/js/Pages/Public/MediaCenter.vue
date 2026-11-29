@@ -5,6 +5,7 @@ import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../Components/Public/PageHero.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -112,14 +113,9 @@ function date(value) {
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <section class="sec media-hero" aria-labelledby="media-title">
-                <div class="wrap">
-                    <p class="eyebrow"><b>01</b> {{ copy.eyebrow }}</p>
-                    <h1 id="media-title" class="h2">{{ copy.title }}</h1>
-                    <div class="deco" aria-hidden="true" />
-                    <p class="media-lede">{{ copy.lead }}</p>
-                </div>
-            </section>
+            <PageHero :title="copy.title">
+                <template #description>{{ copy.lead }}</template>
+            </PageHero>
 
             <section id="media-content" class="sec media-body" aria-label="">
                 <div class="wrap">
@@ -236,10 +232,6 @@ function date(value) {
 </template>
 
 <style scoped>
-.media-hero{background:var(--brand-hero);color:var(--on-deep)}
-.media-hero .eyebrow,.media-hero .h2{color:var(--on-deep)}
-.media-hero .eyebrow b{color:var(--sand)}
-.media-lede{max-width:72ch;margin-top:18px;color:var(--on-deep-soft);font-size:clamp(16px,2.2vw,19px)}
 .media-body{background:var(--bg)}
 .media-tabs{margin-block-start:0;position:sticky;inset-block-start:96px;z-index:5;background:var(--surface)}
 .media-section{padding-block-start:44px}

@@ -34,3 +34,69 @@
 - Admin top bar fix — files: `resources/js/Components/Dashboard/DashboardChrome.vue`, `resources/css/dashboard.css`.
 - Notifications panel fix — files: `resources/js/Components/Dashboard/NotificationBell.vue`, `resources/css/dashboard.css`; mobile pattern: fixed inset panel with a translucent backdrop (not a bottom sheet).
 - Browser verification — files: `tests/Browser/AdminTopbarMobileTest.mjs`, `tests/Browser/playwright.config.mjs`.
+
+---
+
+## Unified inner-page hero — discovery and decisions
+
+### Public page inventory (`resources/js/Pages/Public`)
+
+| Vue page | Current hero |
+| --- | --- |
+| `Home.vue` | `ProHeroCarousel` (homepage slider — explicitly excluded and left untouched) |
+| `About.vue` | Local `sec about-hero` with `01 تعارف` eyebrow |
+| `About/Vision.vue` | `ProStandalonePage` → `sec standalone-hero` with `01` eyebrow |
+| `About/Objectives.vue` | `ProStandalonePage` → `sec standalone-hero` with `01` eyebrow |
+| `About/Achievements.vue` | `ProStandalonePage` → `sec standalone-hero` with `01` eyebrow |
+| `About/Board.vue` | Local `board-titleband`, hardcoded breadcrumb, sand + stage wave |
+| `Programs.vue` | Local `sec programs-hero` with `01` eyebrow |
+| `MediaCenter.vue` | Local `sec media-hero` with `01` eyebrow |
+| `Media/News.vue` | `ProStandalonePage` → `sec standalone-hero` with `01` eyebrow |
+| `Media/Stories.vue` | `ProStandalonePage` → `sec standalone-hero` with `01` eyebrow |
+| `Media/Albums.vue` | Local `sec public-gallery__hero` with numbered eyebrow |
+| `Album.vue` | Local `sec album-hero` with numbered eyebrow |
+| `Editorial/Index.vue` | `ProStandalonePage` → `sec standalone-hero` with `01` eyebrow |
+| `Editorial/Detail.vue` | `ProStandalonePage` → `sec standalone-hero` with `01` eyebrow |
+| `Partners.vue` | Local `sec partner-hero` with `01` eyebrow |
+| `Contact.vue` | Local `sec contact-hero` with `01` eyebrow |
+| `Complaints.vue` | Local `sec complaints-hero` with `01` eyebrow |
+
+The numbered eyebrow is rendered by each local hero or by `Components/RedesignHome/ProStandalonePage.vue:108`. Its CSS lives in `resources/css/pcdr-prototype.css` (shared brand hero block) plus page-scoped `<style scoped>` blocks. The Board band is local markup at `Pages/Public/About/Board.vue:249-264`; there is no separate `BoardHero.vue` to delete.
+
+### Public GET route inventory (`php artisan route:list --path=/ --except-vendor`)
+
+| Route | URI | Current hero |
+| --- | --- | --- |
+| `public.home` | `/{locale}/` | `ProHeroCarousel` (unchanged) |
+| `public.about` | `/{locale}/about` | `about-hero` |
+| `public.about.vision` | `/{locale}/about/vision` | `standalone-hero` |
+| `public.about.objectives` | `/{locale}/about/objectives` | `standalone-hero` |
+| `public.about.achievements` | `/{locale}/about/achievements` | `standalone-hero` |
+| `board.index` / `public.about.board` | `/{locale}/about/board` | `board-titleband` |
+| `public.programs` | `/{locale}/programs` | `programs-hero` |
+| `public.media.center` | `/{locale}/media` | `media-hero` |
+| `public.media.news` | `/{locale}/media/news` | `standalone-hero` |
+| `public.media.albums` | `/{locale}/media/albums` | `public-gallery__hero` |
+| `public.media.stories` | `/{locale}/media/stories` | `standalone-hero` |
+| `public.album.show` | `/{locale}/media/albums/{album}` | `album-hero` |
+| `public.news.index` | `/{locale}/news` | `standalone-hero` |
+| `public.news.show` | `/{locale}/news/{news}` | `standalone-hero` |
+| `public.projects.index` | `/{locale}/projects` | `standalone-hero` |
+| `public.projects.show` | `/{locale}/projects/{project}` | `standalone-hero` |
+| `public.success-stories.index` | `/{locale}/success-stories` | `standalone-hero` |
+| `public.success-stories.show` | `/{locale}/success-stories/{story}` | `standalone-hero` |
+| `public.partners` | `/{locale}/partners` | `partner-hero` |
+| `public.contact` | `/{locale}/contact` | `contact-hero` |
+| `public.complaints` | `/{locale}/complaints` | `complaints-hero` |
+
+`/`, `/api/public/homepage`, `/sitemap.xml`, `/robots.txt`, media downloads, CMS/admin, and authenticated routes are outside this migration. The requested volunteer registration, tenders, jobs, privacy, terms, and search pages have no public GET route in this checkout; no routes or pages were invented. The 403/404/500 views are standalone Blade error views (`resources/views/errors/*`) with their own design and no old dark hero, so they are documented as an intentional exception rather than converted to Inertia.
+
+### Decisions
+
+1. `Components/Public/PageHero.vue` is the single shared inner-page hero. It generalises the Board title band, breadcrumb, chevrons, and two-path SVG curve; `next` maps to existing `--bg`, `--surface`, and `--stage` tokens through `--hero-next`.
+2. Breadcrumbs come from the already-shared, editable `navigation.primary` tree (`HandleInertiaRequests` → `NavigationService`). A small client helper resolves the longest matching parent chain and appends the current raw page title. Detail pages reuse their index route as the parent crumb. This avoids adding a second PHP source or new Inertia props.
+3. The Board `| PCDR — PCDR` h1 was caused by three stacked choices: `CmsStructureSeeder` stored `label | PCDR` in `seo_title`; `PublicController::pageSeo()` preferred that value; `Seo::for()` appended ` — PCDR`; and `Board.vue` reused the resulting `meta.title` as h1. The fix uses the raw page name for `meta.title`, removes the backend suffix append, and adds one Inertia `title` callback in `app.js` so the site suffix appears only in the browser tab.
+4. Because the project is JavaScript-only and has no TypeScript dependencies, the shared component is authored as a normal `<script setup>` Vue SFC with an explicit JS `Crumb` shape; `npx vue-tsc --noEmit` and `npm run lint` remain unavailable without changing dependencies.
+5. Source-of-truth CSS stays next to `PageHero.vue`; only one small global sibling rule removes the duplicated top padding from the first section under the wave.
+
+---

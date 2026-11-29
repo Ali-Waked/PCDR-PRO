@@ -5,6 +5,7 @@ import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../Components/Public/PageHero.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -170,18 +171,15 @@ function submit() {
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <section class="sec contact-hero" aria-labelledby="contact-title">
-                <div class="wrap contact-hero__inner">
-                    <p class="eyebrow"><b>01</b> {{ copy.eyebrow }}</p>
-                    <h1 id="contact-title" class="h2">{{ copy.title }}</h1>
-                    <div class="deco" aria-hidden="true" />
-                    <p class="contact-lede">{{ copy.lead }}</p>
+            <PageHero :title="copy.title">
+                <template #description>{{ copy.lead }}</template>
+                <template #meta>
                     <nav class="contact-quick" :aria-label="copy.eyebrow">
                         <Link :href="localPath('programs')">{{ copy.programs }}</Link>
                         <Link :href="localPath('complaints')">{{ copy.complaints }}</Link>
                     </nav>
-                </div>
-            </section>
+                </template>
+            </PageHero>
 
             <section id="contact-content" class="sec contact-body" aria-labelledby="contact-details-title">
                 <div class="wrap contact-layout">
@@ -347,14 +345,9 @@ function submit() {
 </template>
 
 <style scoped>
-.contact-hero{background:var(--brand-hero);color:var(--on-deep)}
-.contact-hero__inner{max-width:760px}
-.contact-hero .eyebrow,.contact-hero .h2{color:#fff}
-.contact-hero .eyebrow b{color:var(--sand)}
-.contact-lede{max-width:72ch;margin-top:18px;color:var(--on-deep-soft);font-size:clamp(16px,2.2vw,19px)}
-.contact-quick{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.contact-quick a{padding:8px 16px;border:1px solid rgba(255,255,255,.35);border-radius:999px;color:#fff;font-weight:700;text-decoration:none;font-size:14px}
-.contact-quick a:hover{background:var(--sand);color:var(--deep);border-color:var(--sand)}
+.contact-quick{display:flex;flex-wrap:wrap;gap:10px}
+.contact-quick a{padding:8px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
+.contact-quick a:hover,.contact-quick a:focus-visible{background:var(--sand);color:var(--deep);border-color:var(--sand)}
 .contact-body{background:var(--bg)}
 .contact-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
 @media(min-width:900px){.contact-layout{grid-template-columns:minmax(280px,.8fr) minmax(0,1.35fr)}}

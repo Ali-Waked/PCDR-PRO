@@ -53,7 +53,7 @@ final class CmsStructureSeeder extends Seeder
 
                 $translation->fill([
                     'name' => $definition['label'][$locale] ?? null,
-                    'seo_title' => ($definition['label'][$locale] ?? null).' | '.config('website.short_name.'.$locale, 'PCDR'),
+                    'seo_title' => $definition['label'][$locale] ?? null,
                     'seo_description' => config('website.description.'.$locale),
                 ])->save();
             }

@@ -5,6 +5,7 @@ import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../Components/Public/PageHero.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -173,22 +174,18 @@ onBeforeUnmount(() => {
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <section class="sec album-hero" aria-labelledby="album-title">
-                <div class="wrap">
-                    <p class="eyebrow"><b>{{ String(images.length).padStart(2, '0') }}</b> {{ copy.eyebrow }}</p>
-                    <h1 id="album-title" class="h2">{{ title }}</h1>
-                    <div class="deco" aria-hidden="true" />
-                    <p v-if="props.album.description || props.album.shortDescription" class="album-lede">
-                        {{ props.album.description || props.album.shortDescription }}
-                    </p>
-                    <p v-else-if="props.album.caption" class="album-lede">{{ props.album.caption }}</p>
+            <PageHero :title="title" compact>
+                <template v-if="props.album.description || props.album.shortDescription || props.album.caption" #description>
+                    {{ props.album.description || props.album.shortDescription || props.album.caption }}
+                </template>
+                <template #meta>
                     <p class="album-meta">
                         <span>{{ images.length }} {{ copy.images }}</span>
                         <span v-if="eventDate">· {{ copy.eventDate }}: {{ eventDate }}</span>
                     </p>
                     <Link class="programs-button" :href="localPath('media/albums')">{{ copy.back }}</Link>
-                </div>
-            </section>
+                </template>
+            </PageHero>
 
             <section id="album-content" class="sec album-body" aria-labelledby="album-gallery-title">
                 <div class="wrap">
@@ -274,11 +271,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.album-hero { background: var(--brand-hero); color: var(--on-deep); }
-.album-hero .eyebrow, .album-hero .h2 { color: var(--on-deep); }
-.album-hero .eyebrow b { color: var(--sand); }
-.album-lede { max-width: 72ch; margin-top: 18px; color: var(--on-deep-soft); font-size: clamp(16px, 2.2vw, 19px); }
-.album-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; color: var(--on-deep-soft); font-size: .9rem; }
+.album-meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--ink-soft); font-size: .9rem; }
 .album-body { background: var(--bg); }
 .album-body__text { max-width: 76ch; margin-bottom: 22px; line-height: 1.9; }
 .album-body__text :deep(img), .album-body__text :deep(iframe) { max-width: 100%; }

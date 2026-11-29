@@ -47,7 +47,7 @@ abstract class PublicController extends Controller
         $page = WebsitePage::query()->with('translations')->where('key', $key)->first();
         $translation = $page?->translate($locale);
 
-        $seoTitle = $translation?->getAttribute('seo_title') ?: $translation?->getAttribute('name') ?: $title;
+        $seoTitle = $translation?->getAttribute('name') ?: $title;
         $seoDescription = $translation?->getAttribute('seo_description') ?: $description;
 
         return $this->seo($locale, (string) $seoTitle, $seoDescription, $path, $image, $overrides);

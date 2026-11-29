@@ -5,6 +5,7 @@ import ProPillHeader from '../../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../../Components/Public/PageHero.vue'
 import { useI18n } from '../../../composables/useI18n'
 import { useLocale } from '../../../Composables/useLocale'
 import '../../../../css/pcdr-prototype.css'
@@ -22,8 +23,6 @@ const { localePath } = useLocale()
 
 const copy = computed(() => (locale.value === 'ar' ? {
     skip: 'تخطَّ إلى المحتوى',
-    home: 'الرئيسية',
-    about: 'من نحن',
     pageTitle: 'مجلس الإدارة',
     stageTitle: 'أعضاء مجلس الإدارة',
     termGroup: 'الدورة',
@@ -45,8 +44,6 @@ const copy = computed(() => (locale.value === 'ar' ? {
     website: 'الموقع الإلكتروني',
 } : {
     skip: 'Skip to content',
-    home: 'Home',
-    about: 'About us',
     pageTitle: 'Board of Directors',
     stageTitle: 'Members of the Board of Directors',
     termGroup: 'Term',
@@ -246,22 +243,7 @@ const jsonLdNode = () => h('script', {
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <section class="board-titleband" aria-labelledby="board-page-title">
-                <div class="wrap">
-                    <nav class="board-crumbs" aria-label="Breadcrumb">
-                        <Link :href="localPath('')">{{ copy.home }}</Link>
-                        <svg class="board-crumb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                        <Link :href="localPath('about')">{{ copy.about }}</Link>
-                        <svg class="board-crumb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                        <span aria-current="page">{{ copy.pageTitle }}</span>
-                    </nav>
-                    <h1 id="board-page-title">{{ title }}</h1>
-                </div>
-                <svg class="board-curve" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
-                    <path class="board-curve__sand" d="M0 40 C 360 0, 1080 0, 1440 28 L1440 80 L0 80 Z" />
-                    <path class="board-curve__stage" d="M0 52 C 360 14, 1080 14, 1440 40 L1440 80 L0 80 Z" />
-                </svg>
-            </section>
+            <PageHero :title="title" next="stage" title-id="board-page-title" />
 
             <section id="board-content" class="board-stage" aria-labelledby="board-stage-title">
                 <div class="wrap">
@@ -400,54 +382,6 @@ const jsonLdNode = () => h('script', {
   background: var(--bg);
   color: var(--ink);
 }
-
-.board-titleband {
-  position: relative;
-  background: var(--bg);
-  padding-top: 28px;
-}
-
-.board-crumbs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-soft);
-  font-size: 14px;
-}
-
-.board-crumbs a {
-  text-decoration: none;
-}
-
-.board-crumbs a:hover {
-  color: var(--accent);
-}
-
-.board-crumb-icon {
-  width: 14px;
-  height: 14px;
-  opacity: .7;
-}
-
-.board-page[dir="ltr"] .board-crumb-icon {
-  transform: scaleX(-1);
-}
-
-.board-titleband h1 {
-  font: 800 clamp(34px, 6vw, 56px) / 1.25 var(--f-head);
-  margin-top: 6px;
-  padding-bottom: 40px;
-}
-
-.board-curve {
-  display: block;
-  width: 100%;
-  height: clamp(28px, 5vw, 56px);
-  margin-bottom: -1px;
-}
-
-.board-curve__sand { fill: var(--sand); }
-.board-curve__stage { fill: var(--stage); }
 
 .board-stage {
   position: relative;

@@ -6,6 +6,7 @@ import ProPillHeader from '../../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../../Components/Public/PageHero.vue'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -75,14 +76,9 @@ onBeforeUnmount(() => {
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <section class="sec public-gallery__hero" aria-labelledby="public-gallery-title">
-                <div class="wrap">
-                    <p class="eyebrow"><b>{{ String(albums.length).padStart(2, '0') }}</b> {{ t('ui.gallery') }}</p>
-                    <h1 id="public-gallery-title" class="h2">{{ title }}</h1>
-                    <div class="deco" aria-hidden="true" />
-                    <p class="public-gallery__lede">{{ description }}</p>
-                </div>
-            </section>
+            <PageHero :title="title">
+                <template #description>{{ description }}</template>
+            </PageHero>
 
             <section id="gallery-content" class="sec public-gallery__body" aria-labelledby="public-gallery-list-title">
                 <div class="wrap">
@@ -127,10 +123,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.public-gallery__hero { background: var(--brand-hero); color: var(--on-deep); }
-.public-gallery__hero .eyebrow, .public-gallery__hero .h2 { color: var(--on-deep); }
-.public-gallery__hero .eyebrow b { color: var(--sand); }
-.public-gallery__lede { max-width: 72ch; margin-top: 18px; color: var(--on-deep-soft); font-size: clamp(16px, 2.2vw, 19px); }
 .public-gallery__body { background: var(--bg); }
 .public-gallery__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 18px; }
 .public-gallery__card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }

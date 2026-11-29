@@ -5,6 +5,7 @@ import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
+import PageHero from '../../Components/Public/PageHero.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -103,15 +104,12 @@ onBeforeUnmount(() => {
         <ProPillHeader :brand-url="homeUrl" :anchor-base="homeUrl" :partners-url="localPath('partners')" />
 
         <main id="top">
-            <section class="sec partner-hero" aria-labelledby="partners-title">
-                <div class="wrap">
-                    <p class="eyebrow"><b>01</b> {{ t('ui.partner_directory.public_eyebrow') }}</p>
-                    <h1 id="partners-title" class="h2">{{ t('ui.partner_directory.public_title') }}</h1>
-                    <div class="deco" aria-hidden="true" />
-                    <p class="partner-lede">{{ t('ui.partner_directory.public_intro') }}</p>
+            <PageHero :title="t('ui.partner_directory.public_title')">
+                <template #description>{{ t('ui.partner_directory.public_intro') }}</template>
+                <template #meta>
                     <p class="partner-count">{{ countLabel }}</p>
-                </div>
-            </section>
+                </template>
+            </PageHero>
 
             <section class="sec partner-directory" :aria-busy="loading ? 'true' : 'false'" aria-labelledby="directory-title">
                 <div class="wrap">
