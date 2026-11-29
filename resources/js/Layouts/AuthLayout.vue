@@ -7,7 +7,6 @@ import LanguageSwitcher from '../Components/LanguageSwitcher.vue'
 const { t, direction, site } = useI18n()
 const isReady = ref(false)
 const logo = computed(() => site.value?.logo || STATIC_LOGO_SRC)
-const animatedLogo = computed(() => site.value?.logo || ANIMATED_LOGO_SRC)
 const shortName = computed(() => site.value?.shortName || 'PCDR')
 const name = computed(() => site.value?.name || t('site.name'))
 
@@ -23,7 +22,8 @@ onMounted(() => {
     const controller = new AbortController()
     readinessController = controller
 
-    waitForAuthSurfaceReady({ signal: controller.signal, logoSource: animatedLogo.value }).then((result) => {
+    /* Readiness must wait for the same official SVG the intro actually paints. */
+    waitForAuthSurfaceReady({ signal: controller.signal, logoSource: ANIMATED_LOGO_SRC }).then((result) => {
         if (controller.signal.aborted) {
             return
         }

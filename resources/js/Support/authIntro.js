@@ -1,12 +1,33 @@
-export const AUTH_INTRO_MIN_VISIBLE_MS = 3000
-export const AUTH_INTRO_LEAVE_MS = 550
-export const AUTH_INTRO_READY_FALLBACK_MS = 6000
+export const AUTH_INTRO_MIN_VISIBLE_MS = 2400
+export const AUTH_INTRO_LEAVE_MS = 500
+export const AUTH_INTRO_READY_FALLBACK_MS = 4500
+export const AUTH_INTRO_PAGE = 'Auth/Login'
 export const ANIMATED_LOGO_SRC = '/assets/pcdr-homepage/logo/pcdr-logo-animated.svg'
 export const STATIC_LOGO_SRC = '/assets/pcdr-homepage/logo/pcdr-logo.png'
 
 const defaultNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 const defaultSchedule = (callback, delay) => setTimeout(callback, delay)
 const defaultCancel = (timer) => clearTimeout(timer)
+
+// A module-level claim survives same-document Inertia updates of the login
+// page (validation errors and local form state) but resets on a document load.
+// app.js releases it only when Inertia leaves Auth/Login, so returning to the
+// login page plays a fresh intro without replaying it during form interaction.
+let loginIntroClaimed = false
+
+export function claimLoginIntro() {
+    if (loginIntroClaimed) {
+        return false
+    }
+
+    loginIntroClaimed = true
+
+    return true
+}
+
+export function releaseLoginIntro() {
+    loginIntroClaimed = false
+}
 
 /**
  * Gate the intro fade on two independent conditions: a minimum visible time

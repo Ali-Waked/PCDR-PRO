@@ -57,6 +57,9 @@ final class LoginExperienceTest extends TestCase
             ->assertSee('data-pcdr-boot-intro', false)
             ->assertSee('background:#3E5172', false)
             ->assertSee('href="/assets/pcdr-homepage/logo/pcdr-logo-animated.svg"', false)
+            ->assertSee('animation:pcdr-boot-out 500ms cubic-bezier(.2,0,0,1) 2400ms both', false)
+            ->assertSee('url(/assets/pcdr-homepage/logo/pcdr-logo.png)', false)
+            ->assertSee('@media(prefers-reduced-motion:reduce){.pcdr-boot-intro{display:none}', false)
             ->assertSee('media="print" onload="this.media=\'all\'"', false);
 
         $this->get('/en/forgot-password')
@@ -117,21 +120,92 @@ final class LoginExperienceTest extends TestCase
         $this->assertStringContainsString('--pcdr-navy-700: #3e5172;', $tokens);
         $this->assertStringNotContainsString('--intro-canvas-warm', $css);
 
-        $this->assertStringContainsString('AUTH_INTRO_MIN_VISIBLE_MS = 3000', $gate);
-        $this->assertStringContainsString('AUTH_INTRO_LEAVE_MS = 550', $gate);
+        $this->assertStringContainsString('AUTH_INTRO_MIN_VISIBLE_MS = 2400', $gate);
+        $this->assertStringContainsString('AUTH_INTRO_LEAVE_MS = 500', $gate);
+        $this->assertStringContainsString('AUTH_INTRO_READY_FALLBACK_MS = 4500', $gate);
         $this->assertStringContainsString('if (!painted || !fontsSettled || !logoSettled)', $gate);
         $this->assertStringContainsString("doc.querySelector('#pc-auth-main form')", $gate);
         $this->assertStringContainsString('createAuthIntroGate({', $intro);
         $this->assertStringContainsString("leaving ? 'leaving' : 'visible'", $intro);
-        $this->assertStringNotContainsString('sessionStorage', $intro);
+        $this->assertStringContainsString('claimLoginIntro()', $intro);
+        $this->assertStringContainsString('data-auth-intro-identity', $intro);
+        $this->assertStringContainsString('data-auth-intro-tagline', $intro);
+        $this->assertStringNotContainsString('sessionStorage', $intro.$gate);
         $this->assertStringNotContainsString('LEAVE_AT', $intro);
         $this->assertStringContainsString('(prefers-reduced-motion: reduce)', $intro);
-        $this->assertStringContainsString('<span v-if="tagline">{{ tagline }}</span>', $intro);
         $this->assertStringContainsString('.auth-intro,', $css);
 
         foreach (['Auth/ForgotPassword.vue', 'Auth/ResetPassword.vue', 'Auth/VerifyEmail.vue', 'Cms/Login.vue'] as $page) {
             $this->assertStringNotContainsString('BrandIntro', (string) file_get_contents(resource_path("js/Pages/{$page}")), $page);
         }
+    }
+
+    public function test_the_login_intro_claim_is_released_only_when_leaving_login(): void
+    {
+        $support = (string) file_get_contents(resource_path('js/Support/authIntro.js'));
+        $app = (string) file_get_contents(resource_path('js/app.js'));
+        $intro = (string) file_get_contents(resource_path('js/Components/Auth/BrandIntro.vue'));
+        $layout = (string) file_get_contents(resource_path('js/Layouts/AuthLayout.vue'));
+
+        $this->assertStringContainsString('logoSource: ANIMATED_LOGO_SRC', $layout);
+        $this->assertStringContainsString("export const AUTH_INTRO_PAGE = 'Auth/Login'", $support);
+        $this->assertStringContainsString('export function claimLoginIntro()', $support);
+        $this->assertStringContainsString('export function releaseLoginIntro()', $support);
+        $this->assertStringContainsString("router.on('navigate'", $app);
+        $this->assertStringContainsString(
+            'activePageComponent === AUTH_INTRO_PAGE && nextPageComponent !== AUTH_INTRO_PAGE',
+            $app,
+        );
+        $this->assertStringContainsString('releaseLoginIntro()', $app);
+        $this->assertStringNotContainsString('sessionStorage', $support.$app.$intro);
+    }
+
+    public function test_login_pages_receive_the_exact_official_identity_and_tagline(): void
+    {
+        $this->get('/ar/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('site.name', 'جمعية العمل التشاركي في الأزمات والكوارث الخيرية')
+                ->where('site.region', 'قطاع غزة')
+                ->where('site.slogan', 'من الاستجابة الإنسانية إلى التعافي والتنمية المستدامة'));
+
+        $this->get('/en/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('site.name', 'Participatory Community for Disaster Response')
+                ->where('site.region', 'Gaza Strip')
+                ->where('site.slogan', 'From humanitarian response to recovery and sustainable development'));
+    }
+
+    public function test_debug_console_is_hidden_on_auth_pages_and_still_available_elsewhere(): void
+    {
+        $previousEnvironment = app()->environment();
+        app()->detectEnvironment(fn () => 'local');
+
+        try {
+            foreach (['/ar/login', '/en/forgot-password', '/en/reset-password/example-token', '/en/cms/login'] as $path) {
+                $response = $this->get($path);
+
+                $response->assertOk();
+                $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/eruda', $response->getContent(), $path);
+            }
+
+            $this->get('/en')
+                ->assertOk()
+                ->assertSee('cdn.jsdelivr.net/npm/eruda', false);
+        } finally {
+            app()->detectEnvironment(fn () => $previousEnvironment);
+        }
+
+        $devtools = (string) file_get_contents(resource_path('views/components/devtools.blade.php'));
+
+        $this->assertStringContainsString("app()->environment('local') && config('app.debug')", $devtools);
+        $this->assertStringContainsString("'login.*'", $devtools);
+        $this->assertStringContainsString("'password.*'", $devtools);
+        $this->assertStringContainsString("'verification.*'", $devtools);
+        $this->assertStringContainsString("'cms.login*'", $devtools);
     }
 
     public function test_all_existing_auth_pages_share_the_unified_design_system(): void

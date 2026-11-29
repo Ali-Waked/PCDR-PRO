@@ -2,6 +2,7 @@ import { createApp, h } from 'vue'
 import { createInertiaApp, router } from '@inertiajs/vue3'
 import { applyThemePreference, readStoredPreference } from './composables/useTheme'
 import { legacyRedirectUrl } from './Support/legacyPageRedirect'
+import { AUTH_INTRO_PAGE, releaseLoginIntro } from './Support/authIntro'
 import '../css/app.css'
 import '../css/dashboard.css'
 import '../css/selection.css'
@@ -73,9 +74,20 @@ createInertiaApp({
     },
     setup({ el, App, props, plugin }) {
         syncDocument(props.initialProps)
+        let activePageComponent = props.initialPage?.component ?? null
 
         router.on('navigate', (event) => {
+            const nextPageComponent = event.detail.page.component
+
             syncDocument(event.detail.page.props)
+
+            // Validation errors replace the current login page without a
+            // navigate event, so only a genuine departure releases the claim.
+            if (activePageComponent === AUTH_INTRO_PAGE && nextPageComponent !== AUTH_INTRO_PAGE) {
+                releaseLoginIntro()
+            }
+
+            activePageComponent = nextPageComponent
         })
 
         const app = createApp({ render: () => h(App, props) })

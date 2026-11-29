@@ -44,8 +44,8 @@
     $iconV = trim((string) @file_get_contents(public_path('icons-version.txt'))) ?: '1';
     $bootLoginIntro = request()->routeIs('login.show');
     $bootIntroLogo = $siteIdentity['logo'] ?: '/assets/pcdr-homepage/logo/pcdr-logo-animated.svg';
-    $cssSafeLogo = str_replace(['\'', '\\', "\n", "\r"], ['%27', '%5C', '', ''], (string) $bootIntroLogo);
-    $bootIntroBackground = "url('{$cssSafeLogo}'), url('/assets/pcdr-homepage/logo/pcdr-logo.png')";
+    $cssSafeLogo = str_replace(['\'', '"', '\\', ')', "\n", "\r"], ['%27', '%22', '%5C', '%29', '', ''], (string) $bootIntroLogo);
+    $bootIntroBackground = "url({$cssSafeLogo}), url(/assets/pcdr-homepage/logo/pcdr-logo.png)";
     $fontStylesheet = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap';
 @endphp
 <!DOCTYPE html>
@@ -68,11 +68,12 @@
         @if ($bootLoginIntro)
             <link rel="preload" as="image" href="{{ $bootIntroLogo }}" fetchpriority="high">
             <style>
-                .pcdr-boot-intro{position:fixed;inset:0;z-index:1599;display:grid;place-items:center;background:#3E5172;overflow:hidden}
-                .pcdr-boot-intro__disc{box-sizing:border-box;display:grid;place-items:center;inline-size:clamp(156px,30vmin,300px);block-size:clamp(156px,30vmin,300px);padding:10px;border-radius:50%;background:#fff;box-shadow:0 24px 60px rgba(24,34,50,.28),0 0 0 1px rgba(218,195,163,.62)}
-                .pcdr-boot-intro__mark{inline-size:100%;block-size:100%;background-image:{{ $bootIntroBackground }};background-position:center;background-repeat:no-repeat;background-size:contain;animation:pcdr-boot-mark 900ms cubic-bezier(.16,1,.3,1) 180ms both}
-                @keyframes pcdr-boot-mark{from{opacity:0;transform:scale(.965)}to{opacity:1;transform:scale(1)}}
-                @media(prefers-reduced-motion:reduce){.pcdr-boot-intro__mark{animation:none}}
+                .pcdr-boot-intro{position:fixed;inset:0;z-index:1599;box-sizing:border-box;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:#3E5172;overflow:hidden;animation:pcdr-boot-out 500ms cubic-bezier(.2,0,0,1) 2400ms both}
+                .pcdr-boot-intro__disc{box-sizing:border-box;display:grid;place-items:center;inline-size:clamp(120px,26vmin,210px);aspect-ratio:1;padding:8px;border-radius:16px;background:#fff;box-shadow:0 18px 44px rgba(24,34,50,.24),0 0 0 1px rgba(218,195,163,.68)}
+                .pcdr-boot-intro__mark{inline-size:100%;block-size:100%;background-image:{{ $bootIntroBackground }};background-position:center;background-repeat:no-repeat;background-size:contain;animation:pcdr-boot-mark 760ms cubic-bezier(0,0,.2,1) 160ms both}
+                @keyframes pcdr-boot-mark{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+                @keyframes pcdr-boot-out{from{opacity:1;visibility:visible}to{opacity:0;visibility:hidden}}
+                @media(prefers-reduced-motion:reduce){.pcdr-boot-intro{display:none}.pcdr-boot-intro__mark{animation:none}}
             </style>
         @endif
         <title inertia>{{ $seoTitle }}</title>

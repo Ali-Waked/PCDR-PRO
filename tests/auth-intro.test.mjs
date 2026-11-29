@@ -2,10 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+    AUTH_INTRO_LEAVE_MS,
     AUTH_INTRO_MIN_VISIBLE_MS,
+    AUTH_INTRO_READY_FALLBACK_MS,
     ANIMATED_LOGO_SRC,
     STATIC_LOGO_SRC,
+    claimLoginIntro,
     createAuthIntroGate,
+    releaseLoginIntro,
     waitForAuthSurfaceReady,
 } from '../resources/js/Support/authIntro.js'
 
@@ -75,7 +79,7 @@ function setupEnvironment(clock, { formPresent = true, fontsFail = false } = {})
     return { doc, images, win }
 }
 
-test('the intro stays fully visible until both the 3 second minimum and readiness are met', () => {
+test('the intro stays fully visible until the 2.4 second minimum and readiness are met', () => {
     const clock = new FakeClock()
     const events = []
     const gate = createAuthIntroGate({
@@ -94,13 +98,13 @@ test('the intro stays fully visible until both the 3 second minimum and readines
     clock.advance(1)
     assert.deepEqual(events, [['leave', AUTH_INTRO_MIN_VISIBLE_MS]])
 
-    clock.advance(549)
+    clock.advance(AUTH_INTRO_LEAVE_MS - 1)
     assert.deepEqual(events, [['leave', AUTH_INTRO_MIN_VISIBLE_MS]])
 
     clock.advance(1)
     assert.deepEqual(events, [
         ['leave', AUTH_INTRO_MIN_VISIBLE_MS],
-        ['finish', AUTH_INTRO_MIN_VISIBLE_MS + 550],
+        ['finish', AUTH_INTRO_MIN_VISIBLE_MS + AUTH_INTRO_LEAVE_MS],
     ])
 })
 
@@ -121,8 +125,8 @@ test('slow readiness never triggers an early fade', () => {
 
     gate.markReady()
     assert.deepEqual(events, [['leave', 4000]])
-    clock.advance(550)
-    assert.deepEqual(events, [['leave', 4000], ['finish', 4550]])
+    clock.advance(AUTH_INTRO_LEAVE_MS)
+    assert.deepEqual(events, [['leave', 4000], ['finish', 4000 + AUTH_INTRO_LEAVE_MS]])
 })
 
 test('readiness before the first painted frame still honours the full minimum', () => {
@@ -138,10 +142,10 @@ test('readiness before the first painted frame still honours the full minimum', 
 
     gate.markReady()
     gate.markShown()
-    clock.advance(2999)
+    clock.advance(AUTH_INTRO_MIN_VISIBLE_MS - 1)
     assert.deepEqual(events, [])
     clock.advance(1)
-    assert.deepEqual(events, [['leave', 3000]])
+    assert.deepEqual(events, [['leave', AUTH_INTRO_MIN_VISIBLE_MS]])
 })
 
 test('duplicate lifecycle calls cannot create competing timers', () => {
@@ -187,6 +191,17 @@ test('destroy cancels pending work when the component unmounts mid-intro', () =>
     assert.equal(gate.state, 'done')
 })
 
+test('the intro is claimed once per document and replayed after an explicit release', () => {
+    assert.equal(AUTH_INTRO_READY_FALLBACK_MS, 4500)
+
+    assert.equal(claimLoginIntro(), true)
+    assert.equal(claimLoginIntro(), false, 'same-document login updates must not replay the intro')
+
+    releaseLoginIntro()
+
+    assert.equal(claimLoginIntro(), true, 'a released claim allows the next login visit to play')
+})
+
 test('readiness waits for paint, fonts, logo and the rendered login form', async () => {
     const clock = new FakeClock()
     const { doc, images, win } = setupEnvironment(clock)
@@ -230,7 +245,7 @@ test('a failed animated logo resolves readiness as a graceful static fallback', 
     assert.notEqual(ANIMATED_LOGO_SRC, STATIC_LOGO_SRC)
 })
 
-test('a bounded timeout prevents a permanent intro when readiness stalls', async () => {
+test('the default 4.5 second timeout prevents a permanent intro when readiness stalls', async () => {
     const clock = new FakeClock()
     const { doc, win } = setupEnvironment(clock)
     const pending = waitForAuthSurfaceReady({
@@ -238,10 +253,12 @@ test('a bounded timeout prevents a permanent intro when readiness stalls', async
         win,
         schedule: clock.schedule,
         cancel: clock.cancel,
-        fallbackMs: 1000,
     })
 
-    clock.advance(1000)
+    clock.advance(AUTH_INTRO_READY_FALLBACK_MS - 1)
+    assert.equal(clock.tasks.size > 0, true, 'the readiness fallback must still be pending')
+
+    clock.advance(1)
 
     assert.deepEqual(await pending, { reason: 'timeout', assetFailed: false })
 })
