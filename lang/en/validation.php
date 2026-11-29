@@ -22,6 +22,9 @@ return [
     'required' => 'The :attribute field is required.',
     'string' => 'The :attribute must be a string.',
     'unique' => 'The :attribute has already been taken.',
+    'gallery_images_duplicate' => 'Select each album image only once.',
+    'gallery_cover_not_in_album' => 'The cover must be one of the selected album images.',
+    'gallery_images_invalid' => 'Select public images from the Media Library.',
     'attributes' => [
         'email' => 'email address',
         'password' => 'password',

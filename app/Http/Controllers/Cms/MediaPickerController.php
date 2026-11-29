@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Cms;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cms\MediaPickerRequest;
+use App\Models\GalleryAlbum;
 use App\Models\HomepageSectionItem;
 use App\Models\Media;
 use App\Support\MediaUrl;
@@ -29,8 +30,13 @@ final class MediaPickerController extends Controller
         $perPage = (int) $request->input('per_page', 12);
         $albumId = (int) $request->input('album_id', 0);
         $albumFilter = (string) $request->input('album_filter', 'all');
+        $galleryAlbumId = (int) $request->input('gallery_album_id', 0);
 
         $query = Media::query()->public()->with('translations');
+
+        if ($galleryAlbumId > 0) {
+            $type = 'image';
+        }
 
         if ($type !== '') {
             $query->where('type', $type);
@@ -47,6 +53,20 @@ final class MediaPickerController extends Controller
             $attached = HomepageSectionItem::query()
                 ->where('parent_item_id', $album->id)
                 ->whereNotNull('media_id')
+                ->pluck('media_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+            match ($albumFilter) {
+                'attached' => $query->whereIn('id', $attached),
+                'available' => $query->whereNotIn('id', $attached),
+                default => null,
+            };
+        }
+
+        if ($galleryAlbumId > 0) {
+            $galleryAlbum = GalleryAlbum::query()->findOrFail($galleryAlbumId);
+            $attached = $galleryAlbum->images()
                 ->pluck('media_id')
                 ->map(static fn (mixed $id): int => (int) $id)
                 ->all();
@@ -101,6 +121,7 @@ final class MediaPickerController extends Controller
                 'sort' => $sort,
                 'albumId' => $albumId,
                 'albumFilter' => $albumFilter,
+                'galleryAlbumId' => $galleryAlbumId,
             ],
         ]);
     }

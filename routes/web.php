@@ -24,6 +24,7 @@ use App\Http\Controllers\Cms\DashboardController;
 use App\Http\Controllers\Cms\DirectoryPartnerCategoryController;
 use App\Http\Controllers\Cms\DirectoryPartnerController;
 use App\Http\Controllers\Cms\EmailTemplateController;
+use App\Http\Controllers\Cms\GalleryController as CmsGalleryController;
 use App\Http\Controllers\Cms\InquiryController;
 use App\Http\Controllers\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Cms\MediaPickerController;
@@ -40,9 +41,9 @@ use App\Http\Controllers\Cms\VisionMissionController;
 use App\Http\Controllers\Phase5\WebhookController;
 use App\Http\Controllers\Public\AboutChildController;
 use App\Http\Controllers\Public\AboutController;
-use App\Http\Controllers\Public\AlbumController;
 use App\Http\Controllers\Public\ComplaintController as PublicComplaintController;
 use App\Http\Controllers\Public\ContactController;
+use App\Http\Controllers\Public\GalleryController as PublicGalleryController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\HomepageApiController;
 use App\Http\Controllers\Public\MediaCenterController;
@@ -115,9 +116,9 @@ Route::prefix('{locale}')
         Route::get('/programs', [ProgramsController::class, 'index'])->name('public.programs');
         Route::get('/media', [MediaCenterController::class, 'index'])->name('public.media.center');
         Route::get('/media/news', [MediaChildController::class, 'news'])->name('public.media.news');
-        Route::get('/media/albums', [MediaChildController::class, 'albums'])->name('public.media.albums');
+        Route::get('/media/albums', [PublicGalleryController::class, 'index'])->name('public.media.albums');
         Route::get('/media/stories', [MediaChildController::class, 'stories'])->name('public.media.stories');
-        Route::get('/media/albums/{album:item_key}', AlbumController::class)
+        Route::get('/media/albums/{album}', [PublicGalleryController::class, 'show'])
             ->where('album', '[A-Za-z0-9_-]+')
             ->name('public.album.show');
         Route::get('/partners', PartnersController::class)->name('public.partners');
@@ -161,6 +162,19 @@ Route::prefix('{locale}')
                     ->middleware('cms:homepage.update')->name('vision-mission.edit');
                 Route::put('/vision-mission', [VisionMissionController::class, 'update'])
                     ->middleware('cms:homepage.update')->name('vision-mission.update');
+
+                // Dedicated Photo Gallery management. Albums only link assets
+                // from the shared Media Library managed by /cms/media.
+                Route::get('/gallery', [CmsGalleryController::class, 'index'])
+                    ->middleware('cms:homepage.view')->name('gallery.index');
+                Route::post('/gallery', [CmsGalleryController::class, 'store'])
+                    ->middleware('cms:homepage.update')->name('gallery.store');
+                Route::put('/gallery/{album}', [CmsGalleryController::class, 'update'])
+                    ->middleware('cms:homepage.update')->name('gallery.update');
+                Route::delete('/gallery/{album}', [CmsGalleryController::class, 'destroy'])
+                    ->middleware('cms:homepage.update')->name('gallery.destroy');
+                Route::patch('/gallery/{album}/status', [CmsGalleryController::class, 'status'])
+                    ->middleware('cms:homepage.update')->name('gallery.status');
 
                 Route::patch('/content-management/pages/{websitePage:key}/toggle', [StructureController::class, 'togglePage'])
                     ->middleware('cms:website_structure.update')->name('content-management.pages.toggle');

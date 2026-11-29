@@ -12,11 +12,6 @@ const { locale, formatDate } = useI18n()
 const content = useHomepageContent(() => props.sections)
 const albumSection = computed(() => content.section('albums'))
 const photoLabel = computed(() => locale.value === 'ar' ? 'صورة' : 'photos')
-const statusLabels = computed(() => (locale.value === 'ar' ? {
-    upcoming: 'قادم', ongoing: 'جارٍ', completed: 'مكتمل', archived: 'مؤرشف',
-} : {
-    upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', archived: 'Archived',
-}))
 
 const eyebrow = computed(() => content.text(albumSection.value, 'eyebrow'))
 const heading = computed(() => content.text(albumSection.value, 'title'))
@@ -25,7 +20,6 @@ const GRADIENTS = ['g1', 'g2', 'g3', 'g4', 'g5']
 
 const albums = computed(() => content.items('albums').map((item, index) => {
     const eventDate = content.text(item, 'eventDate')
-    const albumStatus = content.text(item, 'albumStatus')
 
     return {
         key: content.text(item, 'key', `album-${index + 1}`),
@@ -39,7 +33,6 @@ const albums = computed(() => content.items('albums').map((item, index) => {
         alt: content.mediaAlt(item),
         url: content.safeUrl(item.url),
         dateLabel: content.text(item, 'dateLabel') || (eventDate ? formatDate(eventDate) : ''),
-        statusLabel: statusLabels.value[albumStatus] || '',
         imageCount: Array.isArray(item.images) ? item.images.length : 0,
     }
 }).filter((album) => album.caption || album.media))
@@ -69,9 +62,9 @@ function photoStyle(album) {
                             <svg aria-hidden="true"><use :href="`#${album.motifKey}`" /></svg>
                             <figcaption v-if="album.caption">
                                 <span>{{ album.caption }}</span>
-                                <small v-if="album.shortDescription">{{ album.shortDescription }}</small>
-                                <small v-if="album.imageCount || album.dateLabel || album.statusLabel">
-                                    {{ [album.imageCount ? `${album.imageCount} ${photoLabel}` : '', album.dateLabel, album.statusLabel].filter(Boolean).join(' · ') }}
+                                <small v-if="album.shortDescription" class="album-card__description">{{ album.shortDescription }}</small>
+                                <small v-if="album.imageCount || album.dateLabel">
+                                    {{ [album.imageCount ? `${album.imageCount} ${photoLabel}` : '', album.dateLabel].filter(Boolean).join(' · ') }}
                                 </small>
                             </figcaption>
                         </figure>
@@ -86,9 +79,9 @@ function photoStyle(album) {
                         <svg aria-hidden="true"><use :href="`#${album.motifKey}`" /></svg>
                         <figcaption v-if="album.caption">
                             <span>{{ album.caption }}</span>
-                            <small v-if="album.shortDescription">{{ album.shortDescription }}</small>
-                            <small v-if="album.imageCount || album.dateLabel || album.statusLabel">
-                                {{ [album.imageCount ? `${album.imageCount} ${photoLabel}` : '', album.dateLabel, album.statusLabel].filter(Boolean).join(' · ') }}
+                            <small v-if="album.shortDescription" class="album-card__description">{{ album.shortDescription }}</small>
+                            <small v-if="album.imageCount || album.dateLabel">
+                                {{ [album.imageCount ? `${album.imageCount} ${photoLabel}` : '', album.dateLabel].filter(Boolean).join(' · ') }}
                             </small>
                         </figcaption>
                     </figure>
@@ -102,4 +95,5 @@ function photoStyle(album) {
 .album-card__link { display: contents; }
 .album-card__link figcaption { display: grid; gap: 2px; }
 .album-card__link figcaption small { font-weight: 500; font-size: .75em; opacity: .82; }
+.album-card__description { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 </style>

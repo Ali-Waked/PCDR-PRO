@@ -13,11 +13,13 @@ const props = defineProps({
     selected: { type: Array, default: () => [] },
     max: { type: Number, default: 24 },
     albumId: { type: [Number, String], default: null },
+    galleryAlbumId: { type: [Number, String], default: null },
+    imageOnly: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close', 'select', 'confirm'])
 
-const { t, isRtl } = useI18n()
+const { t } = useI18n()
 const pickerHttp = useHttp({
     q: '',
     type: '',
@@ -26,6 +28,7 @@ const pickerHttp = useHttp({
     page: 1,
     album_id: '',
     album_filter: 'all',
+    gallery_album_id: '',
 })
 const records = ref([])
 const meta = ref({ currentPage: 1, lastPage: 1, total: 0 })
@@ -35,50 +38,28 @@ const checkedItems = ref([])
 
 const checked = computed(() => checkedItems.value.map((item) => Number(item.id)))
 
-const labels = computed(() => (isRtl.value ? {
-    title: 'مكتبة الوسائط',
-    search: 'ابحث باسم الملف أو الوصف',
-    type: 'النوع',
-    sort: 'الترتيب',
-    images: 'الصور',
-    documents: 'المستندات',
-    newest: 'الأحدث',
-    oldest: 'الأقدم',
-    name: 'الاسم',
-    empty: 'لا توجد وسائط مطابقة.',
-    error: 'تعذّر تحميل مكتبة الوسائط. حاول مرة أخرى.',
-    previous: 'السابق',
-    next: 'التالي',
-    cancel: 'إلغاء',
-    insert: 'إدراج المحدد',
-    selected: 'محدد',
-    loading: 'جارٍ التحميل…',
-    gallery: 'الألبوم',
-    allMedia: 'كل الوسائط',
-    attached: 'المرفقة بالألبوم',
-    available: 'غير مرفقة',
-} : {
-    title: 'Media library',
-    search: 'Search by file name or caption',
-    type: 'Type',
-    sort: 'Sort',
-    images: 'Images',
-    documents: 'Documents',
-    newest: 'Newest',
-    oldest: 'Oldest',
-    name: 'Name',
-    empty: 'No media matches your search.',
-    error: 'The media library could not be loaded. Please try again.',
-    previous: 'Previous',
-    next: 'Next',
-    cancel: 'Cancel',
-    insert: 'Insert selected',
-    selected: 'Selected',
-    loading: 'Loading…',
-    gallery: 'Gallery',
-    allMedia: 'All media',
-    attached: 'Attached to album',
-    available: 'Not attached',
+const labels = computed(() => ({
+    title: t('ui.gallery_picker_title', 'Media library'),
+    search: t('ui.gallery_picker_search', 'Search by file name or caption'),
+    type: t('ui.gallery_picker_type', 'Type'),
+    sort: t('ui.gallery_picker_sort', 'Sort'),
+    images: t('ui.gallery_picker_images', 'Images'),
+    documents: t('ui.gallery_picker_documents', 'Documents'),
+    newest: t('ui.gallery_picker_newest', 'Newest'),
+    oldest: t('ui.gallery_picker_oldest', 'Oldest'),
+    name: t('ui.gallery_picker_name', 'Name'),
+    empty: t('ui.gallery_picker_empty', 'No media matches your search.'),
+    error: t('ui.gallery_picker_error', 'The media library could not be loaded. Please try again.'),
+    previous: t('ui.gallery_picker_previous', 'Previous'),
+    next: t('ui.gallery_picker_next', 'Next'),
+    cancel: t('ui.gallery_picker_cancel', 'Cancel'),
+    insert: t('ui.gallery_picker_insert', 'Insert selected'),
+    selected: t('ui.gallery_picker_selected', 'selected'),
+    loading: t('ui.gallery_picker_loading', 'Loading…'),
+    gallery: t('ui.gallery_picker_album', 'Album'),
+    allMedia: t('ui.gallery_picker_all', 'All media'),
+    attached: t('ui.gallery_picker_attached', 'In this album'),
+    available: t('ui.gallery_picker_available', 'Not in this album'),
 }))
 
 const type = computed(() => (props.accept === 'document' ? 'document' : pickerHttp.type || ''))
@@ -93,8 +74,11 @@ watch(() => props.open, (open) => {
             ? item
             : { id: Number(item), name: `#${item}` }))
         .filter((item) => Number(item.id) > 0)
-    pickerHttp.type = props.accept === 'document' ? 'document' : ''
-    pickerHttp.album_id = props.albumId || ''
+    pickerHttp.type = props.accept === 'document'
+        ? 'document'
+        : ((props.galleryAlbumId || props.imageOnly) ? 'image' : '')
+    pickerHttp.album_id = props.galleryAlbumId ? '' : (props.albumId || '')
+    pickerHttp.gallery_album_id = props.galleryAlbumId || ''
     pickerHttp.album_filter = 'all'
     load()
 })
@@ -176,11 +160,11 @@ function close() {
 
             <div class="pc-media-picker__filters">
                 <input v-model="pickerHttp.q" type="search" :placeholder="labels.search" :aria-label="labels.search">
-                <select v-if="accept !== 'document'" v-model="pickerHttp.type" :aria-label="labels.type">
+                <select v-if="accept !== 'document' && !galleryAlbumId && !imageOnly" v-model="pickerHttp.type" :aria-label="labels.type">
                     <option value="">{{ labels.images }}</option>
                     <option value="document">{{ labels.documents }}</option>
                 </select>
-                <select v-if="albumId" v-model="pickerHttp.album_filter" :aria-label="labels.gallery">
+                <select v-if="albumId || galleryAlbumId" v-model="pickerHttp.album_filter" :aria-label="labels.gallery">
                     <option value="all">{{ labels.allMedia }}</option>
                     <option value="attached">{{ labels.attached }}</option>
                     <option value="available">{{ labels.available }}</option>

@@ -22,6 +22,9 @@ return [
     'required' => 'الحقل :attribute مطلوب.',
     'string' => 'يجب أن يكون :attribute نصًا.',
     'unique' => 'القيمة :attribute مستخدمة بالفعل.',
+    'gallery_images_duplicate' => 'اختر كل صورة من صور الألبوم مرة واحدة فقط.',
+    'gallery_cover_not_in_album' => 'يجب أن تكون صورة الغلاف واحدة من صور الألبوم المختارة.',
+    'gallery_images_invalid' => 'اختر صورًا عامة من مكتبة الوسائط.',
     'attributes' => [
         'email' => 'البريد الإلكتروني',
         'password' => 'كلمة المرور',

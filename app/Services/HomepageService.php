@@ -479,10 +479,28 @@ final class HomepageService
             ->values()
             ->all();
 
-        return array_values(array_merge(
+        $items = array_values(array_merge(
             $items,
             $this->authoritativeItems($section->key, $locale, $linked),
         ));
+
+        if ($section->key === 'albums') {
+            $keys = collect($items)->pluck('key')->filter()->values()->all();
+            $galleryItems = collect(app(PhotoGalleryService::class)->homepageItems($locale))
+                ->reject(static fn (array $item): bool => in_array((string) ($item['key'] ?? ''), $keys, true))
+                ->values()
+                ->all();
+
+            $items = collect(array_merge($items, $galleryItems))
+                ->map(static fn (array $item, int $index): array => [
+                    ...$item,
+                    'sortOrder' => $index + 1,
+                ])
+                ->values()
+                ->all();
+        }
+
+        return $items;
     }
 
     /**

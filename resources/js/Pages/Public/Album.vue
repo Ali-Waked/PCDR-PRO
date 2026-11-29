@@ -14,54 +14,27 @@ const props = defineProps({
     meta: { type: Object, default: null },
 })
 
-const { locale, direction, alternateUrl, localPath, site, formatDate } = useI18n()
+const { locale, direction, alternateUrl, localPath, site, formatDate, t } = useI18n()
 
-const COPY = {
-    ar: {
-        skip: 'تخطَّ إلى المحتوى',
-        eyebrow: 'ألبوم صور',
-        back: 'العودة إلى ألبومات الصور',
-        images: 'صورة',
-        empty: 'لا توجد صور منشورة في هذا الألبوم بعد.',
-        related: 'ألبومات أخرى',
-        open: 'فتح الصورة',
-        close: 'إغلاق العرض',
-        previous: 'الصورة السابقة',
-        next: 'الصورة التالية',
-        counter: 'من',
-        hint: 'استخدم الأسهم أو اسحب الصورة لاستعراض الألبوم.',
-        eventDate: 'تاريخ الفعالية',
-        statuses: {
-            upcoming: 'قادم', ongoing: 'جارٍ', completed: 'مكتمل', archived: 'مؤرشف',
-        },
-    },
-    en: {
-        skip: 'Skip to content',
-        eyebrow: 'Photo album',
-        back: 'Back to photo albums',
-        images: 'photos',
-        empty: 'No published photos are available in this album yet.',
-        related: 'Other albums',
-        open: 'Open photo',
-        close: 'Close viewer',
-        previous: 'Previous photo',
-        next: 'Next photo',
-        counter: 'of',
-        hint: 'Use the arrow keys or swipe to browse the album.',
-        eventDate: 'Event date',
-        statuses: {
-            upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', archived: 'Archived',
-        },
-    },
-}
-
-const copy = computed(() => COPY[locale.value] ?? COPY.en)
+const copy = computed(() => ({
+    skip: t('ui.gallery_skip', 'Skip to album content'),
+    eyebrow: t('ui.gallery', 'Photo album'),
+    back: t('ui.gallery_back', 'Back to photo albums'),
+    images: t('ui.gallery_photos', 'photos'),
+    empty: t('ui.gallery_empty_album', 'No published photos are available in this album yet.'),
+    related: t('ui.gallery_related', 'Other albums'),
+    open: t('ui.gallery_open_photo', 'Open photo'),
+    close: t('ui.gallery_close', 'Close viewer'),
+    previous: t('ui.gallery_previous', 'Previous photo'),
+    next: t('ui.gallery_next', 'Next photo'),
+    counter: t('ui.gallery_counter', 'of'),
+    hint: t('ui.gallery_hint', 'Use the arrow keys or swipe to browse the album.'),
+    eventDate: t('ui.gallery_event_date', 'Event date'),
+}))
 const title = computed(() => (typeof props.meta?.title === 'string' && props.meta.title.trim())
     ? props.meta.title
     : (props.album.title || props.album.caption || copy.value.eyebrow))
 const description = computed(() => props.meta?.description || site.value?.description || '')
-const albumStatus = computed(() => props.album?.albumStatus || '')
-const statusLabel = computed(() => copy.value.statuses[albumStatus.value] || '')
 const eventDate = computed(() => {
     const stored = props.album?.eventDate
     return stored ? formatDate(stored) : (props.album?.dateLabel || '')
@@ -97,11 +70,6 @@ function imageAlt(image) {
 
 function imageCaption(image) {
     return image?.caption || image?.title || ''
-}
-
-function photoStyle(image) {
-    const url = imageUrl(image)
-    return url ? { '--photo': `url("${url.replace(/"/g, '%22')}")` } : null
 }
 
 function openLightbox(index) {
@@ -210,12 +178,13 @@ onBeforeUnmount(() => {
                     <p class="eyebrow"><b>{{ String(images.length).padStart(2, '0') }}</b> {{ copy.eyebrow }}</p>
                     <h1 id="album-title" class="h2">{{ title }}</h1>
                     <div class="deco" aria-hidden="true" />
-                    <p v-if="props.album.caption" class="album-lede">{{ props.album.caption }}</p>
-                    <p v-if="props.album.shortDescription" class="album-lede">{{ props.album.shortDescription }}</p>
+                    <p v-if="props.album.description || props.album.shortDescription" class="album-lede">
+                        {{ props.album.description || props.album.shortDescription }}
+                    </p>
+                    <p v-else-if="props.album.caption" class="album-lede">{{ props.album.caption }}</p>
                     <p class="album-meta">
                         <span>{{ images.length }} {{ copy.images }}</span>
                         <span v-if="eventDate">· {{ copy.eventDate }}: {{ eventDate }}</span>
-                        <span v-if="statusLabel">· {{ statusLabel }}</span>
                     </p>
                     <Link class="programs-button" :href="localPath('media/albums')">{{ copy.back }}</Link>
                 </div>
@@ -233,10 +202,18 @@ onBeforeUnmount(() => {
                             type="button"
                             class="album-grid__item ph"
                             :class="{ big: index === 0 }"
-                            :style="photoStyle(image)"
                             :aria-label="`${copy.open}: ${imageAlt(image)}`"
                             @click="openLightbox(index)"
                         >
+                            <img
+                                v-if="imageUrl(image)"
+                                class="album-grid__image"
+                                :src="imageUrl(image)"
+                                :alt="imageAlt(image)"
+                                loading="lazy"
+                                decoding="async"
+                            >
+                            <span v-else class="album-grid__image album-grid__image--empty" aria-hidden="true" />
                             <span class="album-grid__caption">{{ imageCaption(image) || imageAlt(image) }}</span>
                         </button>
                     </div>
@@ -250,7 +227,13 @@ onBeforeUnmount(() => {
                     <ul class="album-related__list">
                         <li v-for="item in relatedAlbums" :key="item.id || item.key">
                             <Link v-if="item.url" :href="item.url" class="album-related__link">
-                                <span v-if="item.media?.url" class="album-related__thumb" :style="photoStyle(item)" aria-hidden="true" />
+                                <img
+                                    v-if="item.media?.url"
+                                    class="album-related__thumb"
+                                    :src="item.media.url"
+                                    :alt="item.title || item.caption || item.label || ''"
+                                    loading="lazy"
+                                >
                                 <span>{{ item.title || item.caption || item.label }}</span>
                             </Link>
                         </li>
@@ -300,13 +283,15 @@ onBeforeUnmount(() => {
 .album-body__text { max-width: 76ch; margin-bottom: 22px; line-height: 1.9; }
 .album-body__text :deep(img), .album-body__text :deep(iframe) { max-width: 100%; }
 .album-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
-.album-grid__item { border: 0; padding: 0; cursor: zoom-in; font: inherit; color: #fff; }
+.album-grid__item { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border: 0; padding: 0; cursor: zoom-in; font: inherit; color: #fff; }
 .album-grid__item.big { grid-column: span 2; aspect-ratio: 16 / 10; }
-.album-grid__caption { position: relative; z-index: 2; display: block; padding: 14px; font-weight: 700; text-align: start; }
+.album-grid__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.album-grid__image--empty { background: var(--sand); }
+.album-grid__caption { position: absolute; inset-block-end: 0; inset-inline: 0; z-index: 2; display: block; padding: 24px 14px 14px; background: linear-gradient(transparent, rgba(8, 13, 26, .72)); font-weight: 700; text-align: start; }
 .album-related { background: var(--surface); }
 .album-related__list { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
 .album-related__link { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; color: inherit; text-decoration: none; }
-.album-related__thumb { width: 36px; height: 36px; border-radius: 50%; background: var(--photo, var(--sand)) center/cover no-repeat; }
+.album-related__thumb { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 
 .album-lightbox {
     position: fixed;
