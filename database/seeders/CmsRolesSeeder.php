@@ -46,6 +46,9 @@ final class CmsRolesSeeder extends Seeder
             'complaints.update', 'complaints.assign',
             'complaints.add_internal_note', 'complaints.resolve',
         ];
+        $boardView = ['board.view'];
+        $boardManage = ['board.create', 'board.update', 'board.delete', 'board.reorder', 'board.restore'];
+        $board = array_merge($boardView, $boardManage, ['board.publish']);
         $templates = [
             'email_templates.view', 'email_templates.create',
             'email_templates.update', 'email_templates.delete',
@@ -61,7 +64,7 @@ final class CmsRolesSeeder extends Seeder
                 'name' => 'Website Administrator',
                 'description' => 'Manages the public website CMS, its content, inquiries and authorized users.',
                 'permissions' => array_values(array_unique(array_merge(
-                    $view, $editContent, $publish, $inquiries, $complaints, $templates, $access,
+                    $view, $editContent, $publish, $inquiries, $complaints, $templates, $access, $board,
                     ['directory_partners.delete', 'media.delete', 'settings.view', 'settings.update',
                         'website_structure.view', 'website_structure.update'],
                 ))),
@@ -69,12 +72,12 @@ final class CmsRolesSeeder extends Seeder
             'content_editor' => [
                 'name' => 'Content Editor',
                 'description' => 'Creates and edits website content. Cannot publish or delete unless separately granted.',
-                'permissions' => array_values(array_unique(array_merge($view, $editContent))),
+                'permissions' => array_values(array_unique(array_merge($view, $editContent, $boardView, $boardManage))),
             ],
             'publisher_reviewer' => [
                 'name' => 'Publisher / Content Reviewer (reserved)',
                 'description' => 'Reserved for review and publishing only after formal institutional authority is established. No approval power is granted.',
-                'permissions' => $view,
+                'permissions' => array_values(array_unique(array_merge($view, $boardView))),
             ],
             'contact_manager' => [
                 'name' => 'Contact Manager',

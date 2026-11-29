@@ -4,12 +4,16 @@ namespace App\Providers;
 
 use App\Models\AuditArchive;
 use App\Models\AuditLog;
+use App\Models\BoardMember;
+use App\Models\BoardTerm;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\AuditArchivePolicy;
 use App\Policies\AuditLogPolicy;
+use App\Policies\BoardMemberPolicy;
+use App\Policies\BoardTermPolicy;
 use App\Policies\PermissionPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingPolicy;
@@ -38,6 +42,8 @@ class AppServiceProvider extends ServiceProvider
         AuditLog::class => AuditLogPolicy::class,
         AuditArchive::class => AuditArchivePolicy::class,
         Setting::class => SettingPolicy::class,
+        BoardTerm::class => BoardTermPolicy::class,
+        BoardMember::class => BoardMemberPolicy::class,
     ];
 
     public function register(): void

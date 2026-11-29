@@ -9,6 +9,8 @@ use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Admin\AuditArchiveController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BoardMemberController;
+use App\Http\Controllers\Admin\BoardTermController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RoleController;
@@ -51,6 +53,7 @@ use App\Http\Controllers\Public\MediaChildController;
 use App\Http\Controllers\Public\MediaController;
 use App\Http\Controllers\Public\PartnersController;
 use App\Http\Controllers\Public\ProgramsController;
+use App\Http\Controllers\Public\PublicBoardController;
 use App\Http\Controllers\Public\RobotsController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Middleware\EnsureDashboardFeatureAvailable;
@@ -112,7 +115,12 @@ Route::prefix('{locale}')
         Route::get('/about/vision', [AboutChildController::class, 'vision'])->name('public.about.vision');
         Route::get('/about/objectives', [AboutChildController::class, 'objectives'])->name('public.about.objectives');
         Route::get('/about/achievements', [AboutChildController::class, 'achievements'])->name('public.about.achievements');
-        Route::get('/about/board', [AboutChildController::class, 'board'])->name('public.about.board');
+        Route::get('/about/board', [PublicBoardController::class, 'index'])->name('board.index');
+        // Legacy name kept for existing links. Laravel keeps a single name per
+        // method + URI, so the alias is registered as HEAD on the same URI and
+        // generates the identical localized URL.
+        Route::match(['HEAD'], '/about/board', [PublicBoardController::class, 'index'])
+            ->name('public.about.board');
         Route::get('/programs', [ProgramsController::class, 'index'])->name('public.programs');
         Route::get('/media', [MediaCenterController::class, 'index'])->name('public.media.center');
         Route::get('/media/news', [MediaChildController::class, 'news'])->name('public.media.news');
@@ -466,6 +474,50 @@ Route::prefix('{locale}')
 
                 Route::get('settings', [AdminSettingController::class, 'index'])->middleware('permission:settings.view')->name('settings.index');
                 Route::put('settings', [AdminSettingController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
+
+                // Board of directors management. Policies and FormRequests
+                // provide a second authorization boundary behind these gates.
+                Route::prefix('board')->as('board.')->group(function (): void {
+                    Route::get('terms', [BoardTermController::class, 'index'])
+                        ->middleware('permission:board.view')->name('terms.index');
+                    Route::get('terms/create', [BoardTermController::class, 'create'])
+                        ->middleware('permission:board.create')->name('terms.create');
+                    Route::post('terms', [BoardTermController::class, 'store'])
+                        ->middleware('permission:board.create')->name('terms.store');
+                    Route::get('terms/{term}/edit', [BoardTermController::class, 'edit'])
+                        ->middleware('permission:board.update')->name('terms.edit');
+                    Route::put('terms/{term}', [BoardTermController::class, 'update'])
+                        ->middleware('permission:board.update')->name('terms.update');
+                    Route::delete('terms/{term}', [BoardTermController::class, 'destroy'])
+                        ->middleware('permission:board.delete')->name('terms.destroy');
+                    Route::post('terms/{term}/restore', [BoardTermController::class, 'restore'])
+                        ->middleware('permission:board.restore')->name('terms.restore')->withTrashed();
+                    Route::post('terms/{term}/make-current', [BoardTermController::class, 'makeCurrent'])
+                        ->middleware('permission:board.update')->name('terms.make-current');
+                    Route::post('terms/{term}/start-next', [BoardTermController::class, 'startNext'])
+                        ->middleware('permission:board.create')->name('terms.start-next');
+
+                    Route::get('members', [BoardMemberController::class, 'index'])
+                        ->middleware('permission:board.view')->name('members.index');
+                    Route::get('members/create', [BoardMemberController::class, 'create'])
+                        ->middleware('permission:board.create')->name('members.create');
+                    Route::post('members', [BoardMemberController::class, 'store'])
+                        ->middleware('permission:board.create')->name('members.store');
+                    Route::post('members/{term}/reorder', [BoardMemberController::class, 'reorder'])
+                        ->middleware('permission:board.reorder')->name('members.reorder');
+                    Route::get('members/{member}/edit', [BoardMemberController::class, 'edit'])
+                        ->middleware('permission:board.update')->name('members.edit');
+                    Route::put('members/{member}', [BoardMemberController::class, 'update'])
+                        ->middleware('permission:board.update')->name('members.update');
+                    Route::delete('members/{member}', [BoardMemberController::class, 'destroy'])
+                        ->middleware('permission:board.delete')->name('members.destroy');
+                    Route::post('members/{member}/restore', [BoardMemberController::class, 'restore'])
+                        ->middleware('permission:board.restore')->name('members.restore')->withTrashed();
+                    Route::post('members/{member}/publish', [BoardMemberController::class, 'publish'])
+                        ->middleware('permission:board.publish')->name('members.publish');
+                    Route::post('members/{member}/archive', [BoardMemberController::class, 'archive'])
+                        ->middleware('permission:board.update')->name('members.archive');
+                });
             });
         });
 
