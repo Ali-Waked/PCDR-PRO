@@ -26,6 +26,8 @@ final class MediaPickerRequest extends FormRequest
             'sort' => ['nullable', 'string', 'in:newest,oldest,name'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:24'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'album_id' => ['nullable', 'integer', 'min:1', 'exists:homepage_section_items,id'],
+            'album_filter' => ['nullable', 'string', 'in:all,attached,available'],
         ];
     }
 
@@ -36,6 +38,7 @@ final class MediaPickerRequest extends FormRequest
             'type.in' => 'Select a supported media type.',
             'sort.in' => 'Select a supported sort order.',
             'per_page.max' => 'The media picker can show at most 24 records at a time.',
+            'album_filter.in' => 'Select a supported gallery filter.',
         ];
     }
 }

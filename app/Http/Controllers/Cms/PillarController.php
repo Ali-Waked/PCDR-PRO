@@ -8,6 +8,7 @@ use App\Enums\ContentStatus;
 use App\Http\Requests\Cms\PillarRequest;
 use App\Models\StrategicPillar;
 use App\Services\CmsAccess;
+use App\Services\HomepageService;
 use App\Services\PublicContentService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -100,7 +101,7 @@ final class PillarController extends ContentController
 
     protected function afterSave(Model $record, array $data): void
     {
-        PublicContentService::forgetGoalsCache();
+        $this->flushStrategicGoalCaches();
     }
 
     /**
@@ -210,7 +211,7 @@ final class PillarController extends ContentController
 
         $this->revision($record, $request, 'status_changed');
         $this->recordAudit('status_changed', $record, $before, ['status' => $target->value]);
-        PublicContentService::forgetGoalsCache();
+        $this->flushStrategicGoalCaches();
 
         return back()->with('flash', ['success' => __('website.cms.status_updated')]);
     }
@@ -230,7 +231,7 @@ final class PillarController extends ContentController
             }
         });
 
-        PublicContentService::forgetGoalsCache();
+        $this->flushStrategicGoalCaches();
 
         return back()->with('flash', ['success' => __('website.cms.saved')]);
     }
@@ -238,9 +239,15 @@ final class PillarController extends ContentController
     public function destroy(string $locale, int $content): RedirectResponse
     {
         $response = parent::destroy($locale, $content);
-        PublicContentService::forgetGoalsCache();
+        $this->flushStrategicGoalCaches();
 
         return $response;
+    }
+
+    private function flushStrategicGoalCaches(): void
+    {
+        PublicContentService::forgetGoalsCache();
+        app(HomepageService::class)->flush();
     }
 
     /** @return array<string, int> */

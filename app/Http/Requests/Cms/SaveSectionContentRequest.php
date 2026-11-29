@@ -78,6 +78,9 @@ final class SaveSectionContentRequest extends FormRequest
             'is_featured' => ['sometimes', 'boolean'],
             'is_published' => ['sometimes', 'boolean'],
             'motif_key' => ['nullable', 'string', 'max:32'],
+            'event_date' => ['nullable', 'date_format:Y-m-d'],
+            'album_status' => ['nullable', 'string', 'in:'.implode(',', (array) config('cms.album_statuses', []))],
+            'strategic_pillar_id' => ['nullable', 'integer', 'min:1', 'exists:strategic_pillars,id'],
             'display_start_at' => ['nullable', 'date'],
             'display_end_at' => ['nullable', 'date', 'after_or_equal:display_start_at'],
             'numeric_value' => ['nullable', 'numeric'],
@@ -120,6 +123,10 @@ final class SaveSectionContentRequest extends FormRequest
 
             if ($contentType === 'albums') {
                 $this->validateAlbumKey($validator, $sectionKey);
+            }
+
+            if ($contentType !== 'stories' && $this->filled('strategic_pillar_id')) {
+                $validator->errors()->add('strategic_pillar_id', 'Only success stories can select a strategic goal.');
             }
 
             if ($contentType === 'links') {

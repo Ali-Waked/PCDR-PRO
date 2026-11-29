@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\Media;
+
 /**
  * Server-side allowlist sanitiser for the structured content editor.
  *
@@ -28,7 +30,21 @@ final class RichText
     /** @var list<string> */
     private const SAFE_ALIGNMENTS = ['left', 'right', 'center', 'justify', 'start', 'end'];
 
-    public static function clean(?string $html): string
+    public static function clean(?string $html, ?string $locale = null): string
+    {
+        return self::sanitize($html, $locale, true);
+    }
+
+    /**
+     * Sanitise editor HTML for persistence without freezing signed media URLs
+     * into the stored value. Public rendering resolves those URLs again.
+     */
+    public static function cleanForStorage(?string $html): string
+    {
+        return self::sanitize($html, null, false);
+    }
+
+    private static function sanitize(?string $html, ?string $locale, bool $rewriteMediaUrls): string
     {
         if ($html === null || trim($html) === '') {
             return '';
@@ -72,7 +88,7 @@ final class RichText
             return self::stripFallback($html);
         }
 
-        self::prune($root, $allowed, $allowedAttributes, $removedTags);
+        self::prune($root, $allowed, $allowedAttributes, $removedTags, $locale, $rewriteMediaUrls);
 
         $output = '';
         foreach ($root->childNodes as $node) {
@@ -85,14 +101,14 @@ final class RichText
     /**
      * Sanitised HTML that is safe to pass to v-html on public pages.
      */
-    public static function render(?string $html): string
+    public static function render(?string $html, ?string $locale = null): string
     {
-        return self::clean($html);
+        return self::clean($html, $locale);
     }
 
-    public static function plainText(?string $html): string
+    public static function plainText(?string $html, ?string $locale = null): string
     {
-        return trim(html_entity_decode(strip_tags(self::clean($html)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        return trim(html_entity_decode(strip_tags(self::clean($html, $locale)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     /**
@@ -100,8 +116,14 @@ final class RichText
      * @param  list<string>  $allowedAttributes
      * @param  list<string>  $removedTags
      */
-    private static function prune(\DOMNode $node, array $allowed, array $allowedAttributes, array $removedTags): void
-    {
+    private static function prune(
+        \DOMNode $node,
+        array $allowed,
+        array $allowedAttributes,
+        array $removedTags,
+        ?string $locale = null,
+        bool $rewriteMediaUrls = true,
+    ): void {
         /** @var list<\DOMNode> $children */
         $children = [];
         foreach ($node->childNodes as $child) {
@@ -119,13 +141,13 @@ final class RichText
                 }
 
                 if (! in_array($tag, $allowed, true)) {
-                    self::prune($child, $allowed, $allowedAttributes, $removedTags);
+                    self::prune($child, $allowed, $allowedAttributes, $removedTags, $locale, $rewriteMediaUrls);
                     self::unwrap($child);
 
                     continue;
                 }
 
-                self::sanitizeAttributes($child, $allowedAttributes);
+                self::sanitizeAttributes($child, $allowedAttributes, $locale, $rewriteMediaUrls);
             } elseif ($child instanceof \DOMComment
                 || $child instanceof \DOMProcessingInstruction
                 || $child instanceof \DOMCdataSection
@@ -135,13 +157,17 @@ final class RichText
                 continue;
             }
 
-            self::prune($child, $allowed, $allowedAttributes, $removedTags);
+            self::prune($child, $allowed, $allowedAttributes, $removedTags, $locale, $rewriteMediaUrls);
         }
     }
 
     /** @param  list<string>  $allowedAttributes */
-    private static function sanitizeAttributes(\DOMElement $element, array $allowedAttributes): void
-    {
+    private static function sanitizeAttributes(
+        \DOMElement $element,
+        array $allowedAttributes,
+        ?string $locale = null,
+        bool $rewriteMediaUrls = true,
+    ): void {
         $tag = strtolower($element->tagName);
 
         /** @var list<array{0: string, 1: string}> $attributes */
@@ -192,12 +218,39 @@ final class RichText
             }
 
             if ($name === 'src' && $tag === 'img') {
-                $safe = self::safeUrl($value, true);
+                $mediaId = $element->getAttribute('data-media-id');
+                $media = ctype_digit($mediaId) ? Media::query()->find((int) $mediaId) : null;
 
-                if ($safe === null) {
-                    $element->removeAttribute($attributeName);
+                if ($media instanceof Media) {
+                    // Storage keeps a stable marker; rendering resolves the
+                    // current signed URL so expiring signatures are never
+                    // frozen into the database.
+                    $element->setAttribute(
+                        'src',
+                        $rewriteMediaUrls ? MediaUrl::for($media, $locale) : 'media-id:'.$media->getKey(),
+                    );
                 } else {
-                    $element->setAttribute('src', $safe);
+                    if ($mediaId !== '') {
+                        $element->removeAttribute('data-media-id');
+                    }
+
+                    $safe = self::safeUrl($value, true);
+
+                    if ($safe === null) {
+                        $element->removeAttribute($attributeName);
+                    } else {
+                        $element->setAttribute('src', $safe);
+                    }
+                }
+
+                continue;
+            }
+
+            if ($name === 'data-media-id' && $tag === 'img') {
+                $mediaId = self::decodeValue($value);
+
+                if (! ctype_digit($mediaId) || Media::query()->find((int) $mediaId) === null) {
+                    $element->removeAttribute($attributeName);
                 }
 
                 continue;
@@ -408,7 +461,8 @@ final class RichText
 
         return array_values(array_filter(
             array_map(static fn (mixed $value): string => is_string($value) ? strtolower(trim($value)) : '', $values),
-            static fn (string $value): bool => $value !== '' && preg_match('/^[a-z0-9]+$/', $value) === 1,
+            static fn (string $value): bool => $value !== ''
+                && preg_match('/^[a-z0-9][a-z0-9_-]*$/', $value) === 1,
         ));
     }
 }

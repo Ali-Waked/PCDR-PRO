@@ -11,6 +11,8 @@ use App\Models\ContentRevision;
 use App\Models\Media;
 use App\Services\AuditService;
 use App\Services\CmsAccess;
+use App\Services\HomepageService;
+use App\Services\PublicContentService;
 use App\Services\TranslationSaver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -227,6 +229,7 @@ abstract class ContentController extends Controller
         $this->afterSave($record, $data);
         $this->revision($record, $request, 'created');
         $this->recordAudit('created', $record, null, ['status' => $data['status']]);
+        $this->flushPublicContent();
 
         return to_route($this->routeBase.'.edit', ['locale' => $locale, 'content' => $record->getKey()])
             ->with('flash', ['success' => __('website.cms.saved')]);
@@ -266,6 +269,7 @@ abstract class ContentController extends Controller
         $this->afterSave($record, $data);
         $this->revision($record, $request, 'updated');
         $this->recordAudit('updated', $record, $before, $this->auditSnapshot($record));
+        $this->flushPublicContent();
 
         return back()->with('flash', ['success' => __('website.cms.saved')]);
     }
@@ -283,6 +287,7 @@ abstract class ContentController extends Controller
         $before = $this->auditSnapshot($record);
         $record->delete();
         $this->recordAudit('deleted', $record, $before);
+        $this->flushPublicContent();
 
         return to_route($this->routeBase.'.index', ['locale' => $locale])
             ->with('flash', ['success' => __('website.cms.archived')]);
@@ -310,6 +315,7 @@ abstract class ContentController extends Controller
         );
 
         $this->recordAudit('status_changed', $record, $before, ['status' => $target->value]);
+        $this->flushPublicContent();
 
         return back()->with('flash', ['success' => __('website.cms.status_updated')]);
     }
@@ -335,6 +341,16 @@ abstract class ContentController extends Controller
         }
 
         $this->authorizeCms($this->transitionPermission(ContentStatus::Draft, $target));
+    }
+
+    /**
+     * Authoritative CMS records feed public homepage sections, so every write
+     * must invalidate both the homepage snapshot and the derived goals cache.
+     */
+    protected function flushPublicContent(): void
+    {
+        app(HomepageService::class)->flush();
+        PublicContentService::forgetGoalsCache();
     }
 
     /** @param mixed $before @param mixed $after */

@@ -759,7 +759,7 @@ final class HomepagePrototypeContentSeeder extends Seeder
     {
         return [
             'story-1' => [
-                'order' => 0, 'motif' => 'm-bars',
+                'order' => 0, 'motif' => 'm-bars', 'featured' => true,
                 'ar' => [
                     'title' => 'مشروع منزلي يعيد الدخل لأسرة',
                     'body' => 'برنامج التمكين الاقتصادي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.',
@@ -770,7 +770,7 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 ],
             ],
             'story-2' => [
-                'order' => 1, 'motif' => 'm-wheat',
+                'order' => 1, 'motif' => 'm-wheat', 'featured' => true,
                 'ar' => [
                     'title' => 'مطبخ مجتمعي يخدم الحي',
                     'body' => 'برنامج الأمن الغذائي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.',
@@ -781,7 +781,7 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 ],
             ],
             'story-3' => [
-                'order' => 2, 'motif' => 'm-home',
+                'order' => 2, 'motif' => 'm-home', 'featured' => true,
                 'ar' => [
                     'title' => 'دعم نفسي واجتماعي للأطفال',
                     'body' => 'برنامج الحماية والرعاية. تُنشر القصة بعد موافقة ولي الأمر وبما يحمي خصوصية الطفل.',

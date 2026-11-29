@@ -7,7 +7,7 @@ const props = defineProps({
     sections: { type: Array, default: () => [] },
 })
 
-const { locale } = useI18n()
+const { locale, formatDate } = useI18n()
 const content = useHomepageContent(() => props.sections)
 
 // Publications are not a homepage tab; news and projects come from the CMS.
@@ -17,9 +17,11 @@ const GRADIENTS = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6']
 const chrome = computed(() => (locale.value === 'ar' ? {
     group: 'الأخبار والمشاريع',
     readMore: 'أكمل القراءة',
+    minutes: 'دقيقة قراءة',
 } : {
     group: 'News and projects',
     readMore: 'Read more',
+    minutes: 'min read',
 }))
 
 const section = computed(() => content.section('news'))
@@ -32,11 +34,18 @@ const tabs = computed(() => TAB_KEYS
 
 function entry(item, index) {
     const url = content.safeUrl(content.text(item, 'url'))
+    const eventDate = content.text(item, 'eventDate')
+    const readingTime = Number(item?.readingTime ?? 0)
+
     return {
         key: content.text(item, 'key', `news-${index + 1}`),
         title: content.text(item, 'title'),
-        dateLabel: content.text(item, 'dateLabel'),
-        body: content.text(item, 'body') || content.text(item, 'caption'),
+        dateLabel: content.text(item, 'dateLabel')
+            || (eventDate ? formatDate(eventDate) : ''),
+        bodyHtml: typeof item?.body === 'string' ? item.body : '',
+        shortDescription: content.text(item, 'shortDescription'),
+        caption: content.text(item, 'caption'),
+        readingTime: readingTime > 0 ? `${readingTime} ${chrome.value.minutes}` : '',
         ctaLabel: content.text(item, 'ctaLabel') || (url ? chrome.value.readMore : ''),
         motifKey: content.text(item, 'motifKey') || 'm-sun',
         gradient: GRADIENTS[index % GRADIENTS.length],
@@ -140,15 +149,18 @@ function onKeydown(event, index) {
                             </div>
                             <h3 v-if="panels[tab.id].featured.title">{{ panels[tab.id].featured.title }}</h3>
                             <div v-if="panels[tab.id].featured.dateLabel" class="date"><svg class="ico" aria-hidden="true"><use href="#i-cal" /></svg>{{ panels[tab.id].featured.dateLabel }}</div>
-                            <p v-if="panels[tab.id].featured.body || panels[tab.id].featured.ctaLabel">
-                                {{ panels[tab.id].featured.body }}
+                            <div v-if="panels[tab.id].featured.readingTime" class="date">{{ panels[tab.id].featured.readingTime }}</div>
+                            <div v-if="panels[tab.id].featured.shortDescription || panels[tab.id].featured.bodyHtml || panels[tab.id].featured.caption || panels[tab.id].featured.ctaLabel" class="news-copy">
+                                <p v-if="panels[tab.id].featured.shortDescription">{{ panels[tab.id].featured.shortDescription }}</p>
+                                <div v-if="panels[tab.id].featured.bodyHtml" v-html="panels[tab.id].featured.bodyHtml" />
+                                <p v-else-if="panels[tab.id].featured.caption">{{ panels[tab.id].featured.caption }}</p>
                                 <a
                                     v-if="panels[tab.id].featured.url"
                                     class="more"
                                     :href="panels[tab.id].featured.url"
                                 >{{ panels[tab.id].featured.ctaLabel }}</a>
                                 <span v-else-if="panels[tab.id].featured.ctaLabel" class="more">{{ panels[tab.id].featured.ctaLabel }}</span>
-                            </p>
+                            </div>
                         </article>
                         <ul v-if="panels[tab.id].list.length" class="list">
                             <li v-for="item in panels[tab.id].list" :key="item.key" class="li">
@@ -159,6 +171,7 @@ function onKeydown(event, index) {
                                         <span v-else>{{ item.title }}</span>
                                     </h4>
                                     <div v-if="item.dateLabel" class="date"><svg class="ico" aria-hidden="true"><use href="#i-cal" /></svg>{{ item.dateLabel }}</div>
+                                    <p v-if="item.shortDescription" class="news-copy__summary">{{ item.shortDescription }}</p>
                                 </div>
                             </li>
                         </ul>
@@ -168,3 +181,10 @@ function onKeydown(event, index) {
         </div>
     </section>
 </template>
+
+<style scoped>
+.news-copy { display: grid; gap: 6px; }
+.news-copy__summary { margin: 0; }
+.news-copy__summary, .news-copy :deep(p) { line-height: 1.7; }
+.news-copy :deep(img), .news-copy :deep(iframe) { max-width: 100%; }
+</style>

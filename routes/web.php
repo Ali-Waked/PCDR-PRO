@@ -65,6 +65,11 @@ $sectionPattern = implode('|', array_map(
     array_keys((array) config('cms_structure.sections', [])),
 ));
 
+$editorialPattern = implode('|', array_map(
+    static fn (string $key): string => preg_quote($key, '/'),
+    array_keys((array) config('cms_structure.editorial_sections', [])),
+));
+
 Route::get('/', function () {
     $locale = app(SiteSettings::class)->value(
         'website.default_language',
@@ -95,7 +100,7 @@ Route::post('/webhooks/inbound/{integration:key}', [WebhookController::class, 'i
 
 Route::prefix('{locale}')
     ->where(['locale' => 'ar|en'])
-    ->group(function () use ($sectionPattern): void {
+    ->group(function () use ($sectionPattern, $editorialPattern): void {
         // Single route registration: a duplicate same-URI route overwrites the
         // method/URI match and can drop the earlier name from the route collection.
         Route::get('/', HomeController::class)->name('public.home');
@@ -125,7 +130,7 @@ Route::prefix('{locale}')
             ->middleware('throttle:10,5')
             ->name('public.complaints.store');
 
-        Route::prefix('cms')->name('cms.')->group(function () use ($sectionPattern): void {
+        Route::prefix('cms')->name('cms.')->group(function () use ($sectionPattern, $editorialPattern): void {
             Route::middleware('throttle:10,5')->group(function (): void {
                 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
                 Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
@@ -135,7 +140,7 @@ Route::prefix('{locale}')
             // Every CMS route is protected by the `cms` middleware below,
             // which redirects guests to the real localized `cms.login` route.
             // Account status is enforced before permission evaluation.
-            Route::middleware('account.active')->group(function () use ($sectionPattern): void {
+            Route::middleware('account.active')->group(function () use ($sectionPattern, $editorialPattern): void {
                 Route::get('/', DashboardController::class)->middleware('cms:pillars.view')->name('dashboard');
 
                 // Homepage content is managed exclusively through the centralized
@@ -155,8 +160,9 @@ Route::prefix('{locale}')
                 Route::post('/content-management/sections/reorder', [StructureController::class, 'reorder'])
                     ->middleware('cms:website_structure.update')->name('content-management.sections.reorder');
 
-                // Typed content editing for predefined sections. The route
-                // constraint prevents arbitrary section identifiers.
+                // Typed content editing for predefined sections. The homepage
+                // settings surface exposes only hero and impact; other sections
+                // are linked from their authoritative CMS modules.
                 Route::get('/content/{section}', [SectionContentController::class, 'index'])
                     ->middleware('cms:homepage.view')->name('content.index')->where('section', $sectionPattern);
                 Route::post('/content/{section}', [SectionContentController::class, 'store'])
@@ -175,6 +181,25 @@ Route::prefix('{locale}')
                     ->middleware('cms:homepage.update')->name('content.toggle')->where('section', $sectionPattern);
                 Route::post('/content/{section}/{sectionItem}/images', [SectionContentController::class, 'attachAlbumImages'])
                     ->middleware('cms:homepage.update')->name('content.album.images')->where('section', 'albums');
+
+                // Stories and albums are edited in dedicated surfaces that reuse
+                // the same typed section storage. No parallel table is created.
+                Route::prefix('editorial/{section}')->name('editorial.')->group(function () use ($editorialPattern): void {
+                    Route::get('/', [SectionContentController::class, 'index'])
+                        ->middleware('cms:homepage.view')->name('index')->where('section', $editorialPattern);
+                    Route::post('/', [SectionContentController::class, 'store'])
+                        ->middleware('cms:homepage.update')->name('store')->where('section', $editorialPattern);
+                    Route::post('/reorder', [SectionContentController::class, 'reorder'])
+                        ->middleware('cms:homepage.update')->name('reorder')->where('section', $editorialPattern);
+                    Route::put('/{sectionItem}', [SectionContentController::class, 'update'])
+                        ->middleware('cms:homepage.update')->name('update')->where('section', $editorialPattern);
+                    Route::delete('/{sectionItem}', [SectionContentController::class, 'destroy'])
+                        ->middleware('cms:homepage.update')->name('destroy')->where('section', $editorialPattern);
+                    Route::patch('/{sectionItem}/toggle', [SectionContentController::class, 'toggle'])
+                        ->middleware('cms:homepage.update')->name('toggle')->where('section', $editorialPattern);
+                    Route::post('/{sectionItem}/images', [SectionContentController::class, 'attachAlbumImages'])
+                        ->middleware('cms:homepage.update')->name('album.images')->where('section', 'albums');
+                });
 
                 Route::middleware('cms:pillars.view')->group(function (): void {
                     Route::get('/pillars', [CmsPillarController::class, 'index'])->name('pillars.index');

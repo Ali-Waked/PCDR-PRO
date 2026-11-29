@@ -12,6 +12,8 @@ const props = defineProps({
     media: { type: Array, default: () => [] },
     sources: { type: Array, default: () => [] },
     organization: { type: Object, default: null },
+    goals: { type: Array, default: () => [] },
+    albumStatuses: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({}) },
 })
 

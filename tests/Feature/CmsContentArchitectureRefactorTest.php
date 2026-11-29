@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\MediaType;
+use App\Enums\ProjectStatus;
+use App\Models\Article;
 use App\Models\HomepageSection;
 use App\Models\Media;
 use App\Models\Permission;
 use App\Models\Program;
+use App\Models\Project;
 use App\Models\Role;
 use App\Models\StrategicPillar;
 use App\Models\User;
 use App\Services\AccessManagementService;
 use App\Services\HomepageService;
+use App\Services\PublicContentService;
+use App\Services\WebsiteStructureService;
 use App\Support\MediaUrl;
 use App\Support\ReadingTime;
 use App\Support\RichText;
@@ -39,7 +45,7 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         app(HomepageService::class)->flush();
     }
 
-    public function test_homepage_settings_exposes_seven_independent_section_switches(): void
+    public function test_homepage_settings_exposes_only_hero_and_impact_controls(): void
     {
         $editor = $this->editor(['website_structure.view', 'website_structure.update']);
 
@@ -49,8 +55,8 @@ final class CmsContentArchitectureRefactorTest extends TestCase
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('Cms/HomepageSettings/Index')
                 ->where('sections.0.key', 'hero')
-                ->where('sections.6.key', 'programs')
-                ->has('sections', 7)
+                ->where('sections.1.key', 'impact')
+                ->has('sections', 2)
                 ->where('can.update', true));
 
         $this->actingAs($editor)
@@ -63,13 +69,12 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         $this->actingAs($editor)
             ->patch(route('cms.content-management.sections.toggle', [
                 'locale' => 'en',
-                'homepageSection' => 'albums',
+                'homepageSection' => 'impact',
             ]), ['enabled' => false])
             ->assertRedirect();
 
         $this->assertFalse($this->section('hero')->fresh()->is_enabled);
-        $this->assertFalse($this->section('albums')->fresh()->is_enabled);
-        $this->assertTrue($this->section('impact')->fresh()->is_enabled);
+        $this->assertFalse($this->section('impact')->fresh()->is_enabled);
         $this->assertTrue($this->section('news')->fresh()->is_enabled);
         $this->assertTrue($this->section('programs')->fresh()->is_enabled);
 
@@ -360,6 +365,438 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         );
     }
 
+    public function test_stories_share_editorial_fields_and_keep_stable_media_markers(): void
+    {
+        Storage::fake('public');
+
+        $editor = $this->editor(['homepage.view', 'homepage.update']);
+        $cover = $this->publicImage('story-cover.png');
+        $goal = $this->strategicGoal('Resilience goal');
+        $body = '<p>'.str_repeat('story ', 440).'</p>'
+            .'<p><img src="'.MediaUrl::for($cover, 'en').'" data-media-id="'.$cover->id.'" alt="Field work"></p>'
+            .'<script>alert(1)</script>';
+
+        $this->actingAs($editor)
+            ->post(route('cms.editorial.store', ['locale' => 'en', 'section' => 'stories']), [
+                'item_type' => 'inline',
+                'media_id' => $cover->id,
+                'is_featured' => true,
+                'is_published' => true,
+                'sort_order' => 1,
+                'strategic_pillar_id' => $goal->id,
+                'translations' => [
+                    'en' => [
+                        'title' => 'A community-led recovery',
+                        'summary' => 'How local teams rebuilt essential services.',
+                        'body' => $body,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $story = $this->section('stories')->items()->firstOrFail();
+        $storedBody = (string) $story->t('body', 'en');
+
+        $this->assertSame($goal->id, $story->strategic_pillar_id);
+        $this->assertTrue($story->is_featured);
+        $this->assertStringContainsString('src="media-id:'.$cover->id.'"', $storedBody);
+        $this->assertStringContainsString('data-media-id="'.$cover->id.'"', $storedBody);
+        $this->assertStringNotContainsString('<script', $storedBody);
+
+        $rendered = RichText::render($storedBody, 'en');
+        $this->assertStringNotContainsString('media-id:', $rendered);
+        $this->assertStringContainsString('/storage/tests/story-cover.png', $rendered);
+
+        $public = $this->findItem(
+            app(HomepageService::class)->sections('en'),
+            'A community-led recovery',
+        );
+
+        $this->assertIsArray($public);
+        $this->assertSame('How local teams rebuilt essential services.', $public['shortDescription']);
+        $this->assertSame(2, $public['readingTime']);
+        $this->assertSame($cover->id, $public['media']['id']);
+        $this->assertSame('Resilience goal', $public['strategicGoal']['title']);
+
+        $this->actingAs($editor)
+            ->put(route('cms.editorial.update', [
+                'locale' => 'en',
+                'section' => 'stories',
+                'sectionItem' => $story,
+            ]), [
+                'item_type' => 'inline',
+                'is_featured' => true,
+                'is_published' => true,
+                'sort_order' => 1,
+                'strategic_pillar_id' => $goal->id,
+                'translations' => [
+                    'en' => [
+                        'title' => 'A revised community recovery',
+                        'summary' => 'A revised account of the same work.',
+                        'body' => '<p>'.str_repeat('revised ', 220).'</p>',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $revisedBody = (string) $story->fresh()->t('body', 'en');
+        $this->assertStringNotContainsString('<img', $revisedBody);
+
+        $revised = $this->findItem(
+            app(HomepageService::class)->sections('en'),
+            'A revised community recovery',
+        );
+        $this->assertIsArray($revised);
+        $this->assertSame(1, $revised['readingTime']);
+        $this->assertSame('A revised account of the same work.', $revised['shortDescription']);
+    }
+
+    public function test_news_and_projects_are_hydrated_from_authoritative_modules_and_invalidate_cache(): void
+    {
+        $editor = $this->editor([
+            'news.view', 'news.update', 'news.publish',
+            'projects.view', 'programs.view', 'programs.publish',
+        ]);
+        $article = $this->article('Authoritative news headline');
+        $project = $this->project('Authoritative project headline');
+
+        $before = app(HomepageService::class)->sections('en');
+        $this->assertNull($this->findItem($before, 'Authoritative news headline'));
+        $this->assertNull($this->findItem($before, 'Authoritative project headline'));
+
+        $this->actingAs($editor)
+            ->post(route('cms.news.status', ['locale' => 'en', 'content' => $article]), ['status' => 'published'])
+            ->assertRedirect();
+        $this->actingAs($editor)
+            ->post(route('cms.projects.status', ['locale' => 'en', 'content' => $project]), ['status' => 'published'])
+            ->assertRedirect();
+
+        $after = app(HomepageService::class)->sections('en');
+        $news = $this->findItem($after, 'Authoritative news headline');
+        $publishedProject = $this->findItem($after, 'Authoritative project headline');
+
+        $this->assertIsArray($news);
+        $this->assertSame('article', $news['type']);
+        $this->assertSame('Authoritative news summary.', $news['shortDescription']);
+        $this->assertSame(2, $news['readingTime']);
+        $this->assertNotNull($news['publishedAt']);
+
+        $this->assertIsArray($publishedProject);
+        $this->assertSame('project', $publishedProject['type']);
+        $this->assertSame('Authoritative project summary.', $publishedProject['shortDescription']);
+        $this->assertNotNull($publishedProject['publishedAt']);
+    }
+
+    public function test_authoritative_sections_point_to_their_own_cms_modules(): void
+    {
+        $sections = collect(app(WebsiteStructureService::class)->structure('en')['sections'])
+            ->keyBy(static fn (array $section): string => (string) $section['key']);
+
+        $this->assertSame(
+            route('cms.content.index', ['locale' => 'en', 'section' => 'hero']),
+            $sections['hero']['manageUrl'],
+        );
+        $this->assertSame(
+            route('cms.content.index', ['locale' => 'en', 'section' => 'impact']),
+            $sections['impact']['manageUrl'],
+        );
+        $this->assertSame(route('cms.news.index', ['locale' => 'en']), $sections['news']['manageUrl']);
+        $this->assertSame(route('cms.projects.index', ['locale' => 'en']), $sections['latest_projects']['manageUrl']);
+        $this->assertSame(route('cms.pillars.index', ['locale' => 'en']), $sections['program_areas']['manageUrl']);
+        $this->assertSame(route('cms.programs.index', ['locale' => 'en']), $sections['interventions']['manageUrl']);
+        $this->assertSame(
+            route('cms.editorial.index', ['locale' => 'en', 'section' => 'stories']),
+            $sections['stories']['manageUrl'],
+        );
+        $this->assertSame(
+            route('cms.editorial.index', ['locale' => 'en', 'section' => 'albums']),
+            $sections['albums']['manageUrl'],
+        );
+    }
+
+    public function test_strategic_goals_and_programs_use_authoritative_records_and_invalidate_caches(): void
+    {
+        $editor = $this->editor(['pillars.view', 'pillars.unpublish', 'programs.view']);
+        $goal = $this->strategicGoal('Food security goal');
+        $program = Program::query()->create([
+            'strategic_pillar_id' => $goal->id,
+            'status' => 'published',
+            'published_at' => now(),
+            'display_order' => 2,
+        ]);
+        $program->translations()->create([
+            'locale' => 'en',
+            'slug' => 'food-security-program',
+            'title' => 'Food security programme',
+            'summary' => 'A published programme summary.',
+        ]);
+
+        $before = app(HomepageService::class)->sections('en');
+        $programItems = collect($this->sectionItems($before, 'programs'));
+        $this->assertNotNull($programItems->firstWhere('title', 'Food security programme'));
+        $this->assertNotNull($programItems->firstWhere('title', 'Food security goal'));
+        $this->assertContains(
+            'Food security goal',
+            array_column(app(PublicContentService::class)->aboutObjectives('en')['goals'], 'title'),
+        );
+
+        $this->actingAs($editor)
+            ->post(route('cms.pillars.status', ['locale' => 'en', 'content' => $goal]), ['status' => 'draft'])
+            ->assertRedirect();
+
+        $after = app(HomepageService::class)->sections('en');
+        $programItems = collect($this->sectionItems($after, 'programs'));
+        $this->assertNull($programItems->firstWhere('title', 'Food security goal'));
+        $this->assertNotNull($programItems->firstWhere('title', 'Food security programme'));
+        $this->assertNotContains(
+            'Food security goal',
+            array_column(app(PublicContentService::class)->aboutObjectives('en')['goals'], 'title'),
+        );
+    }
+
+    public function test_gallery_editorial_operations_reorder_publish_unpublish_delete_and_preserve_media(): void
+    {
+        Storage::fake('public');
+
+        $editor = $this->editor(['homepage.view', 'homepage.update']);
+        $cover = $this->publicImage('album-cover.png');
+        $first = $this->publicImage('album-one.png');
+        $second = $this->publicImage('album-two.png');
+
+        $this->actingAs($editor)
+            ->post(route('cms.editorial.store', ['locale' => 'en', 'section' => 'albums']), [
+                'item_type' => 'inline',
+                'media_id' => $cover->id,
+                'event_date' => '2026-11-29',
+                'album_status' => 'ongoing',
+                'is_published' => true,
+                'sort_order' => 1,
+                'translations' => [
+                    'en' => [
+                        'title' => 'Field visit album',
+                        'summary' => 'Photos from the field visit.',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $album = $this->section('albums')->items()->whereNull('parent_item_id')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^album-[a-z0-9]+$/', (string) $album->item_key);
+        $this->assertSame('2026-11-29', $album->event_date?->toDateString());
+        $this->assertSame('ongoing', $album->album_status);
+
+        $this->actingAs($editor)
+            ->post(route('cms.editorial.album.images', [
+                'locale' => 'en',
+                'section' => 'albums',
+                'sectionItem' => $album,
+            ]), ['media_ids' => [$first->id, $second->id]])
+            ->assertRedirect();
+
+        $images = $album->children()->orderBy('sort_order')->get();
+        $this->assertCount(2, $images);
+
+        $this->actingAs($editor)
+            ->post(route('cms.editorial.reorder', ['locale' => 'en', 'section' => 'albums']), [
+                'order' => [
+                    ['id' => $images[0]->id, 'sort_order' => 2],
+                    ['id' => $images[1]->id, 'sort_order' => 1],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(2, $images[0]->fresh()->sort_order);
+        $this->assertSame(1, $images[1]->fresh()->sort_order);
+
+        $this->actingAs($editor)
+            ->patch(route('cms.editorial.toggle', [
+                'locale' => 'en',
+                'section' => 'albums',
+                'sectionItem' => $images[0],
+            ]), ['enabled' => false])
+            ->assertRedirect();
+
+        $publicAlbum = collect(app(HomepageService::class)->visibleSection('albums', 'en')['items'])
+            ->firstWhere('key', $album->item_key);
+        $this->assertIsArray($publicAlbum);
+        $this->assertSame('2026-11-29', $publicAlbum['eventDate']);
+        $this->assertSame('ongoing', $publicAlbum['albumStatus']);
+        $this->assertSame('Photos from the field visit.', $publicAlbum['shortDescription']);
+        $this->assertCount(1, $publicAlbum['images']);
+        $this->assertSame($images[1]->id, $publicAlbum['images'][0]['id']);
+
+        $this->actingAs($editor)
+            ->patch(route('cms.editorial.toggle', [
+                'locale' => 'en',
+                'section' => 'albums',
+                'sectionItem' => $album,
+            ]), ['enabled' => false])
+            ->assertRedirect();
+
+        $this->assertNull(collect(app(HomepageService::class)->visibleSection('albums', 'en')['items'])
+            ->firstWhere('key', $album->item_key));
+
+        $this->actingAs($editor)
+            ->delete(route('cms.editorial.destroy', [
+                'locale' => 'en',
+                'section' => 'albums',
+                'sectionItem' => $album,
+            ]))
+            ->assertRedirect();
+
+        $this->assertSame(0, $album->children()->count());
+        $this->assertDatabaseHas('media', ['id' => $cover->id]);
+        $this->assertDatabaseHas('media', ['id' => $first->id]);
+        $this->assertDatabaseHas('media', ['id' => $second->id]);
+    }
+
+    public function test_media_picker_search_sort_type_and_album_filters_are_server_side(): void
+    {
+        Storage::fake('public');
+
+        $editor = $this->editor(['media.view', 'homepage.view', 'homepage.update']);
+        $alpha = $this->publicImage('alpha.png');
+        $beta = $this->publicImage('beta.png');
+        $gamma = $this->publicImage('gamma.png');
+        $restricted = $this->publicImage('restricted.png', true);
+        $alpha->translations()->create([
+            'locale' => 'en',
+            'caption' => 'Alpha caption',
+            'alt_text' => 'Alpha alt text',
+        ]);
+
+        $document = Media::query()->create([
+            'uuid' => (string) Str::ulid(),
+            'disk' => 'public',
+            'path' => 'tests/policy.pdf',
+            'type' => MediaType::Document->value,
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 1,
+            'checksum' => hash('sha256', 'policy.pdf'),
+            'original_name' => 'policy.pdf',
+            'is_restricted' => false,
+        ]);
+
+        $album = $this->section('albums')->items()->create([
+            'item_type' => 'inline',
+            'item_key' => 'album-picker',
+            'is_published' => true,
+            'sort_order' => 1,
+        ]);
+        $this->section('albums')->items()->create([
+            'item_type' => 'inline',
+            'media_id' => $alpha->id,
+            'parent_item_id' => $album->id,
+            'item_key' => 'image-picker',
+            'is_published' => true,
+            'sort_order' => 1,
+        ]);
+
+        $picker = route('cms.media.picker', ['locale' => 'en']);
+
+        $this->actingAs($editor)
+            ->getJson($picker.'?q=Alpha')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $alpha->id);
+
+        $this->actingAs($editor)
+            ->getJson($picker.'?sort=oldest')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $alpha->id)
+            ->assertJsonMissing(['id' => $restricted->id]);
+
+        $this->actingAs($editor)
+            ->getJson($picker.'?sort=name')
+            ->assertOk()
+            ->assertJsonPath('data.0.fileName', 'alpha.png');
+
+        $this->actingAs($editor)
+            ->getJson($picker.'?type=document')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $document->id);
+
+        $this->actingAs($editor)
+            ->getJson($picker.'?album_id='.$album->id.'&album_filter=attached')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $alpha->id);
+
+        $available = $this->actingAs($editor)
+            ->getJson($picker.'?album_id='.$album->id.'&album_filter=available')
+            ->assertOk()
+            ->json('data.*.id');
+        $this->assertEqualsCanonicalizing([$beta->id, $gamma->id, $document->id], $available);
+    }
+
+    public function test_public_homepage_api_emits_the_derived_field_contract(): void
+    {
+        Storage::fake('public');
+
+        $goal = $this->strategicGoal('Climate goal');
+        $cover = $this->publicImage('api-cover.png');
+        $article = $this->article('API news item', 'published', $goal);
+        $story = $this->section('stories')->items()->create([
+            'item_type' => 'inline',
+            'media_id' => $cover->id,
+            'strategic_pillar_id' => $goal->id,
+            'is_featured' => true,
+            'is_published' => true,
+            'sort_order' => 1,
+        ]);
+        $story->translations()->create([
+            'locale' => 'en',
+            'title' => 'API story item',
+            'summary' => 'API story summary.',
+            'body' => '<p>'.str_repeat('story ', 220).'</p>',
+        ]);
+        $album = $this->section('albums')->items()->create([
+            'item_type' => 'inline',
+            'media_id' => $cover->id,
+            'event_date' => '2026-11-29',
+            'album_status' => 'completed',
+            'is_published' => true,
+            'sort_order' => 1,
+        ]);
+        $album->translations()->create([
+            'locale' => 'en',
+            'title' => 'API album item',
+            'summary' => 'API album summary.',
+        ]);
+
+        app(HomepageService::class)->flush();
+
+        $items = collect($this->getJson(route('api.public.homepage', ['locale' => 'en']))
+            ->assertOk()
+            ->json('data.sections'))
+            ->flatMap(static fn (array $section): array => $section['items'] ?? [])
+            ->values();
+
+        $news = $items->firstWhere('title', 'API news item');
+        $publicStory = $items->firstWhere('title', 'API story item');
+        $publicAlbum = $items->firstWhere('title', 'API album item');
+
+        $this->assertIsArray($news);
+        $this->assertSame('Authoritative news summary.', $news['shortDescription']);
+        $this->assertSame(2, $news['readingTime']);
+        $this->assertNotNull($news['publishedAt']);
+        $this->assertSame('Climate goal', $news['strategicGoal']['title']);
+        $this->assertArrayNotHasKey('short_description', $news);
+        $this->assertArrayNotHasKey('reading_time', $news);
+
+        $this->assertIsArray($publicStory);
+        $this->assertSame('API story summary.', $publicStory['shortDescription']);
+        $this->assertSame(1, $publicStory['readingTime']);
+        $this->assertSame('Climate goal', $publicStory['strategicGoal']['title']);
+
+        $this->assertIsArray($publicAlbum);
+        $this->assertSame('API album summary.', $publicAlbum['shortDescription']);
+        $this->assertSame('2026-11-29', $publicAlbum['eventDate']);
+        $this->assertSame('completed', $publicAlbum['albumStatus']);
+    }
+
     /** @param list<string> $permissions */
     private function editor(array $permissions): User
     {
@@ -410,5 +847,92 @@ final class CmsContentArchitectureRefactorTest extends TestCase
     private function section(string $key): HomepageSection
     {
         return HomepageSection::query()->where('key', $key)->firstOrFail();
+    }
+
+    private function strategicGoal(string $title, string $status = 'published'): StrategicPillar
+    {
+        $goal = StrategicPillar::query()->create([
+            'status' => $status,
+            'published_at' => $status === 'published' ? now() : null,
+            'display_order' => 1,
+        ]);
+        $goal->translations()->create([
+            'locale' => 'en',
+            'slug' => Str::slug($title).'-'.Str::lower(Str::random(6)),
+            'title' => $title,
+            'description' => 'A published strategic goal.',
+        ]);
+
+        return $goal;
+    }
+
+    private function article(string $title, string $status = 'approved', ?StrategicPillar $goal = null): Article
+    {
+        $article = Article::query()->create([
+            'strategic_pillar_id' => $goal?->id,
+            'status' => $status,
+            'published_at' => $status === 'published' ? now() : null,
+            'display_order' => 1,
+        ]);
+        $article->translations()->create([
+            'locale' => 'en',
+            'slug' => Str::slug($title).'-'.Str::lower(Str::random(6)),
+            'title' => $title,
+            'excerpt' => 'Authoritative news summary.',
+            'body' => '<p>'.str_repeat('word ', 440).'</p>',
+        ]);
+
+        return $article;
+    }
+
+    private function project(string $title, string $status = 'approved'): Project
+    {
+        $project = Project::query()->create([
+            'status' => ProjectStatus::Ongoing->value,
+            'workflow_status' => $status,
+            'published_at' => $status === 'published' ? now() : null,
+            'display_order' => 1,
+        ]);
+        $project->translations()->create([
+            'locale' => 'en',
+            'slug' => Str::slug($title).'-'.Str::lower(Str::random(6)),
+            'title' => $title,
+            'summary' => 'Authoritative project summary.',
+            'description' => '<p>'.str_repeat('word ', 220).'</p>',
+        ]);
+
+        return $project;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sections
+     * @return list<array<string, mixed>>
+     */
+    private function sectionItems(array $sections, string $key): array
+    {
+        foreach ($sections as $section) {
+            if (($section['key'] ?? null) === $key) {
+                return is_array($section['items'] ?? null) ? $section['items'] : [];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sections
+     * @return array<string, mixed>|null
+     */
+    private function findItem(array $sections, string $title): ?array
+    {
+        foreach ($sections as $section) {
+            foreach (is_array($section['items'] ?? null) ? $section['items'] : [] as $item) {
+                if (($item['title'] ?? null) === $title) {
+                    return $item;
+                }
+            }
+        }
+
+        return null;
     }
 }

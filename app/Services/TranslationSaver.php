@@ -35,7 +35,7 @@ final class TranslationSaver
                     }
                     $value = $values[$field];
                     $attributes[$field] = in_array($field, $richTextFields, true)
-                        ? RichText::clean(is_string($value) ? $value : '')
+                        ? RichText::cleanForStorage(is_string($value) ? $value : '')
                         : (is_string($value) || $value === null ? $value : null);
                 }
 

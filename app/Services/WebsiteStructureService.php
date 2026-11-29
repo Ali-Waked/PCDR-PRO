@@ -182,7 +182,28 @@ final class WebsiteStructureService
             'expiredCount' => $counts['expired'],
             'slideCount' => $slideCount,
             'eligibleSlideCount' => $eligibleSlideCount,
-            'manageUrl' => route('cms.content.index', ['locale' => $locale, 'section' => $key]),
+            'manageUrl' => $this->manageUrl($key, $locale),
         ];
+    }
+
+    /** Point each section at the CMS module that actually owns its records. */
+    private function manageUrl(string $key, string $locale): ?string
+    {
+        $editable = (array) config('cms_structure.homepage_settings', []);
+
+        if (array_key_exists($key, $editable)) {
+            return route('cms.content.index', ['locale' => $locale, 'section' => $key]);
+        }
+
+        return match ($key) {
+            'news', 'media_news' => route('cms.news.index', ['locale' => $locale]),
+            'latest_projects', 'projects_list' => route('cms.projects.index', ['locale' => $locale]),
+            'program_areas', 'objectives', 'areas_list' => route('cms.pillars.index', ['locale' => $locale]),
+            'programs', 'interventions' => route('cms.programs.index', ['locale' => $locale]),
+            'stories' => route('cms.editorial.index', ['locale' => $locale, 'section' => 'stories']),
+            'albums', 'media_albums' => route('cms.editorial.index', ['locale' => $locale, 'section' => 'albums']),
+            'partners_list' => route('cms.partner-directory.index', ['locale' => $locale]),
+            default => null,
+        };
     }
 }

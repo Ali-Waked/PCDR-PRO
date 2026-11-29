@@ -12,6 +12,7 @@ use App\Models\DirectoryPartnerCategory;
 use App\Models\Media;
 use App\Services\AuditService;
 use App\Services\CmsAccess;
+use App\Services\HomepageService;
 use App\Services\TranslationSaver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
@@ -81,6 +82,7 @@ final class DirectoryPartnerController extends Controller
             ['description'],
         );
         $this->audit->record('directory_partners.created', 'directory_partners', (string) $partner->id, after: $this->auditable($partner));
+        app(HomepageService::class)->flush();
 
         return $this->listRedirect($locale, $request)
             ->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
@@ -101,6 +103,7 @@ final class DirectoryPartnerController extends Controller
             ['description'],
         );
         $this->audit->record('directory_partners.updated', 'directory_partners', (string) $partner->id, $before, $this->auditable($partner));
+        app(HomepageService::class)->flush();
 
         return $this->listRedirect($locale, $request)
             ->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
@@ -112,6 +115,7 @@ final class DirectoryPartnerController extends Controller
         $before = $this->auditable($partner);
         $partner->delete();
         $this->audit->record('directory_partners.deleted', 'directory_partners', (string) $partner->id, $before);
+        app(HomepageService::class)->flush();
 
         return $this->listRedirect($locale, $request)
             ->with('flash', ['success' => __('website.cms.archived', [], $locale)]);
@@ -136,6 +140,7 @@ final class DirectoryPartnerController extends Controller
             : null;
         $partner->save();
         $this->audit->record('directory_partners.status_updated', 'directory_partners', (string) $partner->id, $before, $this->auditable($partner));
+        app(HomepageService::class)->flush();
 
         return back()->with('flash', ['success' => __('website.cms.status_updated', [], $locale)]);
     }
@@ -152,6 +157,7 @@ final class DirectoryPartnerController extends Controller
         $before = ['display_order' => $partner->display_order];
         $partner->update(['display_order' => (int) $data['display_order']]);
         $this->audit->record('directory_partners.reordered', 'directory_partners', (string) $partner->id, $before, ['display_order' => $partner->display_order]);
+        app(HomepageService::class)->flush();
 
         return back()->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
     }

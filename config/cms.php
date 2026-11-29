@@ -140,13 +140,15 @@ return [
         'rejected' => 'closed',
     ],
 
+    'album_statuses' => ['upcoming', 'ongoing', 'completed', 'archived'],
+
     'editor' => [
         'allowed_tags' => ['p', 'br', 'strong', 'em', 'u', 's', 'h2', 'h3', 'h4',
             'ul', 'ol', 'li', 'blockquote', 'a', 'hr', 'figure', 'figcaption',
             'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code', 'pre',
             'mark', 'sub', 'sup', 'img', 'iframe'],
         'allowed_attributes' => ['href', 'src', 'alt', 'title', 'target', 'rel', 'class', 'style', 'width', 'height',
-            'loading', 'allow', 'allowfullscreen', 'referrerpolicy'],
+            'loading', 'allow', 'allowfullscreen', 'referrerpolicy', 'data-media-id'],
         'removed_tags' => ['script', 'style', 'object', 'embed', 'svg',
             'math', 'template', 'form', 'input', 'button', 'meta', 'link', 'base'],
     ],

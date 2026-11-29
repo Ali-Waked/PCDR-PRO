@@ -209,6 +209,9 @@ final class SectionContentController extends Controller
             'item_type' => $item->item_type,
             'item_id' => $item->item_id,
             'media_id' => $item->media_id,
+            'event_date' => $item->event_date?->toDateString(),
+            'album_status' => $item->album_status,
+            'strategic_pillar_id' => $item->strategic_pillar_id,
             'is_published' => (bool) $item->is_published,
             'sort_order' => (int) $item->sort_order,
         ];

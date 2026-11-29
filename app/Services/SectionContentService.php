@@ -14,6 +14,8 @@ use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
 use App\Models\WebsiteOrganization;
+use App\Support\ReadingTime;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -78,6 +80,8 @@ final class SectionContentService
                 ])
                 ->all(),
             'sources' => $this->sourceOptions((string) ($definition['source'] ?? ''), $locale),
+            'goals' => $content === 'stories' ? $this->sourceOptions('pillar', $locale) : [],
+            'albumStatuses' => array_values((array) config('cms.album_statuses', [])),
             'organization' => $content === 'organization' ? $this->serializeOrganization($locale) : null,
             'can' => [
                 'view' => $this->allowed('homepage.view'),
@@ -99,8 +103,8 @@ final class SectionContentService
 
             $previous = $item !== null ? $item->only([
                 'media_id', 'item_type', 'item_id', 'parent_item_id', 'item_key',
-                'tab', 'is_featured', 'motif_key', 'is_published',
-                'display_start_at', 'display_end_at', 'numeric_value',
+                'tab', 'is_featured', 'motif_key', 'event_date', 'album_status',
+                'strategic_pillar_id', 'is_published', 'display_start_at', 'display_end_at', 'numeric_value',
             ]) : [];
 
             $attributes = [
@@ -116,6 +120,15 @@ final class SectionContentService
                     ? (bool) $data['is_featured']
                     : (bool) ($previous['is_featured'] ?? false),
                 'motif_key' => $this->preserved($data, $previous, 'motif_key'),
+                'event_date' => $content === 'albums'
+                    ? $this->preserved($data, $previous, 'event_date')
+                    : null,
+                'album_status' => $content === 'albums'
+                    ? ($data['album_status'] ?? ($previous['album_status'] ?? 'upcoming'))
+                    : null,
+                'strategic_pillar_id' => $content === 'stories'
+                    ? ($data['strategic_pillar_id'] ?? ($previous['strategic_pillar_id'] ?? null))
+                    : null,
                 'is_published' => array_key_exists('is_published', $data)
                     ? (bool) $data['is_published']
                     : (bool) ($previous['is_published'] ?? true),
@@ -142,15 +155,23 @@ final class SectionContentService
                     'label', 'title', 'alt_text', 'body', 'summary', 'display_value',
                     'url', 'date_label', 'cta_label', 'caption', 'unit',
                 ] as $field) {
-                    $translationValues[$field] = array_key_exists($field, $values)
+                    $value = array_key_exists($field, $values)
                         ? $values[$field]
                         : $translation?->{$field};
+
+                    $translationValues[$field] = match ($field) {
+                        'body' => RichText::cleanForStorage(is_string($value) ? $value : ''),
+                        'summary' => is_string($value)
+                            ? trim(strip_tags(RichText::render($value)))
+                            : $value,
+                        default => $value,
+                    };
                 }
 
                 $item->translations()->updateOrCreate(['locale' => $locale], $translationValues);
             }
 
-            $saved = $item->load(['translations', 'media.translations']);
+            $saved = $item->load(['translations', 'media.translations', 'strategicPillar.translations']);
             $this->homepage->flush();
 
             return $saved;
@@ -163,7 +184,13 @@ final class SectionContentService
         abort_unless($item->homepage_section_id === $section->id, 404);
 
         DB::transaction(function () use ($item): void {
-            HomepageSectionItem::query()->where('parent_item_id', $item->id)->update(['parent_item_id' => null]);
+            $children = HomepageSectionItem::query()->where('parent_item_id', $item->id)->get();
+
+            foreach ($children as $child) {
+                $child->translations()->delete();
+                $child->delete();
+            }
+
             $item->translations()->delete();
             $item->delete();
         });
@@ -401,7 +428,7 @@ final class SectionContentService
                 'label' => $translation->label,
                 'title' => $translation->title,
                 'alt_text' => $translation->alt_text,
-                'body' => $translation->body,
+                'body' => RichText::render($translation->body, $locale),
                 'summary' => $translation->summary,
                 'display_value' => $translation->display_value,
                 'url' => $translation->url,
@@ -423,6 +450,18 @@ final class SectionContentService
             'tab' => $item->tab,
             'featured' => (bool) $item->is_featured,
             'motifKey' => $item->motif_key,
+            'eventDate' => $item->event_date?->toDateString(),
+            'albumStatus' => $item->album_status,
+            'strategicPillarId' => $item->strategic_pillar_id,
+            'strategicGoal' => $item->strategicPillar === null ? null : [
+                'id' => (int) $item->strategicPillar->getKey(),
+                'title' => $item->strategicPillar->t('title', $locale),
+            ],
+            'readingTime' => ReadingTime::minutes(
+                $item->t('body', $locale) ?? $item->t('summary', $locale),
+                $locale,
+            ),
+            'shortDescription' => $item->t('summary', $locale),
             'enabled' => (bool) $item->is_published,
             'scheduleState' => $item->scheduleState(),
             'displayStartAt' => $item->display_start_at?->toISOString(),

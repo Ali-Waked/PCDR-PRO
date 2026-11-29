@@ -359,18 +359,39 @@ return [
     ],
 
     /**
-     * The seven predefined homepage sections exposed in the centralized
-     * settings screen. This is a visibility surface only: content continues to
-     * be edited in its authoritative module.
+     * Only the two sections that are edited as inline homepage content expose a
+     * dedicated content control. Every other section is managed in its own
+     * authoritative CMS module and keeps only a centralized visibility switch.
      */
     'homepage_settings' => [
         'hero' => ['ar' => 'شريط الصور الرئيسي', 'en' => 'Hero slider', 'content' => 'slides'],
         'impact' => ['ar' => 'بصمتنا في المجتمع', 'en' => 'Our impact', 'content' => 'inline'],
-        'vision_mission' => ['ar' => 'رسالتنا ورؤيتنا', 'en' => 'Vision and mission', 'content' => 'organization'],
-        'news' => ['ar' => 'آخر الأخبار والأنشطة', 'en' => 'Latest news and activities', 'content' => 'links'],
-        'stories' => ['ar' => 'قصص النجاح', 'en' => 'Success stories', 'content' => 'stories'],
-        'albums' => ['ar' => 'ألبوم الصور', 'en' => 'Photo gallery', 'content' => 'albums'],
-        'programs' => ['ar' => 'البرامج والتدخلات', 'en' => 'Programs and interventions', 'content' => 'links'],
+    ],
+
+    /** Sections whose items may be edited through the shared content routes. */
+    'editable_sections' => ['hero', 'impact'],
+
+    /** Dedicated editorial surfaces backed by predefined section records. */
+    'editorial_sections' => [
+        'stories' => ['permission' => 'homepage'],
+        'albums' => ['permission' => 'homepage'],
+    ],
+
+    /**
+     * Public sections whose records are owned by an authoritative CMS module.
+     * Explicit homepage links may curate order, but they can never replace the
+     * published records that these sections are derived from.
+     */
+    'authoritative_sections' => [
+        'news' => ['source' => 'article', 'limit' => 12],
+        'media_news' => ['source' => 'article', 'limit' => 24],
+        'latest_projects' => ['source' => 'project', 'limit' => 12],
+        'projects_list' => ['source' => 'project', 'limit' => 24],
+        'program_areas' => ['source' => 'pillar', 'limit' => 24],
+        'areas_list' => ['source' => 'pillar', 'limit' => 24],
+        'objectives' => ['source' => 'pillar', 'limit' => 24],
+        'interventions' => ['source' => 'program', 'limit' => 12],
+        'partners_list' => ['source' => 'partner', 'limit' => 24],
     ],
 
     'presentation_merges' => [
