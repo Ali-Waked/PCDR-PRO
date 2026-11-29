@@ -20,14 +20,13 @@ class DirectoryPartner extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'directory_partner_category_id', 'logo_media_id', 'website_url',
-        'partnership_year', 'status', 'published_at', 'display_order',
+        'directory_partner_category_id', 'logo_media_id',
+        'status', 'published_at', 'display_order',
     ];
 
     protected function casts(): array
     {
         return [
-            'partnership_year' => 'integer',
             'published_at' => 'datetime',
             'display_order' => 'integer',
         ];

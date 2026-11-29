@@ -4,7 +4,6 @@ import { Link, router, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import CmsPagination from '../../../Components/Dashboard/CmsPagination.vue'
 import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
-import ContentMediaField from '../../../Components/Cms/ContentMediaField.vue'
 import DataTable from '../../../Components/Dashboard/DataTable.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
@@ -16,7 +15,6 @@ const props = defineProps({
     items: { type: Array, default: () => [] },
     pagination: { type: Object, default: () => ({}) },
     categories: { type: Array, default: () => [] },
-    media: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
     counts: { type: Object, default: () => ({}) },
     form: { type: Object, default: () => ({}) },
@@ -31,12 +29,17 @@ function clone(value) {
     return JSON.parse(JSON.stringify(value ?? {}))
 }
 
-function formState(value) {
+function formState(value, categories = props.view === 'categories') {
     const state = clone(value)
-    state.translations = {
-        ar: { ...(state.translations?.ar ?? {}) },
-        en: { ...(state.translations?.en ?? {}) },
+    if (categories) {
+        state.translations = {
+            ar: { name: state.translations?.ar?.name ?? '', description: state.translations?.ar?.description ?? '' },
+            en: { name: state.translations?.en?.name ?? '', description: state.translations?.en?.description ?? '' },
+        }
+    } else {
+        delete state.translations
     }
+    state.logo = null
 
     return state
 }
@@ -60,15 +63,14 @@ const breadcrumb = computed(() => [
 ])
 
 const partnerColumns = computed(() => [
-    { key: 'name', label: t('ui.partner_directory.name') },
+    { key: 'partner', label: t('ui.partner_directory.partner') },
     { key: 'category', label: t('ui.partner_directory.category') },
     { key: 'status', label: t('ui.partner_directory.status') },
-    { key: 'year', label: t('ui.partner_directory.year') },
     { key: 'actions', label: t('ui.partner_directory.actions'), align: 'end' },
 ])
 
 const categoryColumns = computed(() => [
-    { key: 'name', label: t('ui.partner_directory.name') },
+    { key: 'name', label: t('name') },
     { key: 'status', label: t('ui.partner_directory.status') },
     { key: 'partners', label: t('ui.partner_directory.partners_tab') },
     { key: 'order', label: t('ui.partner_directory.order') },
@@ -90,7 +92,6 @@ const categoryFilterOptions = computed(() => [
 const sortOptions = computed(() => [
     { value: 'display_order', label: t('ui.partner_directory.sort_display_order') },
     { value: 'status', label: t('ui.partner_directory.sort_status') },
-    { value: 'year', label: t('ui.partner_directory.sort_year') },
     { value: 'updated_at', label: t('ui.partner_directory.sort_updated') },
 ])
 
@@ -145,9 +146,23 @@ const processing = ref(false)
 const actionBusy = ref(false)
 const formOpen = ref(props.editing !== null)
 const reorderDrafts = ref({})
+const logoInput = ref(null)
+const logoPreviewUrl = ref('')
 let debounceTimer = null
 
+function releaseLogoPreview() {
+    if (logoPreviewUrl.value.startsWith('blob:')) {
+        URL.revokeObjectURL(logoPreviewUrl.value)
+    }
+    logoPreviewUrl.value = ''
+}
+
 watch(() => props.form, (value) => {
+    releaseLogoPreview()
+    if (logoInput.value) {
+        logoInput.value.value = ''
+    }
+
     const values = formState(value)
     form.defaults(values)
     form.reset()
@@ -263,6 +278,23 @@ function toggleDirection() {
     applyFilters()
 }
 
+function chooseLogo(event) {
+    const file = event.target.files?.[0] ?? null
+    releaseLogoPreview()
+    form.logo = file
+    if (file) {
+        logoPreviewUrl.value = URL.createObjectURL(file)
+    }
+}
+
+function clearLogoSelection() {
+    form.logo = null
+    releaseLogoPreview()
+    if (logoInput.value) {
+        logoInput.value.value = ''
+    }
+}
+
 function submitForm() {
     const url = isCategories.value
         ? (isEditing.value
@@ -274,7 +306,11 @@ function submitForm() {
 
     form[isEditing.value ? 'put' : 'post'](withQuery(url), {
         preserveScroll: true,
-        onSuccess: () => { formOpen.value = false },
+        forceFormData: !isCategories.value,
+        onSuccess: () => {
+            formOpen.value = false
+            clearLogoSelection()
+        },
     })
 }
 
@@ -378,7 +414,10 @@ function requestDelete(row) {
     })
 }
 
-onBeforeUnmount(() => window.clearTimeout(debounceTimer))
+onBeforeUnmount(() => {
+    window.clearTimeout(debounceTimer)
+    releaseLogoPreview()
+})
 </script>
 
 <template>
@@ -572,18 +611,17 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                             <td>
                                 <div class="pdd-identity">
                                     <span class="pdd-thumb">
-                                        <img v-if="row.logoUrl" :src="row.logoUrl" :alt="row.name" loading="lazy">
+                                        <img v-if="row.logoUrl" :src="row.logoUrl" :alt="row.label" loading="lazy">
                                         <UiIcon v-else name="image" :size="16" />
                                     </span>
                                     <span>
-                                        <span class="pc-table__primary">{{ row.name }}</span>
-                                        <span class="pc-table__secondary" dir="auto">{{ row.slug || `partner-${row.id}` }}</span>
+                                        <span class="pc-table__primary">{{ row.label }}</span>
+                                        <span class="pc-table__secondary" dir="auto">{{ row.logoName || `partner-${row.id}` }}</span>
                                     </span>
                                 </div>
                             </td>
                             <td>{{ row.category || t('ui.partner_directory.other_partners') }}</td>
                             <td><CmsStatusBadge :status="row.status" /></td>
-                            <td>{{ row.year || '—' }}</td>
                             <td>
                                 <div class="pc-table__actions pdd-actions">
                                     <Link
@@ -804,34 +842,6 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                             </label>
 
                             <label class="pc-field">
-                                <span class="pc-label">{{ t('ui.partner_directory.website') }}</span>
-                                <input
-                                    v-model="form.website_url"
-                                    class="pc-input"
-                                    type="url"
-                                    autocomplete="off"
-                                    dir="ltr"
-                                    :placeholder="t('ui.partner_directory.website_hint')"
-                                    :aria-invalid="fieldError('website_url') ? 'true' : undefined"
-                                >
-                                <span v-if="fieldError('website_url')" class="pc-hint pc-hint--error">{{ fieldError('website_url') }}</span>
-                            </label>
-
-                            <label class="pc-field">
-                                <span class="pc-label">{{ t('ui.partner_directory.year') }}</span>
-                                <input
-                                    v-model="form.partnership_year"
-                                    class="pc-input"
-                                    type="number"
-                                    min="1900"
-                                    :max="new Date().getFullYear() + 1"
-                                    :placeholder="t('ui.partner_directory.year_hint')"
-                                    :aria-invalid="fieldError('partnership_year') ? 'true' : undefined"
-                                >
-                                <span v-if="fieldError('partnership_year')" class="pc-hint pc-hint--error">{{ fieldError('partnership_year') }}</span>
-                            </label>
-
-                            <label class="pc-field">
                                 <span class="pc-label">{{ t('ui.partner_directory.order') }}</span>
                                 <input v-model.number="form.display_order" class="pc-input" type="number" min="0" max="100000">
                                 <span class="pc-hint">{{ t('ui.partner_directory.order_hint') }}</span>
@@ -843,21 +853,49 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                             </label>
                         </div>
 
-                        <ContentMediaField
-                            v-model="form.logo_media_id"
-                            :label="t('ui.partner_directory.logo')"
-                            :options="media"
-                            :labels="{
-                                select: t('ui.partner_directory.logo'),
-                                change: t('ui.edit'),
-                                remove: t('cms_remove_item'),
-                                title: t('cms_media_picker'),
-                                insert: t('ui.select'),
-                                empty: t('cms_select_media'),
-                                close: t('cms_close'),
-                            }"
-                        />
-                        <p class="pc-hint">{{ t('ui.partner_directory.logo_hint') }}</p>
+                        <div class="pdd-logo-field">
+                            <div class="pc-content-media__head">
+                                <span class="pc-label">{{ t('ui.partner_directory.logo') }}</span>
+                                <button
+                                    v-if="form.currentLogo || form.logo"
+                                    class="pc-btn pc-btn--ghost pc-btn--sm"
+                                    type="button"
+                                    @click="clearLogoSelection"
+                                >
+                                    {{ t('ui.partner_directory.clear_logo_selection') }}
+                                </button>
+                            </div>
+
+                            <div class="pc-content-media__current">
+                                <img
+                                    v-if="logoPreviewUrl || form.currentLogo?.url"
+                                    class="pdd-logo-preview"
+                                    :src="logoPreviewUrl || form.currentLogo.url"
+                                    :alt="t('ui.partner_directory.current_logo')"
+                                >
+                                <span v-else class="pc-content-media__placeholder" aria-hidden="true">
+                                    <UiIcon name="image" :size="18" />
+                                </span>
+                                <span class="pc-content-media__name">
+                                    {{ form.logo?.name || form.currentLogo?.name || t('ui.partner_directory.choose_logo') }}
+                                </span>
+                            </div>
+
+                            <label class="pc-btn pc-btn--secondary pc-btn--sm pdd-logo-picker">
+                                <UiIcon name="image" :size="14" />
+                                {{ form.currentLogo ? t('ui.partner_directory.replace_logo') : t('ui.partner_directory.choose_logo') }}
+                                <input
+                                    ref="logoInput"
+                                    class="sr-only"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/gif"
+                                    :aria-invalid="fieldError('logo') ? 'true' : undefined"
+                                    @change="chooseLogo"
+                                >
+                            </label>
+                            <p class="pc-hint">{{ t('ui.partner_directory.logo_hint') }}</p>
+                            <p v-if="fieldError('logo')" class="pc-hint pc-hint--error">{{ fieldError('logo') }}</p>
+                        </div>
                     </template>
 
                     <template v-else>
@@ -888,7 +926,7 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                         </label>
                     </template>
 
-                    <div class="pdd-translations">
+                    <div v-if="isCategories" class="pdd-translations">
                         <div
                             v-for="locale in ['ar', 'en']"
                             :key="locale"
@@ -896,12 +934,10 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                             :lang="locale"
                             :dir="locale === 'ar' ? 'rtl' : 'ltr'"
                         >
-                            <h3 class="pc-card__title">{{ locale === 'ar' ? t('ui.partner_directory.arabic_name') : t('ui.partner_directory.english_name') }}</h3>
+                            <h3 class="pc-card__title">{{ locale === 'ar' ? t('cms_arabic_content') : t('cms_english_content') }}</h3>
 
                             <label class="pc-field">
-                                <span class="pc-label">
-                                    {{ locale === 'ar' ? t('ui.partner_directory.arabic_name') : t('ui.partner_directory.english_name') }}
-                                </span>
+                                <span class="pc-label">{{ t('name') }}</span>
                                 <input
                                     v-model="form.translations[locale].name"
                                     class="pc-input"
@@ -912,26 +948,8 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                                 </span>
                             </label>
 
-                            <label v-if="!isCategories" class="pc-field">
-                                <span class="pc-label">
-                                    {{ locale === 'ar' ? t('ui.partner_directory.arabic_slug') : t('ui.partner_directory.english_slug') }}
-                                </span>
-                                <input
-                                    v-model="form.translations[locale].slug"
-                                    class="pc-input"
-                                    dir="ltr"
-                                    autocomplete="off"
-                                    :aria-invalid="fieldError(`translations.${locale}.slug`) ? 'true' : undefined"
-                                >
-                                <span v-if="fieldError(`translations.${locale}.slug`)" class="pc-hint pc-hint--error">
-                                    {{ fieldError(`translations.${locale}.slug`) }}
-                                </span>
-                            </label>
-
                             <label class="pc-field">
-                                <span class="pc-label">
-                                    {{ locale === 'ar' ? t('ui.partner_directory.arabic_description') : t('ui.partner_directory.english_description') }}
-                                </span>
+                                <span class="pc-label">{{ t('description') }}</span>
                                 <textarea
                                     v-model="form.translations[locale].description"
                                     class="pc-input"

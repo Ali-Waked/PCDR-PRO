@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Models\DirectoryPartner;
 use App\Models\DirectoryPartnerCategory;
+use App\Models\Media;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * The payload is derived from the CMS tables on every request: there is no
  * second data store and no cache that could keep an unpublished partner live.
+ * Every visible partner is represented only by a public Media Library image.
  */
 final class PartnerDirectory
 {
@@ -33,7 +36,10 @@ final class PartnerDirectory
                 $query->whereNull('directory_partner_category_id')
                     ->orWhereHas('category', static fn (Builder $categoryQuery): Builder => $categoryQuery->active());
             })
-            ->with(['translations', 'category.translations', 'logo'])
+            ->whereHas('logo', static fn (Builder $logoQuery): Builder => $logoQuery
+                ->where('type', 'image')
+                ->where('is_restricted', false))
+            ->with(['category.translations', 'logo'])
             ->ordered()
             ->get();
 
@@ -46,7 +52,6 @@ final class PartnerDirectory
         $categories = $activeCategories->map(fn (DirectoryPartnerCategory $category): array => [
             'slug' => $category->slug,
             'name' => $category->t('name', $locale) ?: $category->slug,
-            'description' => $category->t('description', $locale),
             'count' => $partners->where('directory_partner_category_id', $category->id)->count(),
         ])->values()->all();
 
@@ -55,7 +60,6 @@ final class PartnerDirectory
             $categories[] = [
                 'slug' => 'other',
                 'name' => (string) __('website.ui.partner_directory.other_partners', [], $locale),
-                'description' => null,
                 'count' => $uncategorized->count(),
             ];
         }
@@ -79,7 +83,6 @@ final class PartnerDirectory
             $groups[] = [
                 'slug' => $category->slug,
                 'name' => $category->t('name', $locale) ?: $category->slug,
-                'description' => $category->t('description', $locale),
                 'partners' => $categoryPartners
                     ->map(fn (DirectoryPartner $partner): array => $this->partner($partner, $locale))
                     ->all(),
@@ -90,7 +93,6 @@ final class PartnerDirectory
             $groups[] = [
                 'slug' => 'other',
                 'name' => (string) __('website.ui.partner_directory.other_partners', [], $locale),
-                'description' => null,
                 'partners' => $uncategorized
                     ->map(fn (DirectoryPartner $partner): array => $this->partner($partner, $locale))
                     ->all(),
@@ -107,44 +109,23 @@ final class PartnerDirectory
     }
 
     /**
-     * Only fields that are safe and meaningful to visitors leave this method.
+     * Only the logo leaves this method: no partner name, description, year,
+     * website, status or internal identifier is safe or meaningful to visitors.
      *
-     * @return array<string, mixed>
+     * @return array{logo: array{url: string, alt: string, width: ?int, height: ?int}}
      */
     private function partner(DirectoryPartner $partner, string $locale): array
     {
+        /** @var Media $logo */
         $logo = $partner->logo;
-        $logoUrl = $logo !== null && ! $logo->is_restricted ? $logo->url() : null;
-        $name = $partner->t('name', $locale);
 
         return [
-            'name' => $name ?: ('Partner '.$partner->id),
-            'description' => $partner->t('description', $locale),
-            'year' => $partner->partnership_year,
-            'website' => $this->safeWebsite($partner->website_url),
-            'logo' => $logoUrl === null ? null : [
-                'url' => $logoUrl,
-                'alt' => $name ?: (string) __('website.ui.partner_directory.partner_logo', [], $locale),
+            'logo' => [
+                'url' => MediaUrl::for($logo, $locale),
+                'alt' => (string) __('website.ui.partner_directory.partner_logo', [], $locale),
+                'width' => $logo->width,
+                'height' => $logo->height,
             ],
         ];
-    }
-
-    private function safeWebsite(mixed $value): ?string
-    {
-        if (! is_string($value) || $value === '' || $value !== trim($value)) {
-            return null;
-        }
-
-        if (preg_match('/[\x00-\x1F\x7F\s]/', $value) === 1 || str_contains($value, '\\')) {
-            return null;
-        }
-
-        if (filter_var($value, FILTER_VALIDATE_URL) === false) {
-            return null;
-        }
-
-        $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
-
-        return in_array($scheme, ['https', 'http'], true) ? $value : null;
     }
 }

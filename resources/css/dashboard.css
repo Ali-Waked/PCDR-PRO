@@ -7499,6 +7499,33 @@ html .pc-app.is-collapsed .pc-nav-label--toggle {
     padding: 4px;
 }
 
+.pdd-logo-field {
+    display: grid;
+    gap: 10px;
+    min-inline-size: 0;
+    padding: 14px;
+    border: 1px solid var(--pc-border);
+    border-radius: var(--pc-radius-sm);
+    background: var(--pc-surface-2);
+}
+
+.pdd-logo-preview {
+    inline-size: 88px;
+    block-size: 64px;
+    flex: none;
+    object-fit: contain;
+    padding: 4px;
+    border-radius: 8px;
+    background: var(--pc-surface);
+}
+
+.pdd-logo-picker {
+    justify-self: start;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
 .pdd-form__footer {
     display: flex;
     flex-wrap: wrap;

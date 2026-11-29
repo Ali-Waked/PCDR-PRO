@@ -14,7 +14,6 @@ use App\Models\ContactMessage;
 use App\Models\DirectoryPartner;
 use App\Models\DirectoryPartnerCategory;
 use App\Models\DirectoryPartnerCategoryTranslation;
-use App\Models\DirectoryPartnerTranslation;
 use App\Models\HomepageSection;
 use App\Models\HomepageSectionItem;
 use App\Models\HomepageSectionItemTranslation;
@@ -381,20 +380,21 @@ final class PublicPagesTest extends TestCase
             ['name' => 'Public category'],
         );
 
-        $this->partner($category, 'Published partner', 'شريك منشور', ContentStatus::Published);
-        $this->partner($category, 'Draft partner', 'شريك مسودة', ContentStatus::Draft);
-        $this->partner($category, 'Archived partner', 'شريك مؤرشف', ContentStatus::Archived);
-        $this->partner($category, 'Future partner', 'شريك قادم', ContentStatus::Published, now()->addDay());
+        $this->partner($category, 'published-logo.png', ContentStatus::Published);
+        $this->partner($category, 'draft-logo.png', ContentStatus::Draft);
+        $this->partner($category, 'archived-logo.png', ContentStatus::Archived);
+        $this->partner($category, 'future-logo.png', ContentStatus::Published, now()->addDay());
 
         $response = $this->get('/en/partners')->assertOk();
         $directory = $this->props($response)['directory'];
 
         $this->assertSame(1, $directory['total'] ?? null);
         $this->assertTrue($directory['hasPartners'] ?? false);
-        $this->assertSame('Published partner', $directory['groups'][0]['partners'][0]['name'] ?? null);
+        $this->assertSame(['logo'], array_keys($directory['groups'][0]['partners'][0] ?? []));
+        $this->assertStringContainsString('published-logo.png', (string) ($directory['groups'][0]['partners'][0]['logo']['url'] ?? ''));
 
         $serialized = json_encode($directory, JSON_THROW_ON_ERROR);
-        foreach (['Draft partner', 'Archived partner', 'Future partner'] as $hidden) {
+        foreach (['draft-logo.png', 'archived-logo.png', 'future-logo.png'] as $hidden) {
             $this->assertStringNotContainsString($hidden, $serialized);
         }
     }
@@ -612,33 +612,19 @@ final class PublicPagesTest extends TestCase
 
     private function partner(
         DirectoryPartnerCategory $category,
-        string $englishName,
-        string $arabicName,
+        string $logoName,
         ContentStatus $status,
         ?Carbon $publishedAt = null,
     ): void {
-        $partner = DirectoryPartner::factory()->create([
+        DirectoryPartner::factory()->create([
             'directory_partner_category_id' => $category->id,
+            'logo_media_id' => Media::factory()->publicImage()->create([
+                'path' => 'media/'.$logoName,
+                'original_name' => $logoName,
+            ])->id,
             'status' => $status->value,
             'published_at' => $publishedAt ?? ($status === ContentStatus::Published ? now()->subDay() : null),
             'display_order' => 1,
         ]);
-
-        DirectoryPartnerTranslation::query()->updateOrCreate(
-            ['directory_partner_id' => $partner->id, 'locale' => 'en'],
-            [
-                'name' => $englishName,
-                'slug' => Str::slug($englishName).'-en',
-                'description' => 'English description',
-            ],
-        );
-        DirectoryPartnerTranslation::query()->updateOrCreate(
-            ['directory_partner_id' => $partner->id, 'locale' => 'ar'],
-            [
-                'name' => $arabicName,
-                'slug' => 'partner-'.$partner->id.'-ar',
-                'description' => 'وصف عربي',
-            ],
-        );
     }
 }

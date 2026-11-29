@@ -30,4 +30,20 @@ class MediaFactory extends Factory
             'is_restricted' => true,
         ];
     }
+
+    /** @return array<string, mixed> */
+    public function publicImage(): self
+    {
+        return $this->state(fn (): array => [
+            'disk' => (string) config('website.uploads.public_disk', 'public'),
+            'path' => 'media/'.now()->format('Y/m').'/'.Str::ulid().'.png',
+            'type' => MediaType::Image,
+            'mime_type' => 'image/png',
+            'extension' => 'png',
+            'width' => 320,
+            'height' => 120,
+            'original_name' => fake()->word().'.png',
+            'is_restricted' => false,
+        ]);
+    }
 }

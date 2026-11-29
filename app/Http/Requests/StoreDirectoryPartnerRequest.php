@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\ContentStatus;
-use App\Enums\MediaType;
 use App\Services\CmsAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,57 +25,41 @@ final class StoreDirectoryPartnerRequest extends FormRequest
             return false;
         }
 
+        if ($this->hasFile('logo') && ! $access->allows($user, 'media.upload')) {
+            return false;
+        }
+
         return true;
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        $maxKb = (int) config('website.uploads.max_file_size_kb', 10240);
+        $allowed = implode(',', (array) config('website.uploads.allowed_image_mimes', []));
+
         return [
-            'directory_partner_category_id' => ['nullable', 'integer', 'exists:directory_partner_categories,id'],
-            'logo_media_id' => [
-                'nullable', 'integer',
-                Rule::exists('media', 'id')->where(static fn ($query) => $query
-                    ->where('type', MediaType::Image->value)
-                    ->where('is_restricted', false)),
+            'logo' => [
+                'required', 'file', 'image', "max:{$maxKb}", "mimetypes:{$allowed}",
+                'dimensions:min_width=64,min_height=32,max_width=4096,max_height=4096',
             ],
-            'website_url' => ['nullable', 'string', 'max:500', 'regex:/^https?:\/\/[^\s\\\\]+$/i', 'url'],
-            'partnership_year' => ['nullable', 'integer', 'between:1900,'.((int) date('Y') + 1)],
+            'directory_partner_category_id' => ['nullable', 'integer', 'exists:directory_partner_categories,id'],
             'status' => ['required', 'string', Rule::in(['draft', 'published', 'archived'])],
             'published_at' => ['nullable', 'date'],
             'display_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
-            'translations' => ['required', 'array', 'min:1'],
-            'translations.ar.name' => ['required_with:translations.ar', 'string', 'max:180'],
-            'translations.en.name' => ['required_with:translations.en', 'string', 'max:180'],
-            'translations.ar.slug' => [
-                'nullable', 'string', 'max:180', 'regex:/^[^\s\/]+$/u',
-                Rule::unique('directory_partner_translations', 'slug')
-                    ->where(static fn ($query) => $query->where('locale', 'ar')),
-            ],
-            'translations.en.slug' => [
-                'nullable', 'string', 'max:180', 'regex:/^[^\s\/]+$/u',
-                Rule::unique('directory_partner_translations', 'slug')
-                    ->where(static fn ($query) => $query->where('locale', 'en')),
-            ],
-            'translations.*.description' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
-    protected function prepareForValidation(): void
+    /** @return array<string, string> */
+    public function messages(): array
     {
-        $translations = $this->input('translations', []);
-        if (is_array($translations)) {
-            foreach ($translations as $locale => $values) {
-                if (is_array($values) && isset($values['name'])) {
-                    $translations[$locale]['name'] = trim((string) $values['name']);
-                }
-            }
-        }
-
-        $website = $this->input('website_url');
-        $this->merge([
-            'translations' => $translations,
-            'website_url' => is_string($website) && trim($website) !== '' ? trim($website) : null,
-        ]);
+        return [
+            'logo.required' => (string) __('website.ui.partner_directory.validation.logo.required'),
+            'logo.file' => (string) __('website.ui.partner_directory.validation.logo.file'),
+            'logo.image' => (string) __('website.ui.partner_directory.validation.logo.image'),
+            'logo.mimetypes' => (string) __('website.ui.partner_directory.validation.logo.mimetypes'),
+            'logo.max' => (string) __('website.ui.partner_directory.validation.logo.max'),
+            'logo.dimensions' => (string) __('website.ui.partner_directory.validation.logo.dimensions'),
+        ];
     }
 }

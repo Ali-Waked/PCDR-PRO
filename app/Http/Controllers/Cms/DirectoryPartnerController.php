@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cms;
 
+use App\Actions\UploadMedia;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDirectoryPartnerRequest;
 use App\Http\Requests\UpdateDirectoryPartnerRequest;
@@ -12,20 +13,21 @@ use App\Models\DirectoryPartnerCategory;
 use App\Models\Media;
 use App\Services\AuditService;
 use App\Services\CmsAccess;
-use App\Services\TranslationSaver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 final class DirectoryPartnerController extends Controller
 {
     private const SORT_COLUMNS = [
         'display_order' => 'display_order',
         'status' => 'status',
-        'year' => 'partnership_year',
         'updated_at' => 'updated_at',
     ];
 
@@ -33,7 +35,7 @@ final class DirectoryPartnerController extends Controller
 
     public function __construct(
         private AuditService $audit,
-        private TranslationSaver $translations,
+        private UploadMedia $uploadMedia,
     ) {}
 
     public function index(string $locale, Request $request): Response
@@ -57,11 +59,10 @@ final class DirectoryPartnerController extends Controller
     public function edit(string $locale, Request $request, DirectoryPartner $partner): Response
     {
         $this->authorizeCms('directory_partners.view');
-        $partner->load('translations');
 
         return Inertia::render('Cms/PartnerDirectory/Index', [
             ...$this->listProps($locale, $request),
-            'form' => $this->formData($partner, $locale),
+            'form' => $this->formData($partner),
             'editing' => $partner->id,
         ]);
     }
@@ -69,17 +70,12 @@ final class DirectoryPartnerController extends Controller
     public function store(string $locale, StoreDirectoryPartnerRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $media = $this->uploadLogo($request);
+
         $partner = new DirectoryPartner;
-        $partner->fill($this->attributes($data));
+        $partner->fill($this->attributes($data, $media->id));
         $partner->save();
 
-        $this->translations->sync(
-            $partner,
-            $this->translationSlugs($data['translations'], $partner->id),
-            ['slug', 'name', 'description'],
-            'directory_partner_id',
-            ['description'],
-        );
         $this->audit->record('directory_partners.created', 'directory_partners', (string) $partner->id, after: $this->auditable($partner));
 
         return $this->listRedirect($locale, $request)
@@ -90,16 +86,13 @@ final class DirectoryPartnerController extends Controller
     {
         $before = $this->auditable($partner);
         $data = $request->validated();
-        $partner->fill($this->attributes($data));
+        $logoMediaId = $request->hasFile('logo')
+            ? $this->uploadLogo($request)->id
+            : (int) $partner->logo_media_id;
+
+        $partner->fill($this->attributes($data, $logoMediaId));
         $partner->save();
 
-        $this->translations->sync(
-            $partner,
-            $this->translationSlugs($data['translations'], $partner->id),
-            ['slug', 'name', 'description'],
-            'directory_partner_id',
-            ['description'],
-        );
         $this->audit->record('directory_partners.updated', 'directory_partners', (string) $partner->id, $before, $this->auditable($partner));
 
         return $this->listRedirect($locale, $request)
@@ -173,6 +166,7 @@ final class DirectoryPartnerController extends Controller
             'delete' => $user !== null && $access->allows($user, 'directory_partners.delete'),
             'publish' => $user !== null && $access->allows($user, 'directory_partners.publish'),
             'unpublish' => $user !== null && $access->allows($user, 'directory_partners.unpublish'),
+            'uploadMedia' => $user !== null && $access->allows($user, 'media.upload'),
         ];
     }
 
@@ -194,11 +188,17 @@ final class DirectoryPartnerController extends Controller
 
         $categoryId = DirectoryPartnerCategory::query()->where('slug', $category)->value('id');
 
-        $query = DirectoryPartner::query()->with(['translations', 'category.translations', 'logo']);
+        $query = DirectoryPartner::query()->with(['category.translations', 'logo']);
         if ($search !== '') {
-            $query->whereHas('translations', fn ($translationQuery) => $translationQuery
-                ->where('name', 'like', '%'.$search.'%')
-                ->orWhere('slug', 'like', '%'.$search.'%'));
+            $needle = '%'.$search.'%';
+            $query->where(static function ($query) use ($needle): void {
+                $query->where('id', 'like', $needle)
+                    ->orWhereHas('logo', static fn ($logoQuery) => $logoQuery->where('original_name', 'like', $needle))
+                    ->orWhereHas('category', static fn ($categoryQuery) => $categoryQuery
+                        ->where('slug', 'like', $needle)
+                        ->orWhereHas('translations', static fn ($translationQuery) => $translationQuery
+                            ->where('name', 'like', $needle)));
+            });
         }
         if ($status !== 'all') {
             $query->where('status', $status);
@@ -220,7 +220,6 @@ final class DirectoryPartnerController extends Controller
             'items' => $partners->through(fn (DirectoryPartner $partner): array => $this->item($partner, $locale))->items(),
             'pagination' => $this->pagination($partners),
             'categories' => $this->categoryOptions($locale),
-            'media' => $this->mediaOptions($locale),
             'filters' => [
                 'search' => $search,
                 'status' => $status,
@@ -241,9 +240,7 @@ final class DirectoryPartnerController extends Controller
         ];
     }
 
-    /**
-     * @return array<string, scalar>
-     */
+    /** @return array<string, scalar> */
     private function listQuery(Request $request): array
     {
         $query = [];
@@ -267,53 +264,36 @@ final class DirectoryPartnerController extends Controller
     {
         return [
             'directory_partner_category_id' => '',
-            'logo_media_id' => '',
-            'website_url' => '',
-            'partnership_year' => '',
             'status' => 'draft',
             'published_at' => '',
             'display_order' => 0,
-            'translations' => [
-                'ar' => ['slug' => '', 'name' => '', 'description' => ''],
-                'en' => ['slug' => '', 'name' => '', 'description' => ''],
-            ],
+            'logo' => null,
+            'currentLogo' => null,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function formData(DirectoryPartner $partner, string $locale): array
+    private function formData(DirectoryPartner $partner): array
     {
         return [
             'directory_partner_category_id' => $partner->directory_partner_category_id ?? '',
-            'logo_media_id' => $partner->logo_media_id ?? '',
-            'website_url' => $partner->website_url ?? '',
-            'partnership_year' => $partner->partnership_year ?? '',
             'status' => $partner->status,
             'published_at' => $partner->published_at?->toDateString() ?? '',
             'display_order' => $partner->display_order,
-            'translations' => [
-                'ar' => [
-                    'slug' => $partner->t('slug', 'ar') ?? '',
-                    'name' => $partner->t('name', 'ar') ?? '',
-                    'description' => $partner->t('description', 'ar') ?? '',
-                ],
-                'en' => [
-                    'slug' => $partner->t('slug', 'en') ?? '',
-                    'name' => $partner->t('name', 'en') ?? '',
-                    'description' => $partner->t('description', 'en') ?? '',
-                ],
-            ],
+            'logo' => null,
+            'currentLogo' => $this->logoData($partner->logo),
         ];
     }
 
-    /** @param array<string, mixed> $data @return array<string, mixed> */
-    private function attributes(array $data): array
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function attributes(array $data, int $logoMediaId): array
     {
         return [
             'directory_partner_category_id' => $this->nullableValue($data['directory_partner_category_id'] ?? null),
-            'logo_media_id' => $this->nullableValue($data['logo_media_id'] ?? null),
-            'website_url' => $this->nullableValue($data['website_url'] ?? null),
-            'partnership_year' => $this->nullableValue($data['partnership_year'] ?? null),
+            'logo_media_id' => $logoMediaId,
             'status' => $data['status'],
             'published_at' => $data['status'] === 'published'
                 ? ($data['published_at'] ?? now())
@@ -327,31 +307,28 @@ final class DirectoryPartnerController extends Controller
         return $value === '' || $value === null ? null : $value;
     }
 
-    /**
-     * TranslationSaver falls back to a shared slug when none is supplied. Give
-     * each directory record a distinct slug so blank CMS fields cannot collide.
-     *
-     * @param  array<string, mixed>  $translations
-     * @return array<string, mixed>
-     */
-    private function translationSlugs(array $translations, int $partnerId): array
+    private function uploadLogo(FormRequest $request): Media
     {
-        foreach ($translations as $locale => $values) {
-            if (! is_array($values)) {
-                continue;
-            }
-
-            $slug = trim((string) ($values['slug'] ?? ''));
-            if ($slug === '') {
-                $base = Str::slug((string) ($values['name'] ?? ''));
-                $slug = ($base !== '' ? Str::limit($base, 140, '') : 'partner')
-                    .'-'.$partnerId.'-'.$locale;
-            }
-
-            $translations[$locale]['slug'] = Str::limit($slug, 180, '');
+        $file = $request->file('logo');
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages([
+                'logo' => (string) __('website.ui.partner_directory.validation.logo.required'),
+            ]);
         }
 
-        return $translations;
+        try {
+            $media = $this->uploadMedia->handle($file, false, $request->user());
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['logo' => $exception->getMessage()]);
+        }
+
+        $this->audit->record('media.uploaded', 'media', (string) $media->id, null, [
+            'name' => $media->original_name,
+            'type' => $media->type->value,
+            'restricted' => $media->is_restricted,
+        ]);
+
+        return $media;
     }
 
     /** @return array<string, mixed> */
@@ -360,9 +337,7 @@ final class DirectoryPartnerController extends Controller
         return [
             'category_id' => $partner->directory_partner_category_id,
             'logo_media_id' => $partner->logo_media_id,
-            'name' => $partner->t('name', 'ar'),
             'status' => $partner->status,
-            'website_url' => $partner->website_url,
         ];
     }
 
@@ -379,16 +354,20 @@ final class DirectoryPartnerController extends Controller
             ])->all();
     }
 
-    /** @return list<array<string, mixed>> */
-    private function mediaOptions(string $locale): array
+    /** @return array<string, mixed>|null */
+    private function logoData(?Media $media): ?array
     {
-        return Media::query()->images()->public()->latest()->limit(100)->get()
-            ->map(fn (Media $media): array => [
-                'id' => $media->id,
-                'name' => $media->t('caption', $locale) ?: $media->original_name,
-                'url' => $media->url(),
-                'alt' => $media->t('alt_text', $locale) ?? '',
-            ])->all();
+        if ($media === null) {
+            return null;
+        }
+
+        return [
+            'id' => $media->id,
+            'name' => $media->original_name,
+            'url' => $media->url(),
+            'width' => $media->width,
+            'height' => $media->height,
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -396,16 +375,13 @@ final class DirectoryPartnerController extends Controller
     {
         return [
             'id' => $partner->id,
-            'name' => $partner->t('name', $locale) ?: ('Partner '.$partner->id),
-            'slug' => $partner->t('slug', $locale),
+            'label' => (string) __('website.ui.partner_directory.partner_number', ['id' => $partner->id], $locale),
             'category' => $partner->category?->t('name', $locale),
             'categorySlug' => $partner->category?->slug,
             'status' => $partner->status,
-            'year' => $partner->partnership_year,
-            'website' => $partner->website_url,
             'logoUrl' => $partner->logo && ! $partner->logo->is_restricted ? $partner->logo->url() : null,
+            'logoName' => $partner->logo?->original_name,
             'displayOrder' => $partner->display_order,
-            'locales' => $partner->availableLocales(),
             'updatedAt' => $partner->updated_at?->toISOString(),
         ];
     }

@@ -344,14 +344,18 @@ final class CentralizedCmsTest extends TestCase
         $published = DirectoryPartner::factory()->create(['directory_partner_category_id' => null]);
         $draft = DirectoryPartner::factory()->draft()->create(['directory_partner_category_id' => null]);
 
-        DirectoryPartnerTranslation::query()
-            ->where('directory_partner_id', $published->id)
-            ->where('locale', 'en')
-            ->update(['name' => 'Central partner marker']);
-        DirectoryPartnerTranslation::query()
-            ->where('directory_partner_id', $draft->id)
-            ->where('locale', 'en')
-            ->update(['name' => 'Hidden partner marker']);
+        DirectoryPartnerTranslation::query()->create([
+            'directory_partner_id' => $published->id,
+            'locale' => 'en',
+            'slug' => 'central-partner-marker',
+            'name' => 'Central partner marker',
+        ]);
+        DirectoryPartnerTranslation::query()->create([
+            'directory_partner_id' => $draft->id,
+            'locale' => 'en',
+            'slug' => 'hidden-partner-marker',
+            'name' => 'Hidden partner marker',
+        ]);
 
         $section = $this->section('partners_list');
         $this->linkItem($section, 'partner', $published->id);
@@ -376,7 +380,8 @@ final class CentralizedCmsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('directory.total', 1)
-                ->where('directory.groups.0.partners.0.name', 'Central partner marker'));
+                ->where('directory.groups.0.partners.0', fn ($partner): bool => array_keys($partner->all()) === ['logo'])
+                ->where('directory.groups.0.partners.0.logo.url', fn (mixed $url): bool => is_string($url) && $url !== ''));
     }
 
     public function test_shared_organization_content_reappears_on_the_internal_about_page(): void
