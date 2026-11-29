@@ -91,14 +91,14 @@ final class BoardModuleTest extends TestCase
         $this->actingAs($editor)->get($this->adminRoute('terms.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Board/Terms/Index', false)
+                ->component('Admin/Board/Terms/Index')
                 ->has('terms')
                 ->has('summary')
                 ->where('can.create', true));
 
         $this->actingAs($editor)->get($this->adminRoute('terms.create'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Board/Terms/Form', false)->where('term', null));
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/Board/Terms/Form')->where('term', null));
 
         $this->actingAs($editor)->post($this->adminRoute('terms.store'), [
             'start_year' => 2030,
@@ -132,7 +132,7 @@ final class BoardModuleTest extends TestCase
         $this->actingAs($editor)->get($this->adminRoute('terms.edit', $first->getKey()))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Board/Terms/Form', false)
+                ->component('Admin/Board/Terms/Form')
                 ->where('term.id', $first->getKey())
                 ->where('term.title', 'الدورة الأولى'));
 
@@ -321,7 +321,7 @@ final class BoardModuleTest extends TestCase
         ]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Board/Members/Index', false)
+                ->component('Admin/Board/Members/Index')
                 ->has('members', 1)
                 ->where('members.0.id', $chairman->getKey())
                 ->where('members.0.email', 'chair@example.test')
@@ -338,12 +338,12 @@ final class BoardModuleTest extends TestCase
 
         $this->actingAs($editor)->get($this->adminRoute('members.create'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Board/Members/Form', false)->where('member', null));
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/Board/Members/Form')->where('member', null));
 
         $this->actingAs($editor)->get($this->adminRoute('members.edit', $chairman->getKey()))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Board/Members/Form', false)
+                ->component('Admin/Board/Members/Form')
                 ->where('member.id', $chairman->getKey()));
     }
 

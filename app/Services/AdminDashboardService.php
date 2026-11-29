@@ -8,6 +8,7 @@ use App\Enums\ContentStatus;
 use App\Enums\ProjectStatus;
 use App\Models\Article;
 use App\Models\AuditLog;
+use App\Models\BoardTerm;
 use App\Models\ContactMessage;
 use App\Models\EmailTemplate;
 use App\Models\HomepageSection;
@@ -39,6 +40,7 @@ final class AdminDashboardService
         private readonly AdminNavigationService $navigation,
         private readonly SiteSettings $siteSettings,
         private readonly AccountSessionService $accountSessions,
+        private readonly BoardQueryService $boards,
     ) {}
 
     /**
@@ -90,6 +92,7 @@ final class AdminDashboardService
             'roles' => $this->rbac->has($user, 'roles.view'),
             'permissions' => $this->rbac->has($user, 'permissions.view'),
             'audit_logs' => $this->rbac->has($user, 'audit_logs.view'),
+            'board' => $this->rbac->has($user, 'board.view'),
         ];
     }
 
@@ -165,6 +168,22 @@ final class AdminDashboardService
                     ['key' => 'restricted', 'value' => Media::query()->restricted()->count()],
                 ],
                 'updated_at' => $this->latestTimestamp(Media::query()),
+            ];
+        }
+
+        if ($permissions['board']) {
+            $board = $this->boards->dashboardSummary();
+
+            $rows[] = [
+                'key' => 'board',
+                'href' => '/admin/board/terms',
+                'metrics' => [
+                    ['key' => 'terms', 'value' => count($this->boards->adminTerms())],
+                    ['key' => 'published', 'value' => (int) ($board['published'] ?? 0)],
+                    ['key' => 'draft', 'value' => (int) ($board['draft'] ?? 0)],
+                    ['key' => 'missing_consent', 'value' => (int) ($board['missing_consent'] ?? 0)],
+                ],
+                'updated_at' => $this->latestTimestamp(BoardTerm::query()),
             ];
         }
 

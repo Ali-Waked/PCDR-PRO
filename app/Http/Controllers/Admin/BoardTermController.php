@@ -31,9 +31,12 @@ final class BoardTermController extends Controller
     {
         Gate::authorize('viewAny', BoardTerm::class);
 
+        $summary = $boards->dashboardSummary();
+
         return Inertia::render('Admin/Board/Terms/Index', [
             'terms' => $boards->adminTerms(),
-            'summary' => $boards->dashboardSummary(),
+            'current_members' => $boards->adminMembers($summary['current_term']['id'] ?? null),
+            'summary' => $summary,
             'statuses' => $this->statuses(),
             'can' => $this->abilities(),
             'filters' => ['term' => null],

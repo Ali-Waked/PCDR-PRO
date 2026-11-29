@@ -34,6 +34,8 @@ return [
                 ['key' => 'content_management', 'label' => 'content_management', 'path' => '/cms/content-management', 'permission' => 'website_structure.view'],
                 ['key' => 'vision_mission', 'label' => 'vision_mission', 'path' => '/cms/vision-mission', 'permission' => 'homepage.update'],
                 ['key' => 'pillars', 'label' => 'pillars', 'path' => '/cms/pillars', 'permission' => 'pillars.view'],
+                ['key' => 'board_terms', 'label' => 'board_terms', 'path' => '/admin/board/terms', 'permission' => 'board.view'],
+                ['key' => 'board_members', 'label' => 'board_members', 'path' => '/admin/board/members', 'permission' => 'board.view'],
                 ['key' => 'programs', 'label' => 'programs', 'path' => '/cms/programs', 'permission' => 'programs.view'],
                 ['key' => 'projects', 'label' => 'projects', 'path' => '/cms/projects', 'permission' => 'programs.view'],
                 ['key' => 'news', 'label' => 'news', 'path' => '/cms/news', 'permission' => 'news.view'],
