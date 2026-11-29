@@ -378,6 +378,7 @@ final class HomepageBackendIntegrationTest extends TestCase
             'href="#main"',
             'const content = {',
             'navOpen',
+            'ProProgramAxes',
         ] as $retiredMarker) {
             $this->assertStringNotContainsString($retiredMarker, $source, $retiredMarker.' still present.');
         }
@@ -391,7 +392,6 @@ final class HomepageBackendIntegrationTest extends TestCase
             'hero: ProHeroCarousel',
             'ticker: ProTicker',
             'impact: ProImpact',
-            'programs: ProProgramAxes',
             'news: ProNewsTabs',
             'albums: ProMediaGallery',
             'about: ProAboutTabs',
@@ -423,7 +423,6 @@ final class HomepageBackendIntegrationTest extends TestCase
 
         $anchors = [
             'ProImpact.vue' => ['id="impact"', 'id="targets"'],
-            'ProProgramAxes.vue' => ['id="programs"'],
             'ProNewsTabs.vue' => ['id="news"'],
             'ProMediaGallery.vue' => ['id="albums"'],
             'ProAboutTabs.vue' => ['id="about"'],

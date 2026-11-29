@@ -25,7 +25,6 @@ final class RedesignHomepageFrontendTest extends TestCase
         'hero: ProHeroCarousel',
         'ticker: ProTicker',
         'impact: ProImpact',
-        'programs: ProProgramAxes',
         'news: ProNewsTabs',
         'albums: ProMediaGallery',
         'about: ProAboutTabs',
@@ -41,7 +40,6 @@ final class RedesignHomepageFrontendTest extends TestCase
         'ProHeroCarousel',
         'ProTicker',
         'ProImpact',
-        'ProProgramAxes',
         'ProNewsTabs',
         'ProMediaGallery',
         'ProAboutTabs',
@@ -104,12 +102,20 @@ final class RedesignHomepageFrontendTest extends TestCase
         $this->assertSame($positions, $sorted, 'Section markers must retain canonical prototype order.');
     }
 
+    public function test_removed_program_sections_are_not_mounted_on_the_public_homepage(): void
+    {
+        $home = (string) file_get_contents(resource_path('js/Pages/Public/Home.vue'));
+
+        $this->assertStringNotContainsString('ProProgramAxes', $home, 'Removed program component must not be imported or mapped.');
+        $this->assertStringNotContainsString('programs: ProProgramAxes', $home, 'Removed program section must not be mounted.');
+        $this->assertFileDoesNotExist(resource_path('js/Components/RedesignHome/ProProgramAxes.vue'));
+    }
+
     public function test_prototype_sections_expose_required_anchors_and_canonical_keys(): void
     {
         $anchors = [
             'js/Pages/Public/Home.vue' => ['href="#top"', 'id="top"'],
             'js/Components/RedesignHome/ProImpact.vue' => ['id="impact"', 'id="targets"'],
-            'js/Components/RedesignHome/ProProgramAxes.vue' => ['id="programs"'],
             'js/Components/RedesignHome/ProNewsTabs.vue' => ['id="news"'],
             'js/Components/RedesignHome/ProMediaGallery.vue' => ['id="albums"'],
             'js/Components/RedesignHome/ProAboutTabs.vue' => ['id="about"'],
@@ -135,7 +141,6 @@ final class RedesignHomepageFrontendTest extends TestCase
             'ProHeroCarousel.vue' => "content.items('hero')",
             'ProTicker.vue' => "content.section('ticker')",
             'ProImpact.vue' => "content.section('impact')",
-            'ProProgramAxes.vue' => "content.section('programs')",
             'ProNewsTabs.vue' => "content.section('news')",
             'ProMediaGallery.vue' => "content.section('albums')",
             'ProAboutTabs.vue' => "content.section('about')",

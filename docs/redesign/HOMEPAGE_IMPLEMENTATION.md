@@ -32,20 +32,21 @@ The ZIP contains only `index.html` and `logo.jpg`. Its sole external dependency 
 5. `ProHeroCarousel`
 6. `ProTicker`
 7. `ProImpact`
-8. `ProProgramAxes`
-9. `ProNewsTabs`
-10. `ProMediaGallery`
-11. `ProAboutTabs`
-12. `ProStories`
-13. `ProPrototypeFooter`
+8. `ProNewsTabs`
+9. `ProMediaGallery`
+10. `ProAboutTabs`
+11. `ProStories`
+12. `ProPrototypeFooter`
 
 The legacy public shell (`SiteHeader` / `SiteFooter` markers, `routeFor(...)` links, `.pcdr-home` section markers and `pcdr-pro-home.css`) is no longer used on the homepage. Non-home public pages retain the shared header/footer.
 
 ### Section keys
 
-Canonical CMS section keys and display order:
+Rendered homepage section keys and display order:
 
-`hero` → `ticker` → `impact` → `programs` → `news` → `albums` → `about` → `stories` → `footer`
+`hero` → `ticker` → `impact` → `news` → `albums` → `about` → `stories` → `footer`
+
+The `programs` presentation key is no longer mounted by the public homepage; its CMS record remains untouched.
 
 Legacy-only keys (`intro`, `areas`, `framework`, `targets`, `community`, `partners`, `knowledge`, `cta`) are not deleted. The prototype seeder disables them so existing data is preserved without appearing in the new public composition.
 

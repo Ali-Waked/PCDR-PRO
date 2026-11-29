@@ -170,7 +170,6 @@ final class PrototypeHomepageTest extends TestCase
             'ProHeroCarousel',
             'ProTicker',
             'ProImpact',
-            'ProProgramAxes',
             'ProNewsTabs',
             'ProMediaGallery',
             'ProAboutTabs',
@@ -179,6 +178,9 @@ final class PrototypeHomepageTest extends TestCase
         ] as $component) {
             $this->assertStringContainsString($component, $home);
         }
+
+        $this->assertStringNotContainsString('ProProgramAxes', $home);
+        $this->assertFileDoesNotExist(resource_path('js/Components/RedesignHome/ProProgramAxes.vue'));
 
         $this->assertFileExists(public_path('assets/pcdr-homepage/logo/pcdr-prototype-logo.jpg'));
         $this->assertFileExists(resource_path('css/pcdr-prototype.css'));

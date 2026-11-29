@@ -7,7 +7,6 @@ import ProImpact from '../../Components/RedesignHome/ProImpact.vue'
 import ProMediaGallery from '../../Components/RedesignHome/ProMediaGallery.vue'
 import ProNewsTabs from '../../Components/RedesignHome/ProNewsTabs.vue'
 import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
-import ProProgramAxes from '../../Components/RedesignHome/ProProgramAxes.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProStories from '../../Components/RedesignHome/ProStories.vue'
@@ -26,7 +25,6 @@ const SECTION_COMPONENTS = {
     hero: ProHeroCarousel,
     ticker: ProTicker,
     impact: ProImpact,
-    programs: ProProgramAxes,
     news: ProNewsTabs,
     albums: ProMediaGallery,
     about: ProAboutTabs,
