@@ -55,6 +55,45 @@ async function hasHorizontalOverflow(page) {
     return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 }
 
+async function readCircleGeometry(selector, page) {
+    return page.locator(selector).evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+            width: rect.width,
+            height: rect.height,
+            radius: getComputedStyle(node).borderRadius,
+        };
+    });
+}
+
+function expectPerfectCircle(geometry, label) {
+    const radius = geometry.radius.split(/\s+/)[0];
+    const isCircle = radius === '50%' || Math.abs(parseFloat(radius) - geometry.width / 2) < 1;
+
+    expect(Math.abs(geometry.width - geometry.height), `${label} width/height difference`).toBeLessThan(1);
+    expect(isCircle, `${label} border radius (${geometry.radius})`).toBe(true);
+}
+
+async function expectLogoCenteredAndContained(selector, page) {
+    const geometry = await page.locator(selector).evaluate((container) => {
+        const image = container.querySelector('img');
+        const outer = container.getBoundingClientRect();
+        const inner = image.getBoundingClientRect();
+
+        return {
+            centeredX: Math.abs((inner.left + inner.right) / 2 - (outer.left + outer.right) / 2) < 1,
+            centeredY: Math.abs((inner.top + inner.bottom) / 2 - (outer.top + outer.bottom) / 2) < 1,
+            fits: inner.width <= outer.width + 1 && inner.height <= outer.height + 1,
+            objectFit: getComputedStyle(image).objectFit,
+        };
+    });
+
+    expect(geometry.centeredX, 'logo centered horizontally').toBe(true);
+    expect(geometry.centeredY, 'logo centered vertically').toBe(true);
+    expect(geometry.fits, 'logo fully visible').toBe(true);
+    expect(geometry.objectFit, 'logo object-fit').toBe('contain');
+}
+
 async function traceAuthIntro(page) {
     await page.addInitScript(() => {
         window.__authIntroTrace = { shownAt: null, readyAt: null, leaveAt: null, removedAt: null };
@@ -96,6 +135,8 @@ test('holds the navy logo and identity intro for at least 2.4 seconds on fast di
     await expect(intro).toHaveCount(1);
     await expect(intro).toBeVisible();
     expect(await intro.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(NAVY);
+    expectPerfectCircle(await readCircleGeometry('.auth-intro__glyph', page), 'intro logo container');
+    await expectLogoCenteredAndContained('.auth-intro__glyph', page);
     await expect(intro.locator('img')).toHaveAttribute('src', /pcdr-logo-animated\.svg$/);
     expect(await page.evaluate(() => Boolean(
         document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-auth-intro]'),
@@ -179,6 +220,7 @@ test('shows a navy boot canvas instead of a blank screen while CSS and JS are sl
 
     const boot = page.locator('#pcdr-boot-intro');
     await expect(boot).toBeVisible();
+    expectPerfectCircle(await readCircleGeometry('.pcdr-boot-intro__disc', page), 'boot logo container');
 
     const bootState = await page.evaluate(() => ({
         backgroundColor: getComputedStyle(document.querySelector('#pcdr-boot-intro')).backgroundColor,
@@ -297,6 +339,10 @@ test('official identity and tagline are exact in Arabic RTL and English LTR', as
 
 test('auth shell fits phones, tablets, desktop and short or tall viewports without overflow', async ({ page }) => {
     const runtime = watchRuntime(page);
+    await page.route('**/pcdr-logo-animated.svg', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 3200));
+        await route.continue();
+    });
     const viewports = [
         { width: 320, height: 568 },
         { width: 360, height: 640 },
@@ -317,6 +363,8 @@ test('auth shell fits phones, tablets, desktop and short or tall viewports witho
         const introBox = await intro.boundingBox();
         expect(introBox.width).toBeGreaterThanOrEqual(viewport.width - 1);
         expect(introBox.height).toBeGreaterThanOrEqual(viewport.height - 1);
+        expectPerfectCircle(await readCircleGeometry('.auth-intro__glyph', page), `${viewport.width}px logo container`);
+        await expectLogoCenteredAndContained('.auth-intro__glyph', page);
         expect(await hasHorizontalOverflow(page)).toBe(false);
 
         await expect(intro).toHaveCount(0, { timeout: 10_000 });

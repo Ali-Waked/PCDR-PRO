@@ -69,7 +69,7 @@
             <link rel="preload" as="image" href="{{ $bootIntroLogo }}" fetchpriority="high">
             <style>
                 .pcdr-boot-intro{position:fixed;inset:0;z-index:1599;box-sizing:border-box;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:#3E5172;overflow:hidden;animation:pcdr-boot-out 500ms cubic-bezier(.2,0,0,1) 2400ms both}
-                .pcdr-boot-intro__disc{box-sizing:border-box;display:grid;place-items:center;inline-size:clamp(120px,26vmin,210px);aspect-ratio:1;padding:8px;border-radius:16px;background:#fff;box-shadow:0 18px 44px rgba(24,34,50,.24),0 0 0 1px rgba(218,195,163,.68)}
+                .pcdr-boot-intro__disc{box-sizing:border-box;display:grid;place-items:center;inline-size:clamp(120px,26vmin,210px);aspect-ratio:1 / 1;padding:8px;border-radius:50%;background:#fff;box-shadow:0 18px 44px rgba(24,34,50,.24),0 0 0 1px rgba(218,195,163,.68)}
                 .pcdr-boot-intro__mark{inline-size:100%;block-size:100%;background-image:{{ $bootIntroBackground }};background-position:center;background-repeat:no-repeat;background-size:contain;animation:pcdr-boot-mark 760ms cubic-bezier(0,0,.2,1) 160ms both}
                 @keyframes pcdr-boot-mark{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
                 @keyframes pcdr-boot-out{from{opacity:1;visibility:visible}to{opacity:0;visibility:hidden}}

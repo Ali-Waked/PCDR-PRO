@@ -3305,10 +3305,12 @@ html[lang='ar'] .pc-auth__heading h1 {
 
 .auth-intro__glyph {
     box-sizing: border-box;
+    display: grid;
+    place-items: center;
     inline-size: clamp(136px, 34vmin, 240px);
-    aspect-ratio: 1;
+    aspect-ratio: 1 / 1;
     padding: clamp(7px, 1.5vmin, 12px);
-    border-radius: 18px;
+    border-radius: 50%;
     background: var(--intro-logo-surface);
     box-shadow: 0 18px 44px rgba(24, 34, 50, 0.24), 0 0 0 1px var(--intro-wheat-line);
     animation: auth-intro-logo 760ms var(--motion-ease-decelerate) 160ms both;
@@ -3782,7 +3784,6 @@ html[lang='ar'] .auth-intro__region {
 
     .auth-intro__glyph {
         inline-size: clamp(132px, 40vmin, 178px);
-        border-radius: 14px;
     }
 
     .auth-intro__identity {
@@ -3810,7 +3811,6 @@ html[lang='ar'] .auth-intro__region {
     .auth-intro__glyph {
         inline-size: clamp(120px, 42vmin, 150px);
         padding: 7px;
-        border-radius: 12px;
     }
 
     .auth-intro__identity strong {
