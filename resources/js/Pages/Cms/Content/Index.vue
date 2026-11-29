@@ -31,7 +31,7 @@ const props = defineProps({
     can: { type: Object, default: () => ({}) },
 })
 
-const { t, localPath, formatDate, page } = useI18n()
+const { t, localPath, formatDate, page, locale } = useI18n()
 const {
     confirmDelete,
     confirmArchive,
@@ -46,6 +46,7 @@ const segments = {
     'cms.programs': 'programs',
     'cms.projects': 'projects',
     'cms.news': 'news',
+    'cms.success-stories': 'success-stories',
 }
 
 const basePath = computed(() => localPath(`cms/${segments[props.routeBase] || props.resource}`))
@@ -214,9 +215,15 @@ function statusOptionsFor(item) {
 }
 
 function itemMeta(item) {
-    const values = [item.pillar, item.program, item.category, item.projectStatusLabel]
+    const values = [item.strategicGoal, item.pillar, item.program, item.category, item.projectStatusLabel]
         .filter((value) => value && String(value).trim() !== '')
 
+    if (item.publicationDate) {
+        values.push(`${t('ui.cms_content_page.filters.publication_date')}: ${formatDate(item.publicationDate)}`)
+    }
+    if (item.readingTime) {
+        values.push(`${item.readingTime} ${locale.value === 'ar' ? 'دقيقة' : 'min'}`)
+    }
     if (item.isFeatured) {
         values.push(t('ui.featured_image'))
     }
@@ -370,6 +377,9 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                         <DataTable :columns="columns">
                             <tr v-for="item in items" :key="item.id">
                                 <td class="pc-table__primary">
+                                    <span v-if="item.cover?.url" class="pc-media-cover">
+                                        <img :src="item.cover.url" :alt="item.cover.alt || ''" loading="lazy">
+                                    </span>
                                     <Link :href="`${basePath}/${item.id}/edit`" class="pc-link">
                                         {{ item.title || `#${item.id}` }}
                                     </Link>
@@ -434,6 +444,9 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                             :base-path="basePath"
                         >
                             <template #meta>
+                                <span v-if="item.cover?.url" class="pc-media-cover">
+                                    <img :src="item.cover.url" :alt="item.cover.alt || ''" loading="lazy">
+                                </span>
                                 <span v-if="itemMeta(item)">{{ itemMeta(item) }}</span>
                                 <span v-if="dateRange(item)" dir="ltr">{{ dateRange(item) }}</span>
                                 <span>{{ t('ui.cms_content_page.locales') }}: {{ item.locales.map((code) => String(code).toUpperCase()).join(' · ') }}</span>

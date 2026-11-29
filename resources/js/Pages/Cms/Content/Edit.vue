@@ -6,13 +6,19 @@ import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
 import ContentFormSection from '../../../Components/Cms/ContentFormSection.vue'
 import ContentMediaField from '../../../Components/Cms/ContentMediaField.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
-import MultiSelect from '../../../Components/Selection/MultiSelect.vue'
 import SelectionControl from '../../../Components/Selection/SelectionControl.vue'
 import StatusSelect from '../../../Components/Selection/StatusSelect.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import RichTextEditor from '../../../Components/Cms/RichTextEditor.vue'
 import { useI18n } from '../../../composables/useI18n'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
+import {
+    estimatedReadingMinutes,
+    hasLocaleErrors,
+    isEditorialResource,
+    translationErrorKey,
+    translationFieldsFor,
+} from '../../../Support/editorialEditor'
 
 const props = defineProps({
     resource: { type: String, required: true },
@@ -41,19 +47,25 @@ const {
     setConfirmationBusy,
 } = useAdminNotifications()
 
-const richFields = ['body', 'description', 'objectives']
+const richFields = ['body', 'description', 'objectives', 'content']
 
 const segments = {
     'cms.pillars': 'pillars',
     'cms.programs': 'programs',
     'cms.projects': 'projects',
     'cms.news': 'news',
+    'cms.success-stories': 'success-stories',
 }
 
 const basePath = computed(() => localPath(`cms/${segments[props.routeBase] || props.resource}`))
 const isCreate = computed(() => props.record === null)
 const isGoals = computed(() => props.resource === 'pillars')
 const availableLocales = computed(() => props.locales?.length ? props.locales : ['ar', 'en'])
+const isEditorial = computed(() => isEditorialResource(props.resource))
+const visibleTranslationFields = computed(() => translationFieldsFor(
+    props.resource,
+    Object.keys(props.translations?.[availableLocales.value[0]] ?? {}),
+))
 const activeLocale = ref(props.activeLocale || locale.value || availableLocales.value[0] || 'ar')
 const title = computed(() => props.pageTitle || props.label || t('ui.cms_new_item'))
 const description = computed(() => props.pageDescription || t('ui.cms_content_page.breadcrumb'))
@@ -80,7 +92,7 @@ const goalsOrderHint = computed(() => String(t('ui.cms_goals_page.order_hint') ?
     .replaceAll(':order', String(Math.max(1, Number(form.display_order) || 1)).padStart(2, '0')))
 
 function tabHasError(code) {
-    return Object.keys(form.errors).some((key) => key.startsWith(`translations.${code}.`))
+    return hasLocaleErrors(form.errors, code)
 }
 
 function revisionNote(revision) {
@@ -104,21 +116,23 @@ function initialExtras() {
             }
         case 'projects':
             return {
-                program_id: attrs.program_id ?? '',
-                strategic_pillar_id: attrs.strategic_pillar_id ?? '',
-                project_status: attrs.project_status ?? props.options.projectStatuses?.[0]?.value ?? 'planned',
+                strategic_goal_id: attrs.strategic_goal_id ?? attrs.strategic_pillar_id ?? '',
+                cover_media_id: attrs.cover_media_id ?? attrs.featured_image_id ?? '',
+                lifecycle_status: attrs.lifecycle_status ?? props.options?.projectStatuses?.[0]?.value ?? 'planned',
                 start_date: attrs.start_date ?? '',
                 end_date: attrs.end_date ?? '',
-                featured_image_id: attrs.featured_image_id ?? '',
             }
         case 'news':
             return {
-                article_category_id: attrs.article_category_id ?? '',
-                strategic_pillar_id: attrs.strategic_pillar_id ?? '',
+                publication_date: attrs.publication_date ?? attrs.event_date ?? '',
+                strategic_goal_id: attrs.strategic_goal_id ?? attrs.strategic_pillar_id ?? '',
                 cover_media_id: attrs.cover_media_id ?? '',
-                event_date: attrs.event_date ?? '',
                 is_featured: Boolean(attrs.is_featured),
-                tags: Array.isArray(attrs.tags) ? [...attrs.tags] : [],
+            }
+        case 'success-stories':
+            return {
+                cover_media_id: attrs.cover_media_id ?? '',
+                is_featured: Boolean(attrs.is_featured),
             }
         default:
             return {}
@@ -154,6 +168,8 @@ function fieldLabel(field) {
     const map = {
         title: 'cms_title',
         slug: 'cms_slug',
+        short_description: 'cms_summary',
+        content: 'cms_body',
         summary: 'cms_summary',
         excerpt: 'cms_summary',
         body: 'cms_body',
@@ -173,11 +189,23 @@ function fieldLabel(field) {
 }
 
 function isLongField(field) {
-    return ['body', 'description', 'objectives', 'target_groups'].includes(field)
+    return ['body', 'description', 'objectives', 'target_groups', 'short_description'].includes(field)
+}
+
+function readingMinutes(code) {
+    return estimatedReadingMinutes(form.translations?.[code]?.content, code)
 }
 
 function isRichField(field) {
     return richFields.includes(field)
+}
+
+function isRequiredField(field) {
+    if (isEditorial.value) {
+        return ['title', 'short_description', 'content'].includes(field)
+    }
+
+    return ['title', 'slug'].includes(field)
 }
 
 const mediaOptions = computed(() => Array.isArray(props.options?.media) ? props.options.media : [])
@@ -194,10 +222,10 @@ const mediaLabels = computed(() => ({
 }))
 
 const mediaFields = computed(() => {
-    if (props.resource === 'news') {
+    if (['news', 'projects', 'success-stories'].includes(props.resource)) {
         return ['cover_media_id']
     }
-    if (['programs', 'projects'].includes(props.resource)) {
+    if (props.resource === 'programs') {
         return ['featured_image_id']
     }
 
@@ -562,6 +590,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                                     @click="activeLocale = code"
                                 >
                                     {{ code === 'ar' ? t('cms_arabic') : t('cms_english') }}
+                                    <span
+                                        v-if="tabHasError(code)"
+                                        class="pc-tab__error-dot"
+                                        role="img"
+                                        :aria-label="t('ui.cms_goals_page.tab_error')"
+                                    ></span>
                                 </button>
                             </div>
 
@@ -571,51 +605,53 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                                 :key="code"
                                 class="pc-translation-pane"
                             >
-                                <template v-if="activeLocale === code">
-                                    <div
-                                        v-for="(value, field) in form.translations[code]"
-                                        :key="`${code}-${field}`"
-                                        class="pc-field"
-                                    >
-                                        <label class="pc-label" :for="`translation-${code}-${field}`">
-                                            {{ fieldLabel(field) }}
-                                            <span class="pc-label__optional">
-                                                {{ ['title', 'slug'].includes(field) ? t('cms_required') : t('cms_optional') }}
-                                            </span>
-                                        </label>
+                                <div
+                                    v-for="field in visibleTranslationFields"
+                                    :key="`${code}-${field}`"
+                                    class="pc-field"
+                                >
+                                    <label class="pc-label" :for="`translation-${code}-${field}`">
+                                        {{ fieldLabel(field) }}
+                                        <span class="pc-label__optional">
+                                            {{ isRequiredField(field) ? t('cms_required') : t('cms_optional') }}
+                                        </span>
+                                    </label>
 
-                                        <RichTextEditor
-                                            v-if="isRichField(field) && activeLocale === code"
-                                            :id="`translation-${code}-${field}`"
-                                            v-model="form.translations[code][field]"
-                                            :locale="code"
-                                            :media="inlineMedia"
-                                            :error="form.errors[`translations.${code}.${field}`] || ''"
-                                        />
-                                        <textarea
-                                            v-else-if="isLongField(field)"
-                                            :id="`translation-${code}-${field}`"
-                                            v-model="form.translations[code][field]"
-                                            class="pc-textarea"
-                                            :rows="field === 'body' ? 8 : 4"
-                                            :aria-invalid="!!form.errors[`translations.${code}.${field}`]"
-                                        ></textarea>
-                                        <input
-                                            v-else
-                                            :id="`translation-${code}-${field}`"
-                                            v-model="form.translations[code][field]"
-                                            class="pc-input"
-                                            type="text"
-                                            :dir="['slug', 'canonical_url', 'og_image'].includes(field) ? 'ltr' : undefined"
-                                            :aria-invalid="!!form.errors[`translations.${code}.${field}`]"
-                                        >
-                                        <span
-                                            v-if="form.errors[`translations.${code}.${field}`]"
-                                            class="pc-error"
-                                            role="alert"
-                                        >{{ form.errors[`translations.${code}.${field}`] }}</span>
-                                    </div>
-                                </template>
+                                    <RichTextEditor
+                                        v-if="isRichField(field)"
+                                        :id="`translation-${code}-${field}`"
+                                        v-model="form.translations[code][field]"
+                                        :locale="code"
+                                        :media="inlineMedia"
+                                        :error="form.errors[translationErrorKey(code, field)] || ''"
+                                    />
+                                    <textarea
+                                        v-else-if="isLongField(field)"
+                                        :id="`translation-${code}-${field}`"
+                                        v-model="form.translations[code][field]"
+                                        class="pc-textarea"
+                                        :rows="field === 'short_description' ? 4 : 8"
+                                        :aria-invalid="!!form.errors[translationErrorKey(code, field)]"
+                                    ></textarea>
+                                    <input
+                                        v-else
+                                        :id="`translation-${code}-${field}`"
+                                        v-model="form.translations[code][field]"
+                                        class="pc-input"
+                                        type="text"
+                                        :dir="['slug', 'canonical_url', 'og_image'].includes(field) ? 'ltr' : undefined"
+                                        :aria-invalid="!!form.errors[translationErrorKey(code, field)]"
+                                    >
+                                    <p v-if="isEditorial && field === 'content'" class="pc-field__hint" dir="ltr">
+                                        {{ code === 'ar' ? 'زمن القراءة التقديري' : 'Estimated reading time' }}:
+                                        {{ readingMinutes(code) }} {{ code === 'ar' ? 'دقيقة' : 'min' }}
+                                    </p>
+                                    <span
+                                        v-if="form.errors[translationErrorKey(code, field)]"
+                                        class="pc-error"
+                                        role="alert"
+                                    >{{ form.errors[translationErrorKey(code, field)] }}</span>
+                                </div>
                             </div>
                         </ContentFormSection>
 
@@ -691,86 +727,64 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                                 <template v-if="resource === 'projects'">
                                     <div class="pc-field">
                                         <SelectionControl
-                                            v-model="form.program_id"
-                                            :label="t('ui.cms_programs')"
-                                            :options="relationOptions.programs"
-                                            :placeholder="t('cms_optional')"
-                                            :error="form.errors.program_id || ''"
-                                            clearable
-                                            :searchable="relationOptions.programs.length > 6"
-                                        />
-                                    </div>
-                                    <div class="pc-field">
-                                        <SelectionControl
-                                            v-model="form.strategic_pillar_id"
+                                            v-model="form.strategic_goal_id"
                                             :label="t('nav.pillars')"
                                             :options="relationOptions.pillars"
                                             :placeholder="t('cms_optional')"
-                                            :error="form.errors.strategic_pillar_id || ''"
+                                            :error="form.errors.strategic_goal_id || ''"
                                             clearable
                                             :searchable="relationOptions.pillars.length > 6"
                                         />
                                     </div>
                                     <div class="pc-field">
                                         <StatusSelect
-                                            v-model="form.project_status"
+                                            v-model="form.lifecycle_status"
                                             :label="t('ui.cms_content_page.filters.project_status')"
                                             :options="relationOptions.projectStatuses"
-                                            :error="form.errors.project_status || ''"
+                                            :error="form.errors.lifecycle_status || ''"
                                             :searchable="relationOptions.projectStatuses.length > 8"
                                         />
                                     </div>
                                     <label class="pc-field">
                                         <span class="pc-label">{{ t('start') }}</span>
                                         <input v-model="form.start_date" class="pc-input" type="date" dir="ltr">
+                                        <span v-if="form.errors.start_date" class="pc-error" role="alert">{{ form.errors.start_date }}</span>
                                     </label>
                                     <label class="pc-field">
                                         <span class="pc-label">{{ t('end') }}</span>
                                         <input v-model="form.end_date" class="pc-input" type="date" dir="ltr">
+                                        <span v-if="form.errors.end_date" class="pc-error" role="alert">{{ form.errors.end_date }}</span>
                                     </label>
                                 </template>
 
                                 <template v-if="resource === 'news'">
+                                    <label class="pc-field">
+                                        <span class="pc-label">{{ t('ui.cms_content_page.filters.publication_date') }}</span>
+                                        <input v-model="form.publication_date" class="pc-input" type="date" dir="ltr" required>
+                                        <span v-if="form.errors.publication_date" class="pc-error" role="alert">{{ form.errors.publication_date }}</span>
+                                    </label>
                                     <div class="pc-field">
                                         <SelectionControl
-                                            v-model="form.article_category_id"
-                                            :label="t('ui.category')"
-                                            :options="relationOptions.newsCategories"
-                                            :placeholder="t('cms_optional')"
-                                            :error="form.errors.article_category_id || ''"
-                                            clearable
-                                            :searchable="relationOptions.newsCategories.length > 6"
-                                        />
-                                    </div>
-                                    <div class="pc-field">
-                                        <SelectionControl
-                                            v-model="form.strategic_pillar_id"
+                                            v-model="form.strategic_goal_id"
                                             :label="t('nav.pillars')"
                                             :options="relationOptions.pillars"
                                             :placeholder="t('cms_optional')"
-                                            :error="form.errors.strategic_pillar_id || ''"
+                                            :error="form.errors.strategic_goal_id || ''"
                                             clearable
                                             :searchable="relationOptions.pillars.length > 6"
                                         />
                                     </div>
-                                    <label class="pc-field">
-                                        <span class="pc-label">{{ t('activity') }}</span>
-                                        <input v-model="form.event_date" class="pc-input" type="date" dir="ltr">
-                                    </label>
                                     <label class="pc-checkbox">
                                         <input v-model="form.is_featured" type="checkbox">
                                         <span>{{ t('cms_section_enabled') }}</span>
                                     </label>
-                                    <div v-if="relationOptions.tags.length" class="pc-field pc-field--full">
-                                        <MultiSelect
-                                            v-model="form.tags"
-                                            :label="t('available_options')"
-                                            :options="relationOptions.tags"
-                                            :error="form.errors.tags || ''"
-                                            clearable
-                                            :searchable="relationOptions.tags.length > 6"
-                                        />
-                                    </div>
+                                </template>
+
+                                <template v-if="resource === 'success-stories'">
+                                    <label class="pc-checkbox pc-field--full">
+                                        <input v-model="form.is_featured" type="checkbox">
+                                        <span>{{ t('cms_section_enabled') }}</span>
+                                    </label>
                                 </template>
 
                                 <div

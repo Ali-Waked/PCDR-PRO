@@ -24,6 +24,7 @@ use App\Models\ProgramTranslation;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Models\StrategicPillar;
+use App\Models\SuccessStory;
 use App\Models\WebsiteSetting;
 use App\Models\WebsiteSettingTranslation;
 use App\Services\SiteSettings;
@@ -227,13 +228,24 @@ final class PublicPagesTest extends TestCase
             'en' => ['title' => 'Hidden photo'],
         ], null, false);
 
-        $stories = $this->section('stories');
-        $this->sectionTranslation($stories, 'en', ['title' => 'Success stories']);
-        $this->sectionItem($stories, 'story-1', 1, [
-            'en' => ['title' => 'A family rebuilt', 'body' => 'After the floods'],
+        $story = SuccessStory::factory()->published()->create(['cover_media_id' => $publicCover->id]);
+        $story->translations()->create([
+            'locale' => 'en',
+            'slug' => 'a-family-rebuilt',
+            'title' => 'A family rebuilt',
+            'short_description' => 'After the floods',
+            'content' => '<p>How the family rebuilt their home.</p>',
+        ]);
+        $draftStory = SuccessStory::factory()->create();
+        $draftStory->translations()->create([
+            'locale' => 'en',
+            'slug' => 'hidden-story',
+            'title' => 'Hidden story',
+            'short_description' => 'Hidden summary',
+            'content' => '<p>Hidden body</p>',
         ]);
 
-        $media = $this->props($this->get('/en/media'))['media'];
+        $media = $this->props($this->get('/en/media')->assertOk())['media'];
 
         $newsTitles = array_column($media['news'], 'title');
         $activityTitles = array_column($media['activities'], 'title');
@@ -246,7 +258,9 @@ final class PublicPagesTest extends TestCase
         $this->assertSame(['Community workshop', 'Field visit'], $activityTitles);
         $this->assertSame('Photo album', $media['albums']['title']);
         $this->assertSame('Clinic opening', $media['albums']['items'][0]['title']);
+        $this->assertSame('After the floods', $media['stories']['items'][0]['summary']);
         $this->assertSame('A family rebuilt', $media['stories']['items'][0]['title']);
+        $this->assertStringContainsString('a-family-rebuilt', (string) ($media['stories']['items'][0]['url'] ?? ''));
         $latest = collect($media['news'])->firstWhere('title', 'Latest update');
         $restricted = collect($media['news'])->firstWhere('title', 'Restricted cover');
         $this->assertStringContainsString('article-cover.jpg', (string) ($latest['image']['url'] ?? ''));
@@ -256,7 +270,7 @@ final class PublicPagesTest extends TestCase
         $this->assertStringStartsWith('2026-', (string) ($latest['publishedAt'] ?? ''));
 
         $serialized = json_encode($media, JSON_THROW_ON_ERROR);
-        foreach (['Draft news', 'Future news', 'Hidden photo'] as $hidden) {
+        foreach (['Draft news', 'Future news', 'Hidden photo', 'Hidden story'] as $hidden) {
             $this->assertStringNotContainsString($hidden, $serialized);
         }
     }

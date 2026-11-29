@@ -33,6 +33,9 @@ final class PublicSurfacePreservationTest extends TestCase
             'public.partners', 'public.contact', 'public.contact.store',
             'public.complaints', 'public.complaints.store',
             'api.public.homepage', 'public.media.download',
+            'public.news.index', 'public.news.show',
+            'public.projects.index', 'public.projects.show',
+            'public.success-stories.index', 'public.success-stories.show',
             'public.operational-documents.download',
         ] as $name) {
             $this->assertTrue(Route::has($name), $name.' is missing.');
@@ -51,7 +54,10 @@ final class PublicSurfacePreservationTest extends TestCase
             'public.complaints', 'public.complaints.store', 'public.contact', 'public.contact.store',
             'public.home', 'public.media.albums', 'public.media.center',
             'public.media.download', 'public.media.news', 'public.media.stories',
+            'public.news.index', 'public.news.show',
             'public.operational-documents.download', 'public.partners', 'public.programs',
+            'public.projects.index', 'public.projects.show',
+            'public.success-stories.index', 'public.success-stories.show',
         ], $publicRoutes);
     }
 

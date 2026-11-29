@@ -30,6 +30,7 @@ final class PublicContentService
         private readonly HomepageService $homepage,
         private readonly SiteSettings $settings,
         private readonly VisionMissionService $visionMission,
+        private readonly EditorialContentService $editorial,
     ) {}
 
     /**
@@ -167,9 +168,28 @@ final class PublicContentService
      */
     public function mediaStories(string $locale): array
     {
-        $media = $this->mediaCenter($locale);
+        $content = $this->editorial->index('success-stories', $locale);
 
-        return ['stories' => $media['stories']];
+        return [
+            'stories' => [
+                'title' => $content['title'],
+                'eyebrow' => $content['summary'],
+                'items' => array_map(
+                    static fn (array $item): array => [
+                        'id' => $item['id'],
+                        'slug' => $item['slug'],
+                        'title' => $item['title'],
+                        'summary' => $item['shortDescription'],
+                        'body' => $item['shortDescription'],
+                        'url' => $item['url'],
+                        'media' => $item['image'],
+                        'readingTime' => $item['readingTime'],
+                        'publishedAt' => $item['publishedAt'],
+                    ],
+                    $content['items'],
+                ),
+            ],
+        ];
     }
 
     /**
@@ -224,7 +244,14 @@ final class PublicContentService
     {
         $articles = Article::query()
             ->published()
-            ->with(['translations', 'category.translations', 'cover'])
+            ->with([
+                'translations' => static fn (Builder|HasMany $query): Builder|HasMany => $query
+                    ->where('locale', $locale),
+                'category.translations' => static fn (Builder|HasMany $query): Builder|HasMany => $query
+                    ->where('locale', $locale),
+                'cover.translations' => static fn (Builder|HasMany $query): Builder|HasMany => $query
+                    ->where('locale', $locale),
+            ])
             ->orderByDesc('is_featured')
             ->orderByDesc('published_at')
             ->orderBy('id')
@@ -250,7 +277,7 @@ final class PublicContentService
             'news' => $news,
             'activities' => $activities,
             'albums' => $this->homepageCollection('albums', $locale),
-            'stories' => $this->homepageCollection('stories', $locale),
+            'stories' => $this->mediaStories($locale)['stories'],
         ];
     }
 

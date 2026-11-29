@@ -685,6 +685,7 @@ return [
         'programs' => 'البرامج',
         'projects' => 'المشاريع',
         'news' => 'الأخبار',
+        'success_stories' => 'قصص النجاح',
         'partner_directory' => 'دليل الشركاء',
         'gallery' => 'ألبوم الصور',
         'media' => 'مكتبة الوسائط',

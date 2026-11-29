@@ -100,7 +100,7 @@ export function useHomepageContent(sectionsSource) {
         }
         path = path.replace(/^\/(ar|en)(?=\/)/, '')
 
-        return ['strategic-areas', 'projects', 'news', 'publications',
+        return ['strategic-areas', 'publications',
             'transparency', 'partnerships', 'get-involved', 'pages']
             .some((prefix) => path === `/${prefix}` || path.startsWith(`/${prefix}/`))
     }

@@ -87,22 +87,22 @@ final class CmsWorkflowTest extends TestCase
             'status' => $status,
             'published_at' => null,
             'display_order' => 5,
+            'publication_date' => '2026-11-29',
+            'lifecycle_status' => ProjectStatus::Planned->value,
+            'start_date' => '2026-11-01',
+            'end_date' => '2026-12-01',
             'translations' => [
                 'ar' => [
                     'title' => 'عنوان المحتوى',
                     'slug' => $slug,
-                    'summary' => 'ملخص المحتوى',
-                    'body' => '<p>Safe body</p>',
-                    'seo_title' => 'SEO عربي',
-                    'seo_description' => 'وصف سيو عربي',
+                    'short_description' => 'ملخص المحتوى',
+                    'content' => '<p>Safe body</p>',
                 ],
                 'en' => [
                     'title' => 'Content title',
                     'slug' => $slug.'-en',
-                    'summary' => 'Content summary',
-                    'body' => '<p>English body</p>',
-                    'seo_title' => 'SEO English',
-                    'seo_description' => 'English SEO description',
+                    'short_description' => 'Content summary',
+                    'content' => '<p>English body</p>',
                 ],
             ],
         ];
@@ -289,11 +289,6 @@ final class CmsWorkflowTest extends TestCase
         $this->loginAsBootstrap();
 
         $payload = $this->contentPayload('news-item');
-        foreach ($payload['translations'] as &$translation) {
-            $translation['excerpt'] = $translation['summary'];
-            unset($translation['summary']);
-        }
-        unset($translation);
 
         $this->performCmsRequest(fn () => $this->post(
             route('cms.news.store', ['locale' => self::LOCALE]),
@@ -303,7 +298,8 @@ final class CmsWorkflowTest extends TestCase
         $article = Article::query()->firstOrFail();
         $this->assertSame('draft', $article->status->value);
 
-        // News uses `excerpt` rather than the shared `summary` column.
+        // The canonical editor maps short description and content onto News's
+        // legacy storage columns without exposing them to the client.
         $this->assertDatabaseHas('article_translations', [
             'article_id' => $article->getKey(),
             'locale' => 'ar',
@@ -311,16 +307,16 @@ final class CmsWorkflowTest extends TestCase
             'slug' => 'news-item',
             'excerpt' => 'ملخص المحتوى',
             'body' => '<p>Safe body</p>',
-            'seo_title' => 'SEO عربي',
-            'seo_description' => 'وصف سيو عربي',
         ]);
         $this->assertDatabaseHas('article_translations', [
             'article_id' => $article->getKey(),
             'locale' => 'en',
             'title' => 'Content title',
             'slug' => 'news-item-en',
+            'excerpt' => 'Content summary',
             'body' => '<p>English body</p>',
         ]);
+        $this->assertSame('2026-11-29', $article->fresh()->event_date?->toDateString());
 
         $payload = $this->contentPayload('news-item');
         $payload['status'] = 'published'; // must not bypass workflow on update either
@@ -469,27 +465,24 @@ final class CmsWorkflowTest extends TestCase
         $this->loginAsBootstrap();
 
         $payload = [
-            'project_status' => ProjectStatus::Planned->value,
+            'lifecycle_status' => ProjectStatus::Planned->value,
             'status' => ContentStatus::Draft->value,
             'published_at' => null,
             'display_order' => 2,
+            'start_date' => '2026-11-01',
+            'end_date' => '2026-12-01',
             'translations' => [
                 'ar' => [
                     'title' => 'مشروع الاختبار',
                     'slug' => 'test-project',
-                    'summary' => 'ملخص المشروع',
-                    'description' => '<p>وصف المشروع</p>',
-                    'objectives' => '<p>الأهداف</p>',
-                    'seo_title' => 'SEO المشروع',
-                    'seo_description' => 'وصف سيو المشروع',
+                    'short_description' => 'ملخص المشروع',
+                    'content' => '<p>وصف المشروع</p>',
                 ],
                 'en' => [
                     'title' => 'Test project',
                     'slug' => 'test-project-en',
-                    'summary' => 'Project summary',
-                    'description' => '<p>Project description</p>',
-                    'seo_title' => 'Project SEO',
-                    'seo_description' => 'Project SEO description',
+                    'short_description' => 'Project summary',
+                    'content' => '<p>Project description</p>',
                 ],
             ],
         ];

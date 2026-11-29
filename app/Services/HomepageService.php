@@ -14,6 +14,7 @@ use App\Models\Page;
 use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
+use App\Models\SuccessStory;
 use App\Models\WebsiteOrganization;
 use App\Models\WebsitePage;
 use App\Support\MediaUrl;
@@ -22,11 +23,15 @@ use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 
 final class HomepageService
 {
     private const CACHE_SECONDS = 300;
+
+    /** Editorial modules never fall back to another language on public pages. */
+    private const EXACT_LOCALE_TYPES = ['article', 'project', 'success_story'];
 
     /**
      * @return list<array<string, mixed>>
@@ -63,7 +68,7 @@ final class HomepageService
         }
 
         $sections = new EloquentCollection([$section]);
-        $this->preloadResolutions($sections);
+        $this->preloadResolutions($sections, $locale);
 
         return $this->serializeSection($section, $locale, $includeUnpublished);
     }
@@ -87,7 +92,7 @@ final class HomepageService
             return null;
         }
 
-        $this->preloadResolutions(new EloquentCollection([$section]));
+        $this->preloadResolutions(new EloquentCollection([$section]), $locale);
 
         return $this->serializeSection($section, $locale, false);
     }
@@ -140,7 +145,7 @@ final class HomepageService
             ->orderBy('id')
             ->get();
 
-        $this->preloadResolutions($sections);
+        $this->preloadResolutions($sections, $locale);
 
         $payload = $sections
             ->map(fn (HomepageSection $section) => $this->serializeSection(
@@ -191,16 +196,18 @@ final class HomepageService
     }
 
     /** @param EloquentCollection<int, HomepageSection> $sections */
-    private function preloadResolutions(EloquentCollection $sections): void
+    private function preloadResolutions(EloquentCollection $sections, ?string $locale = null): void
     {
         $items = $sections->pluck('items')->flatten()->filter(
             static fn (HomepageSectionItem $item): bool => ! $item->isInline() && $item->item_id !== null,
         );
 
         foreach ($items->groupBy('item_type') as $type => $group) {
-            $modelClass = match ((string) $type) {
+            $type = (string) $type;
+            $modelClass = match ($type) {
                 'article' => Article::class,
                 'project' => Project::class,
+                'success_story' => SuccessStory::class,
                 'pillar' => StrategicPillar::class,
                 'program' => Program::class,
                 'partner' => DirectoryPartner::class,
@@ -212,19 +219,50 @@ final class HomepageService
                 continue;
             }
 
-            /** @var class-string<Model> $modelClass */
-            $relations = match ((string) $type) {
-                'article' => ['translations', 'cover'],
-                'project' => ['translations', 'featuredImage'],
-                'pillar' => ['translations'],
-                'program' => ['translations', 'featuredImage'],
-                'partner' => ['translations', 'logo'],
-                default => ['translations'],
+            $baseRelations = match ($type) {
+                'article' => ['cover', 'pillar'],
+                'project' => ['featuredImage', 'pillar'],
+                'success_story' => ['cover'],
+                'program' => ['featuredImage'],
+                'partner' => ['logo'],
+                default => [],
             };
 
-            $records = $modelClass::query()
+            $exactLocale = $locale !== null && in_array($type, self::EXACT_LOCALE_TYPES, true);
+            $relations = ['translations'];
+
+            if ($exactLocale) {
+                $withFilter = static fn (Builder|HasMany $query): Builder|HasMany => $query
+                    ->where('locale', $locale);
+                $relations = [];
+
+                foreach ($baseRelations as $relation) {
+                    $relations[] = $relation;
+                    if (in_array($relation, ['cover', 'featuredImage', 'pillar', 'logo'], true)) {
+                        $relations[$relation.'.translations'] = $withFilter;
+                    }
+                }
+
+                $relations['translations'] = $withFilter;
+            } else {
+                foreach ($baseRelations as $relation) {
+                    $relations[] = $relation;
+                }
+            }
+
+            /** @var class-string<Model> $modelClass */
+            $query = $modelClass::query()
                 ->published()
-                ->whereIn('id', $group->pluck('item_id')->all())
+                ->whereIn('id', $group->pluck('item_id')->all());
+
+            if ($exactLocale) {
+                $query->whereHas(
+                    'translations',
+                    static fn (Builder $translationQuery): Builder => $translationQuery->where('locale', $locale),
+                );
+            }
+
+            $records = $query
                 ->with($relations)
                 ->get()
                 ->keyBy('id');
@@ -455,6 +493,14 @@ final class HomepageService
         $eligible = $section->items
             ->filter(fn (HomepageSectionItem $item): bool => $includeUnpublished || $item->isEligibleNow());
 
+        $editorialType = $this->editorialSectionType($section->key);
+        if ($editorialType !== null && ! $includeUnpublished) {
+            $eligible = $eligible->filter(
+                static fn (HomepageSectionItem $item): bool => ! $item->isInline()
+                    && $item->item_type === $editorialType,
+            );
+        }
+
         if ($homepage && $section->key === 'stories') {
             $eligible = $eligible->filter(
                 static fn (HomepageSectionItem $item): bool => (bool) $item->is_featured,
@@ -473,7 +519,15 @@ final class HomepageService
         }
 
         $linked = $section->items
-            ->filter(static fn (HomepageSectionItem $item): bool => ! $item->isInline() && $item->item_id !== null)
+            ->filter(static fn (HomepageSectionItem $item): bool => ! $item->isInline() && $item->item_id !== null);
+
+        if ($editorialType !== null) {
+            $linked = $linked->filter(
+                static fn (HomepageSectionItem $item): bool => $item->item_type === $editorialType,
+            );
+        }
+
+        $linked = $linked
             ->map(static fn (HomepageSectionItem $item): string => $item->item_type.':'.$item->item_id)
             ->unique()
             ->values()
@@ -503,6 +557,13 @@ final class HomepageService
         return $items;
     }
 
+    private function editorialSectionType(string $sectionKey): ?string
+    {
+        $source = (string) config('cms_structure.authoritative_sections.'.$sectionKey.'.source', '');
+
+        return in_array($source, self::EXACT_LOCALE_TYPES, true) ? $source : null;
+    }
+
     /**
      * Published records from the CMS module that owns this section. Explicit
      * homepage links may curate ordering, but never create or replace content.
@@ -516,12 +577,13 @@ final class HomepageService
         $source = (string) ($definition['source'] ?? '');
         $limit = max(1, (int) ($definition['limit'] ?? 24));
 
-        [$modelClass, $relations, $type] = match ($source) {
-            'article' => [Article::class, ['translations', 'cover', 'pillar.translations'], 'article'],
-            'project' => [Project::class, ['translations', 'featuredImage', 'pillar.translations'], 'project'],
-            'pillar' => [StrategicPillar::class, ['translations'], 'pillar'],
-            'program' => [Program::class, ['translations', 'featuredImage', 'pillar.translations'], 'program'],
-            'partner' => [DirectoryPartner::class, ['translations', 'logo'], 'partner'],
+        [$modelClass, $baseRelations, $type] = match ($source) {
+            'article' => [Article::class, ['cover', 'pillar'], 'article'],
+            'project' => [Project::class, ['featuredImage', 'pillar'], 'project'],
+            'success_story' => [SuccessStory::class, ['cover'], 'success_story'],
+            'pillar' => [StrategicPillar::class, [], 'pillar'],
+            'program' => [Program::class, ['featuredImage', 'pillar'], 'program'],
+            'partner' => [DirectoryPartner::class, ['logo'], 'partner'],
             default => ['', [], ''],
         };
 
@@ -529,10 +591,36 @@ final class HomepageService
             return [];
         }
 
+        $translations = ['translations'];
+        foreach ($baseRelations as $relation) {
+            $translations[] = $relation.'.translations';
+        }
+
+        $query = $modelClass::query()->published();
+
+        $eagerLoad = $translations;
+
+        if (in_array($type, self::EXACT_LOCALE_TYPES, true)) {
+            $withFilter = static fn (Builder|HasMany $translationQuery): Builder|HasMany => $translationQuery
+                ->where('locale', $locale);
+            $whereHasFilter = static fn (Builder $translationQuery): Builder => $translationQuery
+                ->where('locale', $locale);
+
+            $eagerLoad = [];
+            foreach ($baseRelations as $relation) {
+                $eagerLoad[] = $relation;
+                $eagerLoad[$relation.'.translations'] = $withFilter;
+            }
+
+            $eagerLoad['translations'] = $withFilter;
+            $query->whereHas('translations', $whereHasFilter);
+        } else {
+            $eagerLoad = array_merge($eagerLoad, $baseRelations);
+        }
+
         /** @var class-string<Model> $modelClass */
-        $records = $modelClass::query()
-            ->published()
-            ->with($relations)
+        $records = $query
+            ->with($eagerLoad)
             ->orderBy('display_order')
             ->orderByDesc('published_at')
             ->orderBy('id')
@@ -559,12 +647,17 @@ final class HomepageService
      */
     private function serializeAuthoritativeRecord(Model $record, string $type, string $locale, int $order): array
     {
-        $title = $this->translated($record, 'title', $locale) ?? $this->translated($record, 'name', $locale);
-        $shortDescription = $this->translated($record, 'summary', $locale)
-            ?? $this->translated($record, 'excerpt', $locale)
-            ?? $this->translated($record, 'description', $locale);
-        $richBody = $this->translated($record, 'body', $locale)
-            ?? $this->translated($record, 'description', $locale);
+        $title = $this->exactTranslated($record, 'title', $locale)
+            ?? $this->exactTranslated($record, 'name', $locale);
+        $shortDescription = $type === 'success_story'
+            ? $this->exactTranslated($record, 'short_description', $locale)
+            : ($this->exactTranslated($record, 'summary', $locale)
+                ?? $this->exactTranslated($record, 'excerpt', $locale)
+                ?? $this->exactTranslated($record, 'description', $locale));
+        $richBody = $type === 'success_story'
+            ? $this->exactTranslated($record, 'content', $locale)
+            : ($this->exactTranslated($record, 'body', $locale)
+                ?? $this->exactTranslated($record, 'description', $locale));
         $media = $record->cover ?? $record->featuredImage ?? $record->logo ?? null;
         $pillar = $record->pillar ?? null;
         $status = $record->getAttribute('workflow_status') ?? $record->getAttribute('status');
@@ -580,7 +673,7 @@ final class HomepageService
             'body' => RichText::render($richBody, $locale),
             'shortDescription' => $shortDescription,
             'display' => null,
-            'url' => $this->publicRecordUrl($type, $locale),
+            'url' => $this->publicRecordUrl($type, $locale, $record),
             'value' => null,
             'tab' => $record->getAttribute('tab'),
             'featured' => (bool) ($record->getAttribute('is_featured') ?? false),
@@ -595,7 +688,7 @@ final class HomepageService
             'status' => $status instanceof ContentStatus ? $status->value : (is_string($status) ? $status : null),
             'strategicGoal' => $pillar === null ? null : [
                 'id' => (int) $pillar->getKey(),
-                'title' => $this->translated($pillar, 'title', $locale),
+                'title' => $this->exactTranslated($pillar, 'title', $locale),
             ],
             'eventDate' => $record->event_date?->toDateString(),
             'published' => true,
@@ -656,6 +749,9 @@ final class HomepageService
             return null;
         }
 
+        $modelValue = fn (string $field): mixed => in_array((string) $item->item_type, self::EXACT_LOCALE_TYPES, true)
+            ? $this->exactTranslated($model, $field, $locale)
+            : $this->translated($model, $field, $locale);
         $fallbackMedia = $model->cover ?? $model->featuredImage ?? $model->logo ?? null;
 
         return [
@@ -664,17 +760,17 @@ final class HomepageService
             'type' => $item->item_type,
             'sortOrder' => (int) $item->sort_order,
             'slide' => $isSlide,
-            'title' => $this->translated($model, 'title', $locale) ?? $this->translated($model, 'name', $locale),
-            'label' => $this->translated($model, 'title', $locale)
-                ?? $this->translated($model, 'name', $locale),
+            'title' => $modelValue('title') ?? $modelValue('name'),
+            'label' => $modelValue('title') ?? $modelValue('name'),
             'body' => RichText::render(
-                $this->translated($model, 'summary', $locale)
-                    ?? $this->translated($model, 'description', $locale)
-                    ?? $this->translated($model, 'excerpt', $locale),
+                $modelValue('short_description')
+                    ?? $modelValue('summary')
+                    ?? $modelValue('description')
+                    ?? $modelValue('excerpt'),
                 $locale,
             ),
             'display' => null,
-            'url' => $this->publicRecordUrl((string) $item->item_type, $locale),
+            'url' => $this->publicRecordUrl((string) $item->item_type, $locale, $model),
             'value' => null,
             'tab' => $item->tab,
             'featured' => (bool) $item->is_featured,
@@ -685,17 +781,19 @@ final class HomepageService
             'unit' => $this->translated($item, 'unit', $locale),
             'media' => $media ?? $this->serializeMedia($fallbackMedia, $locale),
             'readingTime' => ReadingTime::minutes(
-                $this->translated($model, 'body', $locale) ?? $this->translated($model, 'description', $locale),
+                $modelValue('content') ?? $modelValue('body') ?? $modelValue('description'),
                 $locale,
             ),
-            'shortDescription' => $this->translated($model, 'summary', $locale)
-                ?? $this->translated($model, 'excerpt', $locale),
+            'shortDescription' => $modelValue('short_description')
+                ?? $modelValue('summary')
+                ?? $modelValue('excerpt'),
             'publishedAt' => $model->published_at?->toISOString(),
             'status' => $model->workflow_status?->value
                 ?? ($model->status instanceof ContentStatus ? $model->status->value : null),
             'strategicGoal' => isset($model->pillar) ? [
                 'id' => (int) $model->pillar->getKey(),
-                'title' => $this->translated($model->pillar, 'title', $locale),
+                'title' => $this->exactTranslated($model->pillar, 'title', $locale)
+                    ?? $this->translated($model->pillar, 'title', $locale),
             ] : null,
             'eventDate' => $model->event_date?->toDateString(),
             'published' => true,
@@ -733,11 +831,31 @@ final class HomepageService
             ->all();
     }
 
-    private function publicRecordUrl(string $type, string $locale): ?string
+    private function publicRecordUrl(string $type, string $locale, ?Model $record = null): ?string
     {
+        $detailRoutes = [
+            'article' => ['public.news.show', 'news'],
+            'project' => ['public.projects.show', 'project'],
+            'success_story' => ['public.success-stories.show', 'story'],
+        ];
+
+        if (isset($detailRoutes[$type])) {
+            if ($record === null) {
+                return null;
+            }
+
+            $slug = $this->exactTranslated($record, 'slug', $locale);
+
+            return is_string($slug) && $slug !== ''
+                ? route($detailRoutes[$type][0], [
+                    'locale' => $locale,
+                    $detailRoutes[$type][1] => $slug,
+                ], false)
+                : null;
+        }
+
         $path = match ($type) {
-            'article' => 'media',
-            'project', 'pillar', 'program' => 'programs',
+            'pillar', 'program' => 'programs',
             'partner' => 'partners',
             default => null,
         };
@@ -772,6 +890,15 @@ final class HomepageService
     private function translated(Model $model, string $field, string $locale): mixed
     {
         return $model->t($field, $locale);
+    }
+
+    private function exactTranslated(Model $model, string $field, string $locale): mixed
+    {
+        if (! $model->relationLoaded('translations')) {
+            return null;
+        }
+
+        return $model->getRelation('translations')->firstWhere('locale', $locale)?->getAttribute($field);
     }
 
     /**
@@ -833,8 +960,8 @@ final class HomepageService
 
         $path = preg_replace('#^/(ar|en)(?=/)#', '', $path) ?: '/';
 
-        foreach (['strategic-areas', 'projects', 'news', 'publications',
-            'transparency', 'partnerships', 'get-involved', 'pages'] as $prefix) {
+        foreach (['strategic-areas', 'publications', 'transparency', 'partnerships',
+            'get-involved', 'pages'] as $prefix) {
             if ($path === '/'.$prefix || str_starts_with($path, '/'.$prefix.'/')) {
                 return true;
             }

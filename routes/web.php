@@ -39,12 +39,14 @@ use App\Http\Controllers\Cms\SectionContentController;
 use App\Http\Controllers\Cms\SettingController;
 use App\Http\Controllers\Cms\StructureController;
 use App\Http\Controllers\Cms\SubmissionEmailController;
+use App\Http\Controllers\Cms\SuccessStoryController;
 use App\Http\Controllers\Cms\VisionMissionController;
 use App\Http\Controllers\Phase5\WebhookController;
 use App\Http\Controllers\Public\AboutChildController;
 use App\Http\Controllers\Public\AboutController;
 use App\Http\Controllers\Public\ComplaintController as PublicComplaintController;
 use App\Http\Controllers\Public\ContactController;
+use App\Http\Controllers\Public\EditorialContentController;
 use App\Http\Controllers\Public\GalleryController as PublicGalleryController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\HomepageApiController;
@@ -129,6 +131,18 @@ Route::prefix('{locale}')
         Route::get('/media/albums/{album}', [PublicGalleryController::class, 'show'])
             ->where('album', '[A-Za-z0-9_-]+')
             ->name('public.album.show');
+
+        // Authoritative localized editorial pages. Their records, translations
+        // and detail links come exclusively from the CMS tables.
+        Route::get('/news', [EditorialContentController::class, 'news'])->name('public.news.index');
+        Route::get('/news/{news}', [EditorialContentController::class, 'newsShow'])->name('public.news.show');
+        Route::get('/projects', [EditorialContentController::class, 'projects'])->name('public.projects.index');
+        Route::get('/projects/{project}', [EditorialContentController::class, 'projectShow'])->name('public.projects.show');
+        Route::get('/success-stories', [EditorialContentController::class, 'successStories'])
+            ->name('public.success-stories.index');
+        Route::get('/success-stories/{story}', [EditorialContentController::class, 'storyShow'])
+            ->name('public.success-stories.show');
+
         Route::get('/partners', PartnersController::class)->name('public.partners');
         Route::get('/contact', [ContactController::class, 'index'])->name('public.contact');
         Route::post('/contact', [ContactController::class, 'store'])
@@ -269,6 +283,26 @@ Route::prefix('{locale}')
                     Route::put('/news/{content}', [ArticleController::class, 'update'])->name('news.update');
                     Route::delete('/news/{content}', [ArticleController::class, 'destroy'])->name('news.destroy');
                     Route::post('/news/{content}/status', [ArticleController::class, 'status'])->name('news.status');
+                });
+
+                // Success stories reuse the existing homepage permissions instead
+                // of introducing a new namespace. The controller applies the same
+                // action-level authorization as a second boundary.
+                Route::prefix('success-stories')->name('success-stories.')->group(function (): void {
+                    Route::get('/', [SuccessStoryController::class, 'index'])
+                        ->middleware('cms:homepage.view')->name('index');
+                    Route::get('/create', [SuccessStoryController::class, 'create'])
+                        ->middleware('cms:homepage.update')->name('create');
+                    Route::post('/', [SuccessStoryController::class, 'store'])
+                        ->middleware('cms:homepage.update')->name('store');
+                    Route::get('/{content}/edit', [SuccessStoryController::class, 'edit'])
+                        ->middleware('cms:homepage.view')->name('edit');
+                    Route::put('/{content}', [SuccessStoryController::class, 'update'])
+                        ->middleware('cms:homepage.update')->name('update');
+                    Route::delete('/{content}', [SuccessStoryController::class, 'destroy'])
+                        ->middleware('cms:homepage.update')->name('destroy');
+                    Route::post('/{content}/status', [SuccessStoryController::class, 'status'])
+                        ->middleware('cms:homepage.update')->name('status');
                 });
 
                 Route::get('/media/picker', MediaPickerController::class)->middleware('cms:media.view')->name('media.picker');

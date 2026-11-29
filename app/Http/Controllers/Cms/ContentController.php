@@ -33,6 +33,16 @@ abstract class ContentController extends Controller
     }
 
     /**
+     * Resolve an action to the permission namespace that actually owns the
+     * module. Success stories share the homepage namespace and expose only the
+     * permissions that already exist there.
+     */
+    protected function cmsPermission(string $action): string
+    {
+        return $this->resource.'.'.$action;
+    }
+
+    /**
      * Modules with a dedicated allowed-fields validation contract return their
      * form request here. The shared controller keeps its permissive inline
      * rules for every other content type.
@@ -42,6 +52,57 @@ abstract class ContentController extends Controller
     protected function validationRequestClass(): ?string
     {
         return null;
+    }
+
+    /** @return list<string> */
+    protected function editorTranslationFields(): array
+    {
+        return $this->editorTranslationFields !== [] ? $this->editorTranslationFields : $this->translationFields;
+    }
+
+    protected function translationColumn(string $field): string
+    {
+        return $this->translationColumnMap[$field] ?? $field;
+    }
+
+    /**
+     * Convert canonical editor translations into the storage columns expected
+     * by TranslationSaver. Unknown fields are discarded rather than written.
+     *
+     * @param  array<string, mixed>  $translations
+     * @return array<string, array<string, mixed>>
+     */
+    protected function storageTranslations(array $translations): array
+    {
+        $storage = [];
+
+        foreach ($translations as $locale => $values) {
+            if (! is_array($values)) {
+                continue;
+            }
+
+            $row = [];
+            foreach ($this->editorTranslationFields() as $field) {
+                if (! array_key_exists($field, $values)) {
+                    continue;
+                }
+
+                $row[$this->translationColumn($field)] = $values[$field];
+            }
+
+            // Older integrations may still send storage-column names. They are
+            // accepted only when explicitly declared by the module, and never
+            // override a canonical value submitted by the rebuilt editor.
+            foreach ($this->translationFields as $field) {
+                if (array_key_exists($field, $values) && ! array_key_exists($field, $row)) {
+                    $row[$field] = $values[$field];
+                }
+            }
+
+            $storage[(string) $locale] = $row;
+        }
+
+        return $storage;
     }
 
     /** Modules without media fields can suppress the media option query. */
@@ -93,10 +154,25 @@ abstract class ContentController extends Controller
      */
     protected string $statusColumn = 'status';
 
+    /** Storage columns accepted by the shared translation saver. */
     /** @var list<string> */
     protected array $translationFields = [
         'title', 'slug', 'summary', 'body', 'seo_title', 'seo_description',
     ];
+
+    /**
+     * Canonical editor fields. Rebuilt editorial modules expose the same
+     * bilingual contract even when their storage columns are legacy names.
+     *
+     * @var list<string>
+     */
+    protected array $editorTranslationFields = [];
+
+    /** @var array<string, string> */
+    protected array $translationColumnMap = [];
+
+    /** @var array<string, string> */
+    protected array $attributeColumnMap = [];
 
     /** @var array<string, mixed> */
     protected array $extraRules = [];
@@ -106,7 +182,7 @@ abstract class ContentController extends Controller
 
     public function index(string $locale): Response
     {
-        $this->authorizeCms($this->resource.'.view');
+        $this->authorizeCms($this->cmsPermission('view'));
 
         $request = request();
         $search = Str::limit(trim($request->string('search')->toString()), 120, '');
@@ -195,25 +271,25 @@ abstract class ContentController extends Controller
             'transitions' => $this->indexTransitions($locale),
             'can' => [
                 'view' => true,
-                'create' => $user !== null && $access->allows($user, $this->resource.'.create'),
-                'update' => $user !== null && $access->allows($user, $this->resource.'.update'),
-                'delete' => $user !== null && $access->allows($user, $this->resource.'.delete'),
-                'publish' => $user !== null && $access->allows($user, $this->resource.'.publish'),
-                'unpublish' => $user !== null && $access->allows($user, $this->resource.'.unpublish'),
+                'create' => $user !== null && $access->allows($user, $this->cmsPermission('create')),
+                'update' => $user !== null && $access->allows($user, $this->cmsPermission('update')),
+                'delete' => $user !== null && $access->allows($user, $this->cmsPermission('delete')),
+                'publish' => $user !== null && $access->allows($user, $this->cmsPermission('publish')),
+                'unpublish' => $user !== null && $access->allows($user, $this->cmsPermission('unpublish')),
             ],
         ]);
     }
 
     public function create(string $locale): Response
     {
-        $this->authorizeCms($this->resource.'.create');
+        $this->authorizeCms($this->cmsPermission('create'));
 
         return $this->editResponse($locale, null);
     }
 
     public function store(string $locale, Request $request): RedirectResponse
     {
-        $this->authorizeCms($this->resource.'.create');
+        $this->authorizeCms($this->cmsPermission('create'));
         $data = $this->validateContent($request);
         $this->authorizeSaveStatus(ContentStatus::from($data['status']));
         $this->assertUniqueSlugs($data['translations']);
@@ -237,7 +313,7 @@ abstract class ContentController extends Controller
 
     public function edit(string $locale, int $content): Response
     {
-        $this->authorizeCms($this->resource.'.view');
+        $this->authorizeCms($this->cmsPermission('view'));
 
         /** @var class-string<Model> $class */
         $class = $this->modelClass;
@@ -248,7 +324,7 @@ abstract class ContentController extends Controller
 
     public function update(string $locale, Request $request, int $content): RedirectResponse
     {
-        $this->authorizeCms($this->resource.'.update');
+        $this->authorizeCms($this->cmsPermission('update'));
         $data = $this->validateContent($request);
 
         /** @var class-string<Model> $class */
@@ -276,7 +352,7 @@ abstract class ContentController extends Controller
 
     public function destroy(string $locale, int $content): RedirectResponse
     {
-        $this->authorizeCms($this->resource.'.delete');
+        $this->authorizeCms($this->cmsPermission('delete'));
 
         /** @var class-string<Model> $class */
         $class = $this->modelClass;
@@ -323,10 +399,10 @@ abstract class ContentController extends Controller
     protected function transitionPermission(ContentStatus $current, ContentStatus $target): string
     {
         return match (true) {
-            $target === ContentStatus::Published => $this->resource.'.publish',
+            $target === ContentStatus::Published => $this->cmsPermission('publish'),
             $current === ContentStatus::Published
-                && in_array($target, [ContentStatus::Draft, ContentStatus::Archived], true) => $this->resource.'.unpublish',
-            default => $this->resource.'.update',
+                && in_array($target, [ContentStatus::Draft, ContentStatus::Archived], true) => $this->cmsPermission('unpublish'),
+            default => $this->cmsPermission('update'),
         };
     }
 
@@ -520,7 +596,15 @@ abstract class ContentController extends Controller
     /** @return array<string, mixed> */
     protected function recordAttributes(Model $record): array
     {
-        return $record->only($this->extraFillable);
+        $attributes = $record->only($this->extraFillable);
+
+        foreach ($this->attributeColumnMap as $canonical => $column) {
+            if (array_key_exists($column, $attributes)) {
+                $attributes[$canonical] = $attributes[$column];
+            }
+        }
+
+        return $attributes;
     }
 
     /**
@@ -532,6 +616,10 @@ abstract class ContentController extends Controller
      */
     protected function prepareData(array $data, ?Model $record = null): array
     {
+        if (isset($data['translations']) && is_array($data['translations'])) {
+            $data['translations'] = $this->storageTranslations($data['translations']);
+        }
+
         return $data;
     }
 
@@ -557,7 +645,8 @@ abstract class ContentController extends Controller
 
         if ($formRequestClass !== null) {
             /** @var FormRequest $formRequest */
-            $formRequest = app($formRequestClass);
+            $formRequest = FormRequest::createFrom($request, app($formRequestClass));
+            $formRequest->validateResolved();
 
             return $formRequest->validated();
         }
@@ -606,7 +695,12 @@ abstract class ContentController extends Controller
         ];
 
         foreach ($this->extraFillable as $field) {
-            if (array_key_exists($field, $data)) {
+            $source = array_search($field, $this->attributeColumnMap, true);
+            $source = $source === false ? $field : (string) $source;
+
+            if (array_key_exists($source, $data)) {
+                $attributes[$field] = $data[$source];
+            } elseif (array_key_exists($field, $data)) {
                 $attributes[$field] = $data[$field];
             }
         }
@@ -696,8 +790,8 @@ abstract class ContentController extends Controller
         $translations = [];
         foreach ($locales as $code) {
             $translation = $record?->translations->firstWhere('locale', $code);
-            foreach ($this->translationFields as $field) {
-                $translations[$code][$field] = $translation?->getAttribute($field) ?? '';
+            foreach ($this->editorTranslationFields() as $field) {
+                $translations[$code][$field] = $translation?->getAttribute($this->translationColumn($field)) ?? '';
             }
         }
 
@@ -756,11 +850,11 @@ abstract class ContentController extends Controller
             'transitions' => $this->indexTransitions($locale),
             'can' => [
                 'view' => true,
-                'create' => $user !== null && $access->allows($user, $this->resource.'.create'),
-                'update' => $user !== null && $access->allows($user, $this->resource.'.update'),
-                'delete' => $user !== null && $access->allows($user, $this->resource.'.delete'),
-                'publish' => $user !== null && $access->allows($user, $this->resource.'.publish'),
-                'unpublish' => $user !== null && $access->allows($user, $this->resource.'.unpublish'),
+                'create' => $user !== null && $access->allows($user, $this->cmsPermission('create')),
+                'update' => $user !== null && $access->allows($user, $this->cmsPermission('update')),
+                'delete' => $user !== null && $access->allows($user, $this->cmsPermission('delete')),
+                'publish' => $user !== null && $access->allows($user, $this->cmsPermission('publish')),
+                'unpublish' => $user !== null && $access->allows($user, $this->cmsPermission('unpublish')),
             ],
         ]);
     }

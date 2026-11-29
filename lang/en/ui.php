@@ -685,6 +685,7 @@ return [
         'programs' => 'Programmes',
         'projects' => 'Projects',
         'news' => 'News',
+        'success_stories' => 'Success stories',
         'partner_directory' => 'Partners directory',
         'gallery' => 'Photo Gallery',
         'media' => 'Media library',

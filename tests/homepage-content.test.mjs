@@ -61,7 +61,7 @@ test('useHomepageContent groups prototype items by tab', () => {
     assert.deepEqual(content.itemsByTab('missing', 'news'), [])
 })
 
-test('useHomepageContent keeps removed public paths inert', () => {
+test('useHomepageContent keeps removed public paths inert and allows editorial routes', () => {
     const content = useHomepageContent([])
 
     assert.equal(content.safeUrl('/complaints'), '/complaints')
@@ -74,7 +74,13 @@ test('useHomepageContent keeps removed public paths inert', () => {
     assert.equal(content.safeUrl('/ar'), '/ar')
     assert.equal(content.safeUrl('/ar/programs'), '/ar/programs')
     assert.equal(content.safeUrl('/en/programs'), '/en/programs')
-    assert.equal(content.safeUrl('/en/news/article'), '')
+    assert.equal(content.safeUrl('/en/news'), '/en/news')
+    assert.equal(content.safeUrl('/en/news/article'), '/en/news/article')
+    assert.equal(content.safeUrl('/ar/projects/project-slug'), '/ar/projects/project-slug')
+    assert.equal(content.safeUrl('/en/success-stories'), '/en/success-stories')
+    assert.equal(content.safeUrl('/en/success-stories/story-slug'), '/en/success-stories/story-slug')
+    assert.equal(content.safeUrl('/en/strategic-areas/health'), '')
+    assert.equal(content.safeUrl('/en/publications/report'), '')
     assert.equal(content.safeUrl('https://example.org/page'), 'https://example.org/page')
     assert.equal(content.safeUrl('#'), '')
     assert.equal(content.safeUrl('javascript:alert(1)'), '')

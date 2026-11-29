@@ -12,10 +12,15 @@ abstract class ContentRequest extends FormRequest
 {
     protected string $permission = 'pillars.view';
 
+    /** Modules whose create permission is not the usual `*.create` sibling. */
+    protected string $createPermission = '';
+
     public function authorize(): bool
     {
         $permission = $this->isMethod('POST') && str_ends_with($this->permission, '.update')
-            ? str_replace('.update', '.create', $this->permission)
+            ? ($this->createPermission !== ''
+                ? $this->createPermission
+                : str_replace('.update', '.create', $this->permission))
             : $this->permission;
 
         return $this->user() !== null && app(CmsAccess::class)->allows($this->user(), $permission);

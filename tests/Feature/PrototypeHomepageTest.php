@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\ContentStatus;
+use App\Models\Article;
 use App\Models\HomepageSection;
 use App\Services\HomepageService;
 use Database\Seeders\HomepagePrototypeContentSeeder;
@@ -70,6 +72,20 @@ final class PrototypeHomepageTest extends TestCase
     {
         $this->seed(HomepagePrototypeContentSeeder::class);
 
+        $article = Article::query()->create([
+            'status' => ContentStatus::Published,
+            'published_at' => now()->subDay(),
+            'event_date' => '2026-11-28',
+            'is_featured' => true,
+        ]);
+        $article->translations()->create([
+            'locale' => 'ar',
+            'slug' => 'real-news',
+            'title' => 'خبر حقيقي',
+            'excerpt' => 'ملخص الخبر الحقيقي',
+            'body' => '<p>محتوى الخبر الحقيقي</p>',
+        ]);
+
         $response = $this->getJson('/api/public/homepage?locale=ar');
 
         $response->assertOk()
@@ -93,8 +109,11 @@ final class PrototypeHomepageTest extends TestCase
 
         $news = $sections->get('news');
         $this->assertSame('أخبار وأنشطة', $news['tabLabels']['news']);
-        $this->assertTrue(collect($news['items'])->contains(fn (array $item): bool => $item['tab'] === 'news' && $item['featured'] === true));
+        $this->assertTrue(collect($news['items'])->contains(fn (array $item): bool => $item['type'] === 'article'
+            && $item['title'] === 'خبر حقيقي'
+            && $item['featured'] === true));
         $this->assertTrue(collect($news['items'])->contains(fn (array $item): bool => filled($item['dateLabel'] ?? null)));
+        $this->assertFalse(collect($news['items'])->contains(fn (array $item): bool => ($item['type'] ?? null) === 'inline'));
 
         $about = $sections->get('about');
         $this->assertSame('رسالتنا', $about['tabLabels']['mission']);

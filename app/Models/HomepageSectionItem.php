@@ -203,6 +203,7 @@ class HomepageSectionItem extends Model
         return match ($this->item_type) {
             'pillar' => StrategicPillar::query()->published()->find($this->item_id),
             'article' => Article::query()->published()->find($this->item_id),
+            'success_story' => SuccessStory::query()->published()->find($this->item_id),
             'page' => Page::query()->published()->find($this->item_id),
             'project' => Project::query()->published()->find($this->item_id),
             'program' => Program::query()->published()->find($this->item_id),

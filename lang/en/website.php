@@ -1103,6 +1103,7 @@ return [
                 'pillar' => 'Strategic pillar',
                 'program' => 'Program',
                 'project_status' => 'Project stage',
+                'publication_date' => 'Publication date',
                 'category' => 'Category',
                 'tag' => 'Tag',
                 'featured' => 'Featured',
@@ -1135,7 +1136,11 @@ return [
         ],
         'cms_news_page' => [
             'title' => 'News & activities',
-            'description' => 'Manage news records, categories, tags, event dates and cover media.',
+            'description' => 'Manage bilingual news records, publication dates, strategic goals and cover media.',
+        ],
+        'cms_success_stories_page' => [
+            'title' => 'Success stories',
+            'description' => 'Manage bilingual success stories and their shared Media Library cover images.',
         ],
     ],
     'our_values' => 'Our values',

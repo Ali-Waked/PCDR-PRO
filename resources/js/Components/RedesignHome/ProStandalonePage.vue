@@ -19,10 +19,14 @@ const copy = computed(() => (locale.value === 'ar' ? {
     skip: 'تخطَّ إلى المحتوى',
     empty: 'لا توجد محتويات منشورة بعد.',
     published: 'تاريخ النشر',
+    minutes: 'دقيقة قراءة',
+    back: 'العودة',
 } : {
     skip: 'Skip to content',
     empty: 'No published content yet.',
     published: 'Published',
+    minutes: 'min read',
+    back: 'Back',
 }))
 
 const title = computed(() => (typeof props.meta?.title === 'string' && props.meta.title.trim())
@@ -105,6 +109,9 @@ function date(value) {
                     <h1 id="standalone-title" class="h2">{{ props.page?.title }}</h1>
                     <div class="deco" aria-hidden="true" />
                     <p v-if="props.page?.lead" class="standalone-lede">{{ props.page.lead }}</p>
+                    <a v-if="props.page?.backUrl" :href="props.page.backUrl" class="standalone-back">
+                        {{ props.page.backLabel || copy.back }}
+                    </a>
                 </div>
             </section>
 
@@ -149,6 +156,40 @@ function date(value) {
                                 </div>
                             </article>
                         </div>
+
+                        <div v-else-if="block.type === 'editorial' && hasItems(block)" class="standalone-grid">
+                            <article v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="panel standalone-article">
+                                <a v-if="item.url" :href="item.url" class="standalone-article__link">
+                                    <div class="standalone-article__media" :style="photoStyle(item.image?.url)" aria-hidden="true" />
+                                    <div class="standalone-article__body">
+                                        <p v-if="item.category?.name || item.strategicGoal?.title" class="standalone-category">
+                                            {{ item.category?.name || item.strategicGoal?.title }}
+                                        </p>
+                                        <h3>{{ item.title }}</h3>
+                                        <p v-if="item.shortDescription">{{ item.shortDescription }}</p>
+                                        <p v-if="item.lifecycleLabel" class="standalone-category">{{ item.lifecycleLabel }}</p>
+                                        <p v-if="date(item.publicationDate || item.publishedAt)" class="date">
+                                            <span>{{ copy.published }}</span>
+                                            <time :datetime="item.publicationDate || item.publishedAt">
+                                                {{ date(item.publicationDate || item.publishedAt) }}
+                                            </time>
+                                        </p>
+                                        <p v-if="item.readingTime" class="standalone-reading">{{ item.readingTime }} {{ copy.minutes }}</p>
+                                    </div>
+                                </a>
+                                <div v-else class="standalone-article__body">
+                                    <h3>{{ item.title }}</h3>
+                                    <p v-if="item.shortDescription">{{ item.shortDescription }}</p>
+                                </div>
+                            </article>
+                        </div>
+
+                        <!-- Only server-sanitized RichText::render output reaches v-html. -->
+                        <div
+                            v-else-if="block.type === 'rich' && block.html"
+                            class="standalone-rich"
+                            v-html="block.html"
+                        ></div>
 
                         <div v-else-if="block.type === 'gallery' && hasItems(block)" class="album standalone-gallery">
                             <figure
@@ -207,6 +248,8 @@ function date(value) {
 
 <style scoped>
 .standalone-lede{max-inline-size:74ch;margin-block-start:18px;color:var(--on-deep-soft);font-size:clamp(16px,2.2vw,19px)}
+.standalone-back{display:inline-flex;align-items:center;gap:8px;margin-block-start:16px;padding:9px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-weight:700;text-decoration:none}
+.standalone-back:hover,.standalone-back:focus-visible{border-color:var(--accent);color:var(--accent)}
 .standalone-body{background:var(--bg)}
 .standalone-section + .standalone-section{border-block-start:1px solid var(--line)}
 .standalone-section:nth-child(even){background:var(--surface)}
@@ -224,8 +267,23 @@ function date(value) {
 .standalone-list li{display:grid;gap:4px}
 .standalone-list p{color:var(--ink-soft);font-size:14px;line-height:1.7}
 .standalone-article__media{aspect-ratio:16/9;background:var(--photo,none) center/cover no-repeat,var(--brand-hero)}
+.standalone-article__link{display:block;color:inherit;text-decoration:none}
+.standalone-article__link:hover h3,.standalone-article__link:focus-visible h3{color:var(--accent)}
+.standalone-article__link:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .standalone-article__body{padding:18px}
+.standalone-reading{margin-block-start:10px;font-size:12px;font-weight:700;color:var(--accent)}
 .standalone-category{margin-block-end:6px;font-size:13px;font-weight:700;color:var(--accent)}
+.standalone-rich{max-inline-size:82ch;margin-block-start:24px;color:var(--ink);line-height:1.9}
+.standalone-rich :is(h2,h3,h4){font-family:var(--f-head);line-height:1.4;margin-block:24px 10px}
+.standalone-rich h2{font-size:clamp(22px,3vw,28px)}
+.standalone-rich h3{font-size:clamp(19px,2.4vw,23px)}
+.standalone-rich h4{font-size:18px}
+.standalone-rich :is(ul,ol){padding-inline-start:24px;margin-block:14px;list-style-position:inside}
+.standalone-rich li+li{margin-block-start:6px}
+.standalone-rich a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.standalone-rich img{max-inline-size:100%;block-size:auto;border-radius:12px;margin-block:14px}
+.standalone-rich iframe{max-inline-size:100%;inline-size:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-block:18px}
+.standalone-rich blockquote{padding-inline-start:16px;border-inline-start:3px solid var(--accent);color:var(--ink-soft)}
 .standalone-gallery{margin-block-start:24px}
 .standalone-member{display:flex;gap:14px;align-items:start;padding:18px}
 .standalone-avatar{flex:none;display:grid;place-items:center;inline-size:52px;block-size:52px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 24px var(--f-head)}

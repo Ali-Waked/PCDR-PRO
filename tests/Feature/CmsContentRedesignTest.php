@@ -130,7 +130,9 @@ final class CmsContentRedesignTest extends TestCase
     private function projectPayload(string $slug, array $extra = []): array
     {
         return array_merge($this->programPayload($slug), [
-            'project_status' => ProjectStatus::Planned->value,
+            'lifecycle_status' => ProjectStatus::Planned->value,
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
         ], $extra);
     }
 
@@ -141,6 +143,7 @@ final class CmsContentRedesignTest extends TestCase
             'status' => ContentStatus::Draft->value,
             'published_at' => null,
             'display_order' => 0,
+            'publication_date' => '2026-11-29',
             'translations' => [
                 'ar' => [
                     'title' => 'خبر '.$slug,
@@ -321,7 +324,6 @@ final class CmsContentRedesignTest extends TestCase
 
         $this->get(route('cms.projects.index', [
             'locale' => self::LOCALE,
-            'program' => $program->getKey(),
             'pillar' => $pillar->getKey(),
             'project_status' => 'ongoing',
             'status' => 'published',
@@ -329,13 +331,12 @@ final class CmsContentRedesignTest extends TestCase
             ->component('Cms/Content/Index')
             ->where('pageTitle', __('website.ui.cms_projects_page.title', [], self::LOCALE))
             ->where('items.0.id', $ongoing->getKey())
-            ->where('items.0.program', 'برنامج education')
-            ->where('items.0.pillar', 'التعليم')
+            ->where('items.0.strategicGoal', 'التعليم')
             ->where('items.0.projectStatus', 'ongoing')
             ->where('items.0.projectStatusLabel', 'قيد التنفيذ')
-            ->where('items.0.featuredImage.url', $image->url())
+            ->where('items.0.cover.url', $image->url())
             ->where('pagination.total', 1)
-            ->where('filterOptions.2.key', 'project_status')
+            ->where('filterOptions.1.key', 'project_status')
             ->where('counts.published', 1)
             ->etc(),
         );
@@ -347,41 +348,32 @@ final class CmsContentRedesignTest extends TestCase
             ->component('Cms/Content/Edit')
             ->where('resource', 'projects')
             ->where('pageTitle', __('website.ui.cms_projects_page.title', [], self::LOCALE))
-            ->where('record.attributes.project_status', 'ongoing')
+            ->where('record.attributes.lifecycle_status', 'ongoing')
             ->where('record.status', 'published')
             ->where('options.projectStatuses.0.value', 'planned')
-            ->where('options.programs.0.id', $program->getKey())
             ->where('options.media.0.id', $image->getKey())
             ->etc(),
         );
     }
 
-    public function test_news_index_filters_category_tag_and_featured_and_edit_restores_tags(): void
+    public function test_news_index_filters_featured_and_edit_restores_canonical_fields(): void
     {
         $this->login();
-        $category = $this->createCategory('field', 'ميداني');
-        $tag = $this->createTag('relief', 'إغاثة');
-        $otherTag = $this->createTag('policy', 'سياسات');
-        $featured = $this->createArticle('featured', ContentStatus::Published, $category, $tag, true);
-        $this->createArticle('plain', ContentStatus::Draft, $category, $otherTag, false);
+        $featured = $this->createArticle('featured', ContentStatus::Published, null, null, true);
+        $this->createArticle('plain', ContentStatus::Draft, null, null, false);
 
         $this->get(route('cms.news.index', [
             'locale' => self::LOCALE,
-            'category' => $category->getKey(),
-            'tag' => $tag->getKey(),
             'featured' => '1',
         ]))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Cms/Content/Index')
             ->where('pageTitle', __('website.ui.cms_news_page.title', [], self::LOCALE))
-            ->where('filters.category', (string) $category->getKey())
-            ->where('filters.tag', (string) $tag->getKey())
             ->where('filters.featured', '1')
             ->where('items.0.id', $featured->getKey())
-            ->where('items.0.category', 'ميداني')
             ->where('items.0.isFeatured', true)
-            ->where('items.0.tags.0', 'إغاثة')
+            ->where('items.0.title', 'خبر featured')
             ->where('pagination.total', 1)
-            ->where('filterOptions.3.key', 'featured')
+            ->where('filterOptions.1.key', 'featured')
             ->etc(),
         );
 
@@ -398,8 +390,8 @@ final class CmsContentRedesignTest extends TestCase
             'content' => $featured->getKey(),
         ]))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Cms/Content/Edit')
-            ->where('record.attributes.tags.0', $tag->getKey())
-            ->where('options.tags.0.id', $tag->getKey())
+            ->where('record.attributes.is_featured', true)
+            ->where('record.status', 'published')
             ->etc(),
         );
     }
@@ -409,7 +401,6 @@ final class CmsContentRedesignTest extends TestCase
         $user = $this->login();
         $pillar = $this->createPillar('PS', 'السلام');
         $image = $this->createImage('featured.png');
-        $program = $this->createProgram('peace', ContentStatus::Draft, $pillar);
 
         $this->post(route('cms.programs.store', ['locale' => self::LOCALE]), $this->programPayload('new-program', [
             'strategic_pillar_id' => $pillar->getKey(),
@@ -424,14 +415,13 @@ final class CmsContentRedesignTest extends TestCase
         $this->assertSame('2026-12-31', $createdProgram->end_date?->toDateString());
 
         $this->post(route('cms.projects.store', ['locale' => self::LOCALE]), $this->projectPayload('new-project', [
-            'program_id' => $program->getKey(),
-            'strategic_pillar_id' => $pillar->getKey(),
-            'project_status' => ProjectStatus::Ongoing->value,
-            'featured_image_id' => $image->getKey(),
+            'strategic_goal_id' => $pillar->getKey(),
+            'lifecycle_status' => ProjectStatus::Ongoing->value,
+            'cover_media_id' => $image->getKey(),
         ]))->assertRedirect();
 
         $project = Project::query()->where('featured_image_id', $image->getKey())->firstOrFail();
-        $this->assertSame($program->getKey(), $project->program_id);
+        $this->assertSame($pillar->getKey(), $project->strategic_pillar_id);
         $this->assertSame(ProjectStatus::Ongoing, $project->status);
         $this->assertSame(ContentStatus::Draft, $project->workflow_status);
 
@@ -439,20 +429,18 @@ final class CmsContentRedesignTest extends TestCase
             'locale' => self::LOCALE,
             'content' => $project->getKey(),
         ]), $this->projectPayload('new-project', [
-            'project_status' => ProjectStatus::Completed->value,
+            'lifecycle_status' => ProjectStatus::Completed->value,
         ]))->assertRedirect();
 
         $this->assertSame(ProjectStatus::Completed, $project->fresh()->status);
         $this->assertSame(ContentStatus::Draft, $project->fresh()->workflow_status);
 
-        $tag = $this->createTag('water', 'مياه');
         $this->post(route('cms.news.store', ['locale' => self::LOCALE]), $this->articlePayload('new-news', [
-            'tags' => [$tag->getKey()],
             'is_featured' => true,
         ]))->assertRedirect();
 
         $article = Article::query()->where('is_featured', true)->firstOrFail();
-        $this->assertTrue($article->tags()->whereKey($tag->getKey())->exists());
+        $this->assertTrue($article->is_featured);
 
         $revision = ContentRevision::query()->latest('id')->firstOrFail();
         $this->assertSame($user->name, $revision->actor?->name);
@@ -461,9 +449,9 @@ final class CmsContentRedesignTest extends TestCase
         $this->put(route('cms.news.update', [
             'locale' => self::LOCALE,
             'content' => $article->getKey(),
-        ]), $this->articlePayload('new-news', ['tags' => []]))->assertRedirect();
+        ]), $this->articlePayload('new-news', ['is_featured' => false]))->assertRedirect();
 
-        $this->assertSame(0, $article->fresh()->tags()->count());
+        $this->assertFalse($article->fresh()->is_featured);
     }
 
     public function test_transitions_are_permission_aware_and_preserve_executed_workflow_graph(): void

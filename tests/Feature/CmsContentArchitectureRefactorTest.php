@@ -14,6 +14,7 @@ use App\Models\Program;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\StrategicPillar;
+use App\Models\SuccessStory;
 use App\Models\User;
 use App\Services\AccessManagementService;
 use App\Services\HomepageService;
@@ -371,34 +372,36 @@ final class CmsContentArchitectureRefactorTest extends TestCase
 
         $editor = $this->editor(['homepage.view', 'homepage.update']);
         $cover = $this->publicImage('story-cover.png');
-        $goal = $this->strategicGoal('Resilience goal');
         $body = '<p>'.str_repeat('story ', 440).'</p>'
             .'<p><img src="'.MediaUrl::for($cover, 'en').'" data-media-id="'.$cover->id.'" alt="Field work"></p>'
             .'<script>alert(1)</script>';
 
         $this->actingAs($editor)
-            ->post(route('cms.editorial.store', ['locale' => 'en', 'section' => 'stories']), [
-                'item_type' => 'inline',
-                'media_id' => $cover->id,
+            ->post(route('cms.success-stories.store', ['locale' => 'en']), [
+                'status' => 'published',
+                'cover_media_id' => $cover->id,
                 'is_featured' => true,
-                'is_published' => true,
-                'sort_order' => 1,
-                'strategic_pillar_id' => $goal->id,
                 'translations' => [
+                    'ar' => [
+                        'title' => 'تعافٍ بقيادة المجتمع',
+                        'short_description' => 'كيف أعادت الفرق المحلية الخدمات.',
+                        'content' => '<p>نص عربي</p>',
+                    ],
                     'en' => [
+                        'slug' => 'community-led-recovery',
                         'title' => 'A community-led recovery',
-                        'summary' => 'How local teams rebuilt essential services.',
-                        'body' => $body,
+                        'short_description' => 'How local teams rebuilt essential services.',
+                        'content' => $body,
                     ],
                 ],
             ])
             ->assertRedirect();
 
-        $story = $this->section('stories')->items()->firstOrFail();
-        $storedBody = (string) $story->t('body', 'en');
+        $story = SuccessStory::query()->firstOrFail();
+        $storedBody = (string) $story->t('content', 'en');
 
-        $this->assertSame($goal->id, $story->strategic_pillar_id);
         $this->assertTrue($story->is_featured);
+        $this->assertSame($cover->id, $story->cover_media_id);
         $this->assertStringContainsString('src="media-id:'.$cover->id.'"', $storedBody);
         $this->assertStringContainsString('data-media-id="'.$cover->id.'"', $storedBody);
         $this->assertStringNotContainsString('<script', $storedBody);
@@ -413,33 +416,38 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         );
 
         $this->assertIsArray($public);
+        $this->assertSame('success_story', $public['type']);
         $this->assertSame('How local teams rebuilt essential services.', $public['shortDescription']);
         $this->assertSame(2, $public['readingTime']);
         $this->assertSame($cover->id, $public['media']['id']);
-        $this->assertSame('Resilience goal', $public['strategicGoal']['title']);
+        $this->assertNull($public['strategicGoal']);
+        $this->assertStringContainsString('/en/success-stories/community-led-recovery', (string) $public['url']);
 
         $this->actingAs($editor)
-            ->put(route('cms.editorial.update', [
+            ->put(route('cms.success-stories.update', [
                 'locale' => 'en',
-                'section' => 'stories',
-                'sectionItem' => $story,
+                'content' => $story->getKey(),
             ]), [
-                'item_type' => 'inline',
+                'status' => 'published',
+                'cover_media_id' => $cover->id,
                 'is_featured' => true,
-                'is_published' => true,
-                'sort_order' => 1,
-                'strategic_pillar_id' => $goal->id,
                 'translations' => [
+                    'ar' => [
+                        'title' => 'تعافٍ بقيادة المجتمع',
+                        'short_description' => 'كيف أعادت الفرق المحلية الخدمات.',
+                        'content' => '<p>نص عربي</p>',
+                    ],
                     'en' => [
+                        'slug' => 'community-led-recovery',
                         'title' => 'A revised community recovery',
-                        'summary' => 'A revised account of the same work.',
-                        'body' => '<p>'.str_repeat('revised ', 220).'</p>',
+                        'short_description' => 'A revised account of the same work.',
+                        'content' => '<p>'.str_repeat('revised ', 220).'</p>',
                     ],
                 ],
             ])
             ->assertRedirect();
 
-        $revisedBody = (string) $story->fresh()->t('body', 'en');
+        $revisedBody = (string) $story->fresh()->t('content', 'en');
         $this->assertStringNotContainsString('<img', $revisedBody);
 
         $revised = $this->findItem(
@@ -505,7 +513,7 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         $this->assertSame(route('cms.pillars.index', ['locale' => 'en']), $sections['program_areas']['manageUrl']);
         $this->assertSame(route('cms.programs.index', ['locale' => 'en']), $sections['interventions']['manageUrl']);
         $this->assertSame(
-            route('cms.editorial.index', ['locale' => 'en', 'section' => 'stories']),
+            route('cms.success-stories.index', ['locale' => 'en']),
             $sections['stories']['manageUrl'],
         );
         $this->assertSame(
@@ -738,19 +746,17 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         $goal = $this->strategicGoal('Climate goal');
         $cover = $this->publicImage('api-cover.png');
         $article = $this->article('API news item', 'published', $goal);
-        $story = $this->section('stories')->items()->create([
-            'item_type' => 'inline',
-            'media_id' => $cover->id,
-            'strategic_pillar_id' => $goal->id,
+        $story = SuccessStory::factory()->published()->create([
+            'cover_media_id' => $cover->id,
             'is_featured' => true,
-            'is_published' => true,
-            'sort_order' => 1,
+            'display_order' => 1,
         ]);
         $story->translations()->create([
             'locale' => 'en',
+            'slug' => 'api-story-item',
             'title' => 'API story item',
-            'summary' => 'API story summary.',
-            'body' => '<p>'.str_repeat('story ', 220).'</p>',
+            'short_description' => 'API story summary.',
+            'content' => '<p>'.str_repeat('story ', 220).'</p>',
         ]);
         $album = $this->section('albums')->items()->create([
             'item_type' => 'inline',
@@ -787,9 +793,10 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         $this->assertArrayNotHasKey('reading_time', $news);
 
         $this->assertIsArray($publicStory);
+        $this->assertSame('success_story', $publicStory['type']);
         $this->assertSame('API story summary.', $publicStory['shortDescription']);
         $this->assertSame(1, $publicStory['readingTime']);
-        $this->assertSame('Climate goal', $publicStory['strategicGoal']['title']);
+        $this->assertNull($publicStory['strategicGoal']);
 
         $this->assertIsArray($publicAlbum);
         $this->assertSame('API album summary.', $publicAlbum['shortDescription']);

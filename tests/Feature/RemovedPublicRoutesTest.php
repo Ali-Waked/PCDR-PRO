@@ -17,16 +17,16 @@ final class RemovedPublicRoutesTest extends TestCase
 
     private const REMOVED_GET_PATHS = [
         'strategic-areas', 'strategic-areas/health',
-        'programs/relief', 'projects/relief-project', 'news', 'news/activity',
+        'programs/relief',
         'publications', 'publications/report', 'publications/report/download',
         'transparency', 'partnerships', 'get-involved', 'pages/institutional',
     ];
 
     private const REMOVED_ROUTE_NAMES = [
         'public.about.focus', 'public.inquiry.contact', 'public.inquiry.volunteer', 'public.involve',
-        'public.news.index', 'public.news.show', 'public.page',
+        'public.page',
         'public.partnerships', 'public.programs.index', 'public.programs.show',
-        'public.projects.show', 'public.publications.download', 'public.publications.index',
+        'public.publications.download', 'public.publications.index',
         'public.publications.show', 'public.pillars.index', 'public.pillars.show',
         'public.transparency',
     ];
@@ -129,6 +129,23 @@ final class RemovedPublicRoutesTest extends TestCase
             'Home.vue', 'MediaCenter.vue', 'Partners.vue', 'Programs.vue',
         ] as $page) {
             $this->assertTrue(File::exists(resource_path('js/Pages/Public/'.$page)), $page.' is missing.');
+        }
+
+        foreach ([
+            'public.news.index', 'public.news.show',
+            'public.projects.index', 'public.projects.show',
+            'public.success-stories.index', 'public.success-stories.show',
+        ] as $name) {
+            $this->assertTrue(Route::has($name), $name.' is missing.');
+        }
+
+        foreach ([
+            'app/Http/Controllers/Public/EditorialContentController.php',
+            'app/Services/EditorialContentService.php',
+            'resources/js/Pages/Public/Editorial/Index.vue',
+            'resources/js/Pages/Public/Editorial/Detail.vue',
+        ] as $relativePath) {
+            $this->assertTrue(File::exists(base_path($relativePath)), $relativePath.' is missing.');
         }
     }
 }

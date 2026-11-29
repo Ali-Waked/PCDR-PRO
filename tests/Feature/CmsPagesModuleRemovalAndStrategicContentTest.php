@@ -91,7 +91,7 @@ final class CmsPagesModuleRemovalAndStrategicContentTest extends TestCase
                 ->assertViewIs('app');
         }
 
-        foreach (['about', 'programs', 'media', 'partners', 'contact', 'complaints'] as $path) {
+        foreach (['about', 'programs', 'projects', 'news', 'success-stories', 'media', 'partners', 'contact', 'complaints'] as $path) {
             foreach (['ar', 'en'] as $locale) {
                 $this->get('/'.$locale.'/'.$path)
                     ->assertOk()
@@ -99,7 +99,7 @@ final class CmsPagesModuleRemovalAndStrategicContentTest extends TestCase
             }
         }
 
-        foreach (['strategic-areas', 'news', 'publications', 'transparency', 'get-involved'] as $path) {
+        foreach (['strategic-areas', 'publications', 'transparency', 'get-involved'] as $path) {
             foreach (['ar', 'en'] as $locale) {
                 $this->get('/'.$locale.'/'.$path)->assertNotFound();
             }

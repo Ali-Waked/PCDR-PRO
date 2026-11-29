@@ -200,7 +200,7 @@ final class WebsiteStructureService
             'latest_projects', 'projects_list' => route('cms.projects.index', ['locale' => $locale]),
             'program_areas', 'objectives', 'areas_list' => route('cms.pillars.index', ['locale' => $locale]),
             'programs', 'interventions' => route('cms.programs.index', ['locale' => $locale]),
-            'stories' => route('cms.editorial.index', ['locale' => $locale, 'section' => 'stories']),
+            'stories' => route('cms.success-stories.index', ['locale' => $locale]),
             'albums', 'media_albums' => route('cms.editorial.index', ['locale' => $locale, 'section' => 'albums']),
             'partners_list' => route('cms.partner-directory.index', ['locale' => $locale]),
             default => null,
