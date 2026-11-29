@@ -232,7 +232,8 @@ final class LocalizedUrlFallbackTest extends TestCase
     {
         $paths = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route): bool => in_array('GET', $route->methods(), true)
-                && str_starts_with((string) $route->getName(), 'public.'))
+                && ($route->getName() === 'board.index'
+                    || str_starts_with((string) $route->getName(), 'public.')))
             ->map(fn ($route): string => (string) $route->uri())
             ->filter(fn (string $uri): bool => str_starts_with($uri, '{locale}'))
             ->filter(fn (string $uri): bool => substr_count($uri, '{') === 1)

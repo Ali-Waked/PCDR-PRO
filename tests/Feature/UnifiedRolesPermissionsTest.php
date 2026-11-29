@@ -33,7 +33,7 @@ final class UnifiedRolesPermissionsTest extends TestCase
     {
         $supported = PermissionCatalog::supported();
 
-        $this->assertCount(71, $supported);
+        $this->assertCount(78, $supported);
         $this->assertSame('content', config('permissions')['inquiries.update']['module']);
 
         foreach (['users.view', 'roles.view', 'inquiries.update', 'news.publish', 'pillars.unpublish'] as $key) {
@@ -43,6 +43,13 @@ final class UnifiedRolesPermissionsTest extends TestCase
         foreach ([
             'directory_partners.view', 'directory_partners.create', 'directory_partners.update',
             'directory_partners.delete', 'directory_partners.publish', 'directory_partners.unpublish',
+        ] as $key) {
+            $this->assertTrue(PermissionCatalog::isSupported($key), $key);
+        }
+
+        foreach ([
+            'board.view', 'board.create', 'board.update', 'board.delete',
+            'board.publish', 'board.reorder', 'board.restore',
         ] as $key) {
             $this->assertTrue(PermissionCatalog::isSupported($key), $key);
         }
