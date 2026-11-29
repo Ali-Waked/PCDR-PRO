@@ -152,13 +152,11 @@ const form = useForm(emptyValues())
 const presentationForm = useForm(presentationValues())
 
 function setFormValues(values) {
-    form.assign(values)
     form.defaults(values)
     form.reset()
 }
 
 function setPresentationValues(values) {
-    presentationForm.assign(values)
     presentationForm.defaults(values)
     presentationForm.reset()
 }

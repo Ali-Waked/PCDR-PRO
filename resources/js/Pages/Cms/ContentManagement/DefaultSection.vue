@@ -216,7 +216,6 @@ function organizationTranslation(locale) {
 }
 
 function setFormValues(values) {
-    form.assign(values)
     form.defaults(values)
     form.reset()
 }

@@ -162,7 +162,6 @@ function emptyValues() {
 const form = useForm(emptyValues())
 
 function setFormValues(values) {
-    form.assign(values)
     form.defaults(values)
     form.reset()
 }

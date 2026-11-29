@@ -195,7 +195,6 @@ function formValues(album = null) {
 }
 
 function setFormValues(values) {
-    form.assign(values)
     form.defaults(values)
     form.reset()
 }

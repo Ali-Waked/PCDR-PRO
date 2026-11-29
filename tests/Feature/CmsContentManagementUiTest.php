@@ -50,6 +50,21 @@ final class CmsContentManagementUiTest extends TestCase
         }
     }
 
+    public function test_editors_use_supported_inertia_form_defaults_api(): void
+    {
+        foreach (['DefaultSection.vue', 'HeroSection.vue', 'TickerSection.vue', 'AlbumSection.vue'] as $file) {
+            $source = $this->contentSource($file);
+
+            $this->assertStringNotContainsString('.assign(', $source, $file);
+            $this->assertStringContainsString('form.defaults(values)', $source, $file);
+            $this->assertStringContainsString('form.reset()', $source, $file);
+        }
+
+        $ticker = $this->contentSource('TickerSection.vue');
+        $this->assertStringContainsString('presentationForm.defaults(values)', $ticker);
+        $this->assertStringContainsString('presentationForm.reset()', $ticker);
+    }
+
     public function test_hero_editor_uses_media_library_and_backend_slide_membership(): void
     {
         $source = $this->contentSource('HeroSection.vue');
@@ -99,7 +114,6 @@ final class CmsContentManagementUiTest extends TestCase
 
         foreach ([
             'اترك التاريخ فارغاً ليبدأ العرض من اليوم أو يستمر دون تاريخ انتهاء.',
-            'form.assign(values)',
             'form.defaults(values)',
             'form.reset()',
             'aria-describedby="section-schedule-help"',
