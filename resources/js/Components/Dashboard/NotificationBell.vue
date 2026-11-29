@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { useI18n } from '../../composables/useI18n'
 import UiIcon from './UiIcon.vue'
@@ -9,13 +9,20 @@ const POLL_INTERVAL_MS = 45_000
 const { page, localPath } = useI18n()
 
 const root = ref(null)
+const triggerRef = ref(null)
+const panelRef = ref(null)
 const open = ref(false)
+const isMobile = ref(false)
 const loading = ref(false)
 const error = ref('')
 const summary = ref({ unread_count: 0, notifications: [] })
 
 let pollTimer = null
 let summaryInFlight = false
+let mobileMql = null
+let onMobileMql = null
+let previousBodyOverflow = ''
+let bodyLocked = false
 
 const loggedIn = computed(() => Boolean(page.props.auth?.user))
 const canView = computed(() => {
@@ -132,6 +139,34 @@ function toggle() {
     }
 }
 
+function panelFocusables() {
+    if (! panelRef.value) {
+        return []
+    }
+
+    return [...panelRef.value.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+        .filter((element) => element.getClientRects().length > 0)
+}
+
+function lockBodyScroll() {
+    if (bodyLocked || typeof document === 'undefined') {
+        return
+    }
+
+    previousBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    bodyLocked = true
+}
+
+function unlockBodyScroll() {
+    if (! bodyLocked || typeof document === 'undefined') {
+        return
+    }
+
+    document.body.style.overflow = previousBodyOverflow
+    bodyLocked = false
+}
+
 function openItem(item) {
     open.value = false
 
@@ -141,14 +176,46 @@ function openItem(item) {
 }
 
 function onDocumentClick(event) {
-    if (open.value && root.value && ! root.value.contains(event.target)) {
+    if (! open.value) {
+        return
+    }
+
+    const insidePanel = panelRef.value?.contains(event.target)
+    if (root.value && ! root.value.contains(event.target) && ! insidePanel) {
         open.value = false
     }
 }
 
 function onKeydown(event) {
-    if (event.key === 'Escape' && open.value) {
+    if (! open.value) {
+        return
+    }
+
+    if (event.key === 'Escape') {
+        event.preventDefault()
         open.value = false
+        return
+    }
+
+    if (event.key !== 'Tab' || ! isMobile.value) {
+        return
+    }
+
+    const items = panelFocusables()
+    if (! items.length) {
+        event.preventDefault()
+        return
+    }
+
+    const first = items[0]
+    const last = items[items.length - 1]
+
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+    } else if (! event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
     }
 }
 
@@ -234,7 +301,44 @@ watch(() => page.url, () => {
     }
 })
 
+watch(open, async (isOpen, wasOpen) => {
+    if (isOpen) {
+        if (isMobile.value) {
+            lockBodyScroll()
+        }
+
+        await nextTick()
+        const initialFocus = panelRef.value?.querySelector('[data-notify-initial-focus]') || panelRef.value
+        initialFocus?.focus?.()
+        return
+    }
+
+    unlockBodyScroll()
+
+    if (wasOpen) {
+        triggerRef.value?.focus?.()
+    }
+})
+
+watch(isMobile, (mobile) => {
+    if (! mobile) {
+        unlockBodyScroll()
+        return
+    }
+
+    if (open.value) {
+        lockBodyScroll()
+    }
+})
+
 onMounted(() => {
+    if (typeof window !== 'undefined') {
+        mobileMql = window.matchMedia('(max-width: 639px)')
+        isMobile.value = mobileMql.matches
+        onMobileMql = (event) => { isMobile.value = event.matches }
+        mobileMql.addEventListener?.('change', onMobileMql)
+    }
+
     document.addEventListener('click', onDocumentClick)
     document.addEventListener('keydown', onKeydown)
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -247,6 +351,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     stopPolling()
+    unlockBodyScroll()
+    mobileMql?.removeEventListener?.('change', onMobileMql)
     document.removeEventListener('click', onDocumentClick)
     document.removeEventListener('keydown', onKeydown)
     document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -256,26 +362,40 @@ onBeforeUnmount(() => {
 <template>
     <div ref="root" class="pc-notify" :dir="page.props.direction || undefined">
         <button
+            ref="triggerRef"
             type="button"
-            class="pc-icon-button pc-notify__trigger"
+            class="pc-icon-button pc-notify__trigger shrink-0 size-11 aspect-square"
             :aria-label="nt('bell_label', 'Notifications')"
             :aria-expanded="open ? 'true' : 'false'"
+            aria-controls="pc-notifications-panel"
             aria-haspopup="dialog"
             @click="toggle"
         >
             <UiIcon name="bell" :size="19" />
             <span v-if="unreadCount > 0" class="pc-notify__badge" aria-hidden="true">
-                {{ unreadCount > 99 ? '99+' : unreadCount }}
+                {{ unreadCount > 9 ? '9+' : unreadCount }}
             </span>
         </button>
 
-        <div v-if="open" class="pc-notify__panel" role="dialog" :aria-label="nt('title', 'Notifications')">
+        <div v-if="open" class="pc-notify__backdrop" aria-hidden="true" @click="open = false" />
+
+        <div
+            v-if="open"
+            id="pc-notifications-panel"
+            ref="panelRef"
+            class="pc-notify__panel"
+            role="dialog"
+            :aria-label="nt('title', 'Notifications')"
+            :aria-modal="isMobile ? 'true' : undefined"
+            :dir="page.props.direction || undefined"
+            tabindex="-1"
+        >
             <div class="pc-notify__head">
                 <strong>{{ nt('title', 'Notifications') }}</strong>
                 <button
-                    v-if="unreadCount > 0"
                     type="button"
                     class="pc-notify__mark-all"
+                    data-notify-initial-focus
                     @click="markAll"
                 >
                     {{ nt('mark_all_read', 'Mark all as read') }}
@@ -337,207 +457,317 @@ onBeforeUnmount(() => {
 .pc-notify {
     position: relative;
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
 }
 
 .pc-notify__trigger {
     position: relative;
     display: inline-grid;
-    width: 38px;
-    height: 38px;
+    flex: 0 0 auto;
+    inline-size: 38px;
+    block-size: 38px;
+    aspect-ratio: 1 / 1;
     padding: 0;
     place-items: center;
-    border: 1px solid rgba(62, 81, 114, 0.16);
+    border: 1px solid var(--pc-border);
     border-radius: 10px;
-    background: #f8f6f1;
-    color: #3e5172;
+    background: var(--pc-surface);
+    color: var(--pc-text-soft);
     cursor: pointer;
     transition: background-color 160ms ease, color 160ms ease;
 }
 
 .pc-notify__trigger:hover,
 .pc-notify__trigger:focus-visible {
-    background: #d7c5a1;
-    color: #122a43;
+    background: var(--pc-teal-soft);
+    color: var(--pc-teal);
 }
 
 .pc-notify__badge {
     position: absolute;
     inset-block-start: -3px;
     inset-inline-end: -3px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
+    z-index: 1;
+    min-inline-size: 18px;
+    block-size: 18px;
+    padding-inline: 4px;
     border-radius: 999px;
-    background: #71bcb7;
-    color: #122a43;
+    background: var(--pc-teal-bright);
+    color: var(--pc-navy);
     font-size: 10px;
     font-weight: 800;
     line-height: 18px;
     text-align: center;
-    box-shadow: 0 0 0 2px #fff;
+    box-shadow: 0 0 0 2px var(--pc-surface);
+    pointer-events: none;
+}
+
+.pc-notify__backdrop {
+    display: none;
 }
 
 .pc-notify__panel {
+    --pc-notify-surface: var(--pc-surface-elevated);
+    --pc-notify-text: var(--pc-text);
+    --pc-notify-border: var(--pc-border);
     position: absolute;
     inset-block-start: calc(100% + 10px);
     inset-inline-end: 0;
     z-index: 70;
-    width: min(23rem, calc(100vw - 2rem));
+    display: flex;
+    flex-direction: column;
+    inline-size: min(24rem, calc(100vw - 2rem));
+    max-block-size: min(70dvh, 520px, calc(100dvh - var(--topbar-h) - 24px));
     overflow: hidden;
-    border: 1px solid rgba(62, 81, 114, 0.18);
+    border: 1px solid var(--pc-notify-border);
     border-radius: 14px;
-    background: #fff;
-    box-shadow: 0 18px 48px rgba(18, 42, 67, 0.18);
-    color: #1d2b3f;
+    background: var(--pc-notify-surface);
+    box-shadow: var(--pc-shadow);
+    color: var(--pc-notify-text);
 }
 
 .pc-notify__head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
     display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.9rem 1rem;
-    background: #3e5172;
-    color: #fff;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--pc-primary);
+    color: var(--pc-sand);
 }
 
 .pc-notify__head strong {
+    min-inline-size: 0;
     font-size: 0.95rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
 .pc-notify__mark-all {
+    flex: 0 0 auto;
+    min-block-size: 32px;
+    padding: 4px 6px;
     border: 0;
+    border-radius: 8px;
     background: transparent;
-    color: #dac3a3;
+    color: var(--pc-sand);
     cursor: pointer;
     font-size: 0.78rem;
     font-weight: 700;
+    line-height: 1.3;
+    text-align: end;
+    overflow-wrap: anywhere;
 }
 
-.pc-notify__mark-all:hover {
-    color: #fff;
+.pc-notify__mark-all:hover,
+.pc-notify__mark-all:focus-visible {
+    background: color-mix(in srgb, var(--pc-on-primary) 12%, transparent);
+    color: var(--pc-on-primary);
     text-decoration: underline;
 }
 
 .pc-notify__error {
     margin: 0;
-    padding: 0.65rem 1rem;
-    background: #fff4f2;
-    color: #a33126;
+    padding: 10px 14px;
+    background: var(--pc-danger-soft);
+    color: var(--pc-danger-ink);
     font-size: 0.78rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 .pc-notify__state {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     align-items: center;
-    gap: 0.4rem;
-    padding: 1.75rem 1rem;
-    color: #5a6a80;
+    gap: 6px;
+    padding: 28px 14px;
+    color: var(--pc-muted);
     font-size: 0.82rem;
     text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .pc-notify__state strong {
-    color: #3e5172;
+    color: var(--pc-text);
     font-size: 0.9rem;
 }
 
 .pc-notify__list {
-    max-height: 22rem;
+    flex: 1 1 auto;
+    min-block-size: 0;
     margin: 0;
     padding: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     list-style: none;
 }
 
 .pc-notify__item {
     display: flex;
     align-items: flex-start;
-    gap: 0.65rem;
-    padding: 0.8rem 1rem;
-    border-block-end: 1px solid #edf0f4;
-    background: #fff;
+    gap: 10px;
+    padding: 12px 14px;
+    border-block-end: 1px solid var(--pc-notify-border);
+    background: var(--pc-notify-surface);
 }
 
 .pc-notify__item.is-unread {
-    background: #f7fbfa;
+    background: color-mix(in srgb, var(--pc-teal-soft) 55%, var(--pc-notify-surface));
 }
 
 .pc-notify__dot {
     flex: 0 0 auto;
-    width: 8px;
-    height: 8px;
-    margin-block-start: 0.4rem;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-block-start: 6px;
     border-radius: 50%;
     background: transparent;
 }
 
 .pc-notify__item.is-unread .pc-notify__dot {
-    background: #71bcb7;
+    background: var(--pc-teal);
 }
 
 .pc-notify__body {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 0.2rem;
-    min-width: 0;
+    gap: 3px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
 }
 
 .pc-notify__title {
-    color: #3e5172;
+    color: var(--pc-text-soft);
     font-size: 0.86rem;
     font-weight: 700;
     line-height: 1.35;
     text-decoration: none;
+    overflow-wrap: anywhere;
 }
 
 .pc-notify__title:hover {
-    color: #1d2b3f;
+    color: var(--pc-text);
     text-decoration: underline;
 }
 
 .pc-notify__preview,
 .pc-notify__time {
-    color: #64748b;
+    color: var(--pc-muted);
     font-size: 0.74rem;
     line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 .pc-notify__time {
-    color: #8a98a9;
+    color: var(--pc-muted);
 }
 
 .pc-notify__read {
     flex: 0 0 auto;
+    display: inline-grid;
+    min-inline-size: 32px;
+    min-block-size: 32px;
+    padding: 4px;
+    place-items: center;
     border: 0;
     border-radius: 8px;
-    background: #edf7f5;
-    color: #3e5172;
+    background: var(--pc-teal-soft);
+    color: var(--pc-teal);
     cursor: pointer;
-    padding: 0.35rem;
 }
 
 .pc-notify__read:hover {
-    background: #d7c5a1;
+    background: var(--pc-sand-soft);
+    color: var(--pc-teal-hover);
 }
 
 .pc-notify__footer {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    padding: 0.75rem 1rem;
-    background: #f8f6f1;
-    color: #3e5172;
+    gap: 6px;
+    padding: 12px 14px;
+    background: var(--pc-surface-2);
+    color: var(--pc-text-soft);
     font-size: 0.8rem;
     font-weight: 700;
     text-decoration: none;
+    overflow-wrap: anywhere;
 }
 
 .pc-notify__footer:hover {
-    background: #d7c5a1;
+    background: var(--pc-sand-soft);
+    color: var(--pc-text);
+}
+
+@media (max-width: 639px) {
+    .pc-notify__backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        padding: 0;
+        border: 0;
+        background: var(--pc-overlay);
+    }
+
+    .pc-notify__trigger {
+        inline-size: 44px;
+        block-size: 44px;
+        border-radius: 12px;
+    }
+
+    .pc-notify__panel {
+        position: fixed;
+        inset-block-start: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px);
+        inset-inline: 12px;
+        inline-size: auto;
+        max-inline-size: none;
+        max-block-size: min(
+            70dvh,
+            520px,
+            calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px) - 20px)
+        );
+        z-index: 70;
+        border-radius: 16px;
+    }
+
+    .pc-notify__head {
+        gap: 6px;
+        padding: 12px;
+    }
+
+    .pc-notify__mark-all,
+    .pc-notify__read {
+        min-block-size: 44px;
+    }
+
+    .pc-notify__mark-all {
+        padding-inline: 8px;
+    }
+
+    .pc-notify__item {
+        padding: 12px;
+    }
+
+    .pc-notify__footer {
+        padding-block: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pc-notify__trigger {
+        transition: none;
+    }
 }
 </style>

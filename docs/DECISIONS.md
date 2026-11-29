@@ -30,3 +30,7 @@
 28. `UnifiedRolesPermissionsTest` now expects 78 supported permissions and asserts the seven board keys; no unrelated permission expectations were relaxed.
 29. No package was installed for Board: PHPStan, `npm run lint`, and `npx vue-tsc --noEmit` are unavailable and are reported as such instead of being silently skipped or added.
 30. Full Pint currently fails only on the unrelated untracked `tests/Feature/HomepageFirstSwiperImageTest.php` (unused import); the Board and affected contract files pass. The full PHPUnit run uses `php -d memory_limit=1G vendor/bin/phpunit` because `php artisan test` spawns 128M-limited children, and its five remaining failures are unrelated to Board.
+
+- Admin top bar fix — files: `resources/js/Components/Dashboard/DashboardChrome.vue`, `resources/css/dashboard.css`.
+- Notifications panel fix — files: `resources/js/Components/Dashboard/NotificationBell.vue`, `resources/css/dashboard.css`; mobile pattern: fixed inset panel with a translucent backdrop (not a bottom sheet).
+- Browser verification — files: `tests/Browser/AdminTopbarMobileTest.mjs`, `tests/Browser/playwright.config.mjs`.

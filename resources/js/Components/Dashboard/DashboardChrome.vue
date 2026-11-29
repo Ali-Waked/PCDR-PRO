@@ -309,7 +309,8 @@ onBeforeUnmount(() => {
                         <button
                             ref="toggleRef"
                             type="button"
-                            class="pc-icon-button"
+                            class="pc-icon-button shrink-0 size-11 aspect-square"
+                            data-topbar-toggle
                             :aria-label="mobileOpen ? t('ui.dashboard_close_navigation') : t('ui.dashboard_open_navigation')"
                             :aria-expanded="mobileOpen ? 'true' : 'false'"
                             aria-controls="pc-navigation"
@@ -352,7 +353,7 @@ onBeforeUnmount(() => {
                                     <strong>{{ user.name }}</strong>
                                     <span>{{ user.email }}</span>
                                 </span>
-                                <UiIcon name="chevronDown" :size="15" />
+                                <UiIcon name="chevronDown" :size="15" class="pc-user__chevron" />
                             </button>
                             <div v-if="userMenuOpen" class="pc-menu" role="menu">
                                 <div class="pc-menu__head">

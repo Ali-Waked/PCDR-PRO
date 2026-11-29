@@ -68,6 +68,7 @@
     --pc-progress-fill: var(--pcdr-progress-fill);
     --pc-radius: 14px;
     --pc-radius-sm: 9px;
+    --topbar-h: 72px;
     --pc-shadow: var(--pcdr-shadow);
     --pc-shadow-sm: var(--pcdr-shadow-sm);
     color: var(--pc-text);
@@ -76,9 +77,17 @@
 }
 
 .pc-app {
+    --pc-safe-start: env(safe-area-inset-left, 0px);
+    --pc-safe-end: env(safe-area-inset-right, 0px);
     min-block-size: 100vh;
     overflow-x: clip;
     background: var(--pc-bg);
+}
+
+.pc-app[dir='rtl'],
+[dir='rtl'] .pc-app {
+    --pc-safe-start: env(safe-area-inset-right, 0px);
+    --pc-safe-end: env(safe-area-inset-left, 0px);
 }
 
 .pc-app :focus-visible,
@@ -334,7 +343,8 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 30;
-    min-block-size: 72px;
+    block-size: var(--topbar-h);
+    min-block-size: var(--topbar-h);
     display: flex;
     align-items: center;
     gap: 16px;
@@ -344,16 +354,25 @@
     border-block-end: 1px solid var(--pc-border);
 }
 
+/* Overlays opened from the bar must paint above the sidebar without being
+   trapped by the bar's sticky stacking context. */
+.pc-topbar:has(:is(.pc-notify__panel, .pc-menu)) {
+    z-index: 60;
+}
+
 .pc-topbar__lead {
     display: flex;
+    flex: 0 1 auto;
     align-items: center;
     gap: 10px;
     min-inline-size: 0;
 }
 
 .pc-icon-button {
+    flex: 0 0 auto;
     inline-size: 38px;
     block-size: 38px;
+    aspect-ratio: 1 / 1;
     border: 1px solid var(--pc-border);
     border-radius: 10px;
     background: var(--pc-surface);
@@ -372,6 +391,7 @@
 }
 
 .pc-topbar__context {
+    flex: 0 1 auto;
     min-inline-size: 0;
     display: grid;
     line-height: 1.25;
@@ -391,13 +411,16 @@
 }
 
 .pc-topbar__spacer {
-    flex: 1;
+    flex: 1 1 auto;
+    min-inline-size: 0;
 }
 
 .pc-topbar__actions {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 10px;
+    min-inline-size: 0;
 }
 
 /* Compact sizing for the one shared language switcher in dashboard contexts. */
@@ -444,6 +467,7 @@
 
 .pc-user__trigger {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 10px;
     padding: 5px 8px 5px 5px;
@@ -498,6 +522,7 @@
     inset-block-start: calc(100% + 10px);
     inset-inline-end: 0;
     inline-size: 268px;
+    max-inline-size: calc(100vw - 2rem);
     padding: 8px;
     border: 1px solid var(--pc-border);
     border-radius: var(--pc-radius);
@@ -3799,6 +3824,118 @@ html[lang='ar'] .auth-intro__region {
         max-inline-size: 32ch;
         font-size: 0.78rem;
         line-height: 1.55;
+    }
+}
+
+@media (max-width: 639px) {
+    .pc-topbar {
+        --topbar-h: 60px;
+        block-size: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+        min-block-size: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+        gap: 8px;
+        padding-block-start: env(safe-area-inset-top, 0px);
+        padding-block-end: 0;
+        padding-inline: max(12px, var(--pc-safe-start)) max(12px, var(--pc-safe-end));
+    }
+
+    .pc-topbar__lead {
+        flex: 1 1 auto;
+        gap: 8px;
+    }
+
+    .pc-topbar__spacer {
+        display: none;
+    }
+
+    .pc-topbar__context {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+    }
+
+    .pc-topbar__context strong {
+        display: block;
+        font-size: 13px;
+    }
+
+    .pc-topbar__actions {
+        gap: 8px;
+    }
+
+    .pc-topbar .pc-icon-button {
+        inline-size: 44px;
+        block-size: 44px;
+        border-radius: 12px;
+    }
+
+    /* The two-segment pill becomes one 44px round control for the other locale. */
+    .pc-topbar .lang-switcher.lang-switcher {
+        inline-size: 44px;
+        block-size: 44px;
+        min-block-size: 44px;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .pc-topbar .lang-switcher .lang-switcher__thumb,
+    .pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn.is-active {
+        display: none;
+    }
+
+    .pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn:not(.is-active) {
+        display: inline-flex;
+        inline-size: 44px;
+        block-size: 44px;
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        padding: 0;
+        border-radius: 50%;
+        background: var(--pc-surface);
+        color: var(--pc-text-soft);
+        font-size: 13px;
+    }
+
+    .pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn:not(.is-active):hover {
+        background: var(--pc-teal-soft);
+        color: var(--pc-teal);
+    }
+
+    .pc-user__trigger {
+        min-inline-size: 44px;
+        inline-size: 44px;
+        block-size: 44px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+    }
+
+    .pc-user__meta,
+    .pc-user__chevron {
+        display: none;
+    }
+
+    .pc-avatar {
+        inline-size: 36px;
+        block-size: 36px;
+        border-radius: 50%;
+    }
+
+    .pc-topbar .pc-menu {
+        position: fixed;
+        inset-block-start: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px);
+        inset-inline: 12px;
+        inline-size: auto;
+        max-inline-size: none;
+        max-block-size: min(
+            70dvh,
+            520px,
+            calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px) - 20px)
+        );
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .pc-content {
+        padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
     }
 }
 
