@@ -9,14 +9,15 @@ use App\Enums\MediaType;
 use App\Models\DirectoryPartner;
 use App\Models\DirectoryPartnerCategory;
 use App\Models\DirectoryPartnerCategoryTranslation;
-use App\Models\DirectoryPartnerTranslation;
 use App\Models\Media;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AccessManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -30,12 +31,18 @@ final class PartnerDirectoryTest extends TestCase
 
     private const BOOTSTRAP_EMAIL = 'partner-directory-editor@example.test';
 
+    private const LOGO_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAUAAAAB4CAIAAAAMrLyJAAABdUlEQVR4nO3TMQ0AMAzAsPIn3XLYM0WyEeTJLJA1vwOAdwaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhB0+fVhBMsS3NwAAAABJRU5ErkJggg==';
+
+    private const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1sAAAAASUVORK5CYII=';
+
     protected function setUp(): void
     {
         parent::setUp();
 
         config()->set('cms.bootstrap.email', self::BOOTSTRAP_EMAIL);
         config()->set('cms.local_auth_enabled', true);
+        Storage::fake('public');
+        Storage::fake('private');
         $this->withoutVite();
     }
 
@@ -51,7 +58,7 @@ final class PartnerDirectoryTest extends TestCase
         $this->actingAs($viewer)->get($this->cmsRoute('categories.create'))->assertForbidden();
 
         $category = $this->category('restricted', true, 0, 'Restricted', 'مقيد');
-        $partner = $this->partner($category, 'Existing', 'موجود', 'existing', 0);
+        $partner = $this->partner($category, 'existing', 0);
 
         $this->actingAs($viewer)->post($this->cmsRoute('partners.store'), $this->partnerPayload())->assertForbidden();
         $this->actingAs($viewer)->put($this->cmsRoute('partners.update', $partner->id), $this->partnerPayload())->assertForbidden();
@@ -63,11 +70,10 @@ final class PartnerDirectoryTest extends TestCase
         $this->assertSame(1, DirectoryPartnerCategory::query()->count());
     }
 
-    public function test_cms_partner_crud_status_order_and_soft_delete_are_audited(): void
+    public function test_cms_partner_crud_replaces_logos_audits_changes_and_soft_deletes(): void
     {
         $editor = $this->bootstrapUser();
         $category = $this->category('ngos', true, 1, 'NGOs', 'المنظمات الأهلية');
-        $logo = $this->media('cms-logo.png');
 
         $this->actingAs($editor)->get($this->cmsRoute('partners.create'))
             ->assertOk()
@@ -76,31 +82,26 @@ final class PartnerDirectoryTest extends TestCase
                 ->where('view', 'partners')
                 ->where('editing', 'new')
                 ->where('can.create', true)
+                ->where('can.uploadMedia', true)
                 ->has('categories'));
 
         $payload = $this->partnerPayload([
             'directory_partner_category_id' => $category->id,
-            'logo_media_id' => $logo->id,
-            'website_url' => 'https://example.org/partner',
-            'partnership_year' => 2026,
+            'logo' => $this->logo('first-logo.png'),
             'display_order' => 7,
-            'translations' => [
-                'ar' => ['name' => 'شريك تجريبي', 'slug' => '', 'description' => 'وصف عربي'],
-                'en' => ['name' => 'Test Partner', 'slug' => '', 'description' => 'English description'],
-            ],
         ]);
 
         $this->actingAs($editor)->post($this->cmsRoute('partners.store'), $payload)->assertRedirect();
 
         $partner = DirectoryPartner::query()->firstOrFail();
+        $firstLogoId = $partner->logo_media_id;
+        $this->assertNotNull($firstLogoId);
         $this->assertSame($category->id, $partner->directory_partner_category_id);
-        $this->assertSame($logo->id, $partner->logo_media_id);
-        $this->assertSame('https://example.org/partner', $partner->website_url);
-        $this->assertSame(2026, $partner->partnership_year);
         $this->assertSame(7, $partner->display_order);
-        $this->assertSame('Test Partner', $partner->t('name', 'en'));
-        $this->assertStringEndsWith('-'.$partner->id.'-en', (string) $partner->t('slug', 'en'));
-        $this->assertStringEndsWith('-'.$partner->id.'-ar', (string) $partner->t('slug', 'ar'));
+        $this->assertSame('draft', $partner->status);
+        $this->assertNull($partner->website_url);
+        $this->assertNull($partner->partnership_year);
+        $this->assertDatabaseHas('media', ['id' => $firstLogoId, 'original_name' => 'first-logo.png', 'is_restricted' => 0]);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'directory_partners.created',
             'subject_type' => 'directory_partners',
@@ -108,16 +109,16 @@ final class PartnerDirectoryTest extends TestCase
         ]);
 
         $update = $payload;
+        $update['logo'] = $this->logo('replacement-logo.png');
         $update['status'] = 'published';
         $update['published_at'] = now()->subDay()->toDateString();
-        $update['translations']['en']['name'] = 'Updated Partner';
-        $update['translations']['en']['slug'] = 'updated-partner';
         $this->actingAs($editor)->put($this->cmsRoute('partners.update', $partner->id), $update)->assertRedirect();
 
         $partner->refresh();
         $this->assertSame('published', $partner->status);
-        $this->assertSame('Updated Partner', $partner->t('name', 'en'));
-        $this->assertSame('updated-partner', $partner->t('slug', 'en'));
+        $this->assertNotSame($firstLogoId, $partner->logo_media_id);
+        $this->assertDatabaseHas('media', ['id' => $partner->logo_media_id, 'original_name' => 'replacement-logo.png']);
+        $this->assertDatabaseHas('media', ['id' => $firstLogoId]);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'directory_partners.updated',
             'subject_id' => (string) $partner->id,
@@ -145,44 +146,68 @@ final class PartnerDirectoryTest extends TestCase
             'subject_id' => (string) $partner->id,
         ]);
 
+        $logoIdBeforeDelete = $partner->logo_media_id;
         $this->actingAs($editor)->delete($this->cmsRoute('partners.destroy', $partner->id))->assertRedirect();
         $this->assertSoftDeleted('directory_partners', ['id' => $partner->id]);
+        $this->assertDatabaseHas('media', ['id' => $logoIdBeforeDelete]);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'directory_partners.deleted',
             'subject_id' => (string) $partner->id,
         ]);
     }
 
-    public function test_cms_partner_validation_rejects_unsafe_media_duplicate_slugs_and_invalid_fields(): void
+    public function test_cms_partner_validation_rejects_missing_invalid_oversized_and_tiny_logos(): void
     {
         $editor = $this->bootstrapUser();
-        $restricted = $this->media('private-logo.png', true);
-        $existing = $this->partner(null, 'Existing', 'موجود', 'taken-slug', 0);
-        $existing->translations()->where('locale', 'en')->update(['slug' => 'taken-slug']);
+
+        $this->actingAs($editor)->post($this->cmsRoute('partners.store'), $this->partnerPayload())
+            ->assertSessionHasErrors(['logo' => 'Upload a logo image for this partner.']);
 
         $this->actingAs($editor)->post($this->cmsRoute('partners.store'), $this->partnerPayload([
-            'logo_media_id' => $restricted->id,
-            'website_url' => 'not-a-url',
-            'partnership_year' => 1800,
-            'translations' => [
-                'en' => ['name' => '', 'slug' => 'bad slug'],
-            ],
-        ]))->assertSessionHasErrors([
-            'logo_media_id',
-            'website_url',
-            'partnership_year',
-            'translations.en.name',
-            'translations.en.slug',
-        ]);
+            'logo' => UploadedFile::fake()->createWithContent('notes.txt', 'not an image'),
+        ]))->assertSessionHasErrors(['logo' => 'The partner logo must be an image.']);
 
         $this->actingAs($editor)->post($this->cmsRoute('partners.store'), $this->partnerPayload([
-            'translations' => [
-                'ar' => ['name' => 'شريك آخر', 'slug' => 'other-ar'],
-                'en' => ['name' => 'Another partner', 'slug' => 'taken-slug'],
-            ],
-        ]))->assertSessionHasErrors(['translations.en.slug']);
+            'logo' => UploadedFile::fake()->createWithContent('tiny.png', base64_decode(self::TINY_PNG, true)),
+        ]))->assertSessionHasErrors(['logo' => 'The partner logo must be between 64×32 and 4096×4096 pixels.']);
 
-        $this->assertSame(1, DirectoryPartner::query()->count());
+        config()->set('website.uploads.max_file_size_kb', 1);
+        $png = base64_decode(self::LOGO_PNG, true);
+        $this->assertNotFalse($png);
+        $this->actingAs($editor)->post($this->cmsRoute('partners.store'), $this->partnerPayload([
+            'logo' => UploadedFile::fake()->createWithContent('oversized.png', $png.str_repeat('x', 2048)),
+        ]))->assertSessionHasErrors(['logo' => 'The partner logo must not be larger than 1 KB.']);
+
+        $this->assertSame(0, DirectoryPartner::query()->count());
+        $this->assertSame(0, Media::query()->count());
+    }
+
+    public function test_cms_logo_upload_requires_media_upload_permission(): void
+    {
+        $limited = $this->userWith(['directory_partners.create', 'directory_partners.update']);
+
+        $this->actingAs($limited)->post($this->cmsRoute('partners.store'), $this->partnerPayload([
+            'logo' => $this->logo('forbidden.png'),
+        ]))->assertForbidden();
+
+        $this->assertSame(0, DirectoryPartner::query()->count());
+        $this->assertSame(0, Media::query()->count());
+    }
+
+    public function test_cms_partner_update_without_a_new_logo_retains_the_current_logo(): void
+    {
+        $editor = $this->bootstrapUser();
+        $partner = $this->partner(null, 'unchanged', 3);
+
+        $this->actingAs($editor)->put($this->cmsRoute('partners.update', $partner->id), $this->partnerPayload([
+            'status' => 'draft',
+            'display_order' => 4,
+        ]))->assertRedirect();
+
+        $partner->refresh();
+        $this->assertNotNull($partner->logo_media_id);
+        $this->assertSame(4, $partner->display_order);
+        $this->assertSame(1, Media::query()->count());
     }
 
     public function test_cms_partner_index_supports_search_status_category_filters_and_pagination(): void
@@ -192,7 +217,12 @@ final class PartnerDirectoryTest extends TestCase
         $second = $this->category('second-category', true, 2, 'Second', 'الثانية');
 
         for ($index = 1; $index <= 21; $index++) {
-            $partner = $this->partner($index <= 11 ? $first : $second, 'Partner '.$index, 'شريك '.$index, 'partner-'.$index, $index);
+            $partner = $this->partner(
+                $index <= 11 ? $first : $second,
+                'partner-'.$index,
+                $index,
+                $this->media('partner-'.$index.'.png')->id,
+            );
             if ($index === 21) {
                 $partner->forceFill(['status' => ContentStatus::Draft])->save();
             }
@@ -208,14 +238,18 @@ final class PartnerDirectoryTest extends TestCase
                 ->where('counts.published', 20)
                 ->has('items', 20));
 
-        $this->actingAs($editor)->get($this->cmsRoute('index', ['search' => 'Partner 21', 'status' => 'draft', 'category' => 'second-category']))
+        $this->actingAs($editor)->get($this->cmsRoute('index', [
+            'search' => 'partner-21.png',
+            'status' => 'draft',
+            'category' => 'second-category',
+        ]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('filters.search', 'Partner 21')
+                ->where('filters.search', 'partner-21.png')
                 ->where('filters.status', 'draft')
                 ->where('filters.category', 'second-category')
                 ->where('pagination.total', 1)
-                ->where('items.0.name', 'Partner 21'));
+                ->where('items.0.logoName', 'partner-21.png'));
     }
 
     public function test_cms_partner_index_supports_sorting_per_page_and_query_preserving_redirects(): void
@@ -223,57 +257,44 @@ final class PartnerDirectoryTest extends TestCase
         $editor = $this->bootstrapUser();
         $category = $this->category('sorted-category', true, 1, 'Sorted', 'مرتب');
 
-        $this->partner($category, 'Early year', 'سنة مبكرة', 'early-year', 5, 2023);
-        $late = $this->partner($category, 'Late year', 'سنة متأخرة', 'late-year', 9, 2026);
-        $this->partner($category, 'Middle year', 'سنة متوسطة', 'middle-year', 1, 2025);
+        $early = $this->partner($category, 'early', 5);
+        $late = $this->partner($category, 'late', 9);
+        $middle = $this->partner($category, 'middle', 1);
+        $early->forceFill(['updated_at' => now()->subDays(3)])->saveQuietly();
+        $middle->forceFill(['updated_at' => now()->subDays(2)])->saveQuietly();
+        $late->forceFill(['updated_at' => now()->subDay()])->saveQuietly();
 
-        $sortQuery = ['sort' => 'year', 'direction' => 'desc', 'per_page' => 10];
+        $sortQuery = ['sort' => 'updated_at', 'direction' => 'desc', 'per_page' => 10];
         $this->actingAs($editor)->get($this->cmsRoute('index', $sortQuery))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('filters.sort', 'year')
+                ->where('filters.sort', 'updated_at')
                 ->where('filters.direction', 'desc')
                 ->where('filters.per_page', 10)
                 ->where('pagination.perPage', 10)
-                ->where('items.0.name', 'Late year')
-                ->where('items.1.name', 'Middle year')
-                ->where('items.2.name', 'Early year'));
+                ->where('items.0.displayOrder', 9)
+                ->where('items.1.displayOrder', 1)
+                ->where('items.2.displayOrder', 5));
 
         $this->actingAs($editor)->get($this->cmsRoute('index', ['sort' => 'display_order', 'direction' => 'desc']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('items.0.name', 'Late year')
-                ->where('items.2.name', 'Middle year'));
+                ->where('items.0.displayOrder', 9)
+                ->where('items.2.displayOrder', 1));
 
         $partnerQuery = [
-            'search' => 'year',
+            'search' => 'sorted-category',
             'status' => 'published',
             'category' => 'sorted-category',
-            'sort' => 'year',
+            'sort' => 'updated_at',
             'direction' => 'desc',
             'per_page' => 10,
             'page' => 1,
         ];
         $this->actingAs($editor)->put(
             $this->cmsRoute('partners.update', $late->id, $partnerQuery),
-            $this->partnerPayload([
-                'directory_partner_category_id' => $category->id,
-                'display_order' => 9,
-            ]),
+            $this->partnerPayload(['status' => 'published', 'display_order' => 9]),
         )->assertRedirect($this->cmsRoute('index', $partnerQuery));
-
-        $categoryQuery = [
-            'search' => 'sorted',
-            'status' => 'active',
-            'sort' => 'slug',
-            'direction' => 'desc',
-            'per_page' => 10,
-            'page' => 1,
-        ];
-        $this->actingAs($editor)->put(
-            $this->cmsRoute('categories.update', $category->id, $categoryQuery),
-            $this->categoryPayload(['slug' => 'sorted-category']),
-        )->assertRedirect($this->cmsRoute('categories.index', $categoryQuery));
     }
 
     public function test_cms_categories_can_be_created_updated_reordered_deactivated_and_safely_deleted(): void
@@ -329,7 +350,7 @@ final class PartnerDirectoryTest extends TestCase
             'subject_id' => (string) $category->id,
         ]);
 
-        $partner = $this->partner($category, 'Protected Partner', 'شريك محمي', 'protected-partner', 1);
+        $partner = $this->partner($category, 'protected', 1);
         $this->actingAs($editor)->delete($this->cmsRoute('categories.destroy', $category->id))->assertRedirect();
         $this->assertNotSoftDeleted('directory_partner_categories', ['id' => $category->id]);
         $this->assertDatabaseMissing('audit_logs', [
@@ -376,22 +397,23 @@ final class PartnerDirectoryTest extends TestCase
         $this->assertSame(1, DirectoryPartnerCategory::query()->count());
     }
 
-    public function test_public_directory_only_exposes_published_partners_from_active_categories(): void
+    public function test_public_directory_only_exposes_published_logos_from_active_categories(): void
     {
         $active = $this->category('active-category', true, 1, 'Active category', 'فئة نشطة');
         $inactive = $this->category('inactive-category', false, 2, 'Inactive category', 'فئة غير نشطة');
-        $publicLogo = $this->media('public-logo.png');
-        $privateLogo = $this->media('private-logo.png', true);
 
-        $first = $this->partner($active, 'First partner', 'الشريك الأول', 'first-public', 5, 2025, $publicLogo->id);
-        $first->update(['website_url' => 'javascript:alert(1)']);
-        $this->partner($active, 'Second partner', 'الشريك الثاني', 'second-public', 2);
-        $this->partner(null, 'Other partner', 'شريك آخر', 'other-public', 1);
-        $privateLogoPartner = $this->partner($active, 'Restricted logo partner', 'شريك بشعار خاص', 'private-logo', 8, null, $privateLogo->id);
-        $privateLogoPartner->update(['logo_media_id' => $privateLogo->id]);
+        $this->partner($active, 'first-public', 5, $this->media('public-logo.png')->id);
+        $this->partner($active, 'second-public', 2, $this->media('second-logo.png')->id);
+        $this->partner(null, 'other-public', 1, $this->media('other-logo.png')->id);
+        $this->partner($active, 'private-logo', 8, $this->media('private-logo.png', true)->id);
 
         foreach (['Draft partner', 'Archived partner', 'Future partner', 'Hidden category partner', 'Deleted partner'] as $name) {
-            $hidden = $this->partner($name === 'Hidden category partner' ? $inactive : $active, $name, 'مخفي', Str::slug($name), 0);
+            $hidden = $this->partner(
+                $name === 'Hidden category partner' ? $inactive : $active,
+                Str::slug($name),
+                0,
+                $this->media(Str::slug($name).'.png')->id,
+            );
             $status = match ($name) {
                 'Draft partner' => ContentStatus::Draft,
                 'Archived partner' => ContentStatus::Archived,
@@ -406,52 +428,56 @@ final class PartnerDirectoryTest extends TestCase
             }
         }
 
-        $props = $this->inertiaProps($this->get('/en/partners'));
-        $directory = (array) ($props['directory'] ?? []);
-        $names = $this->publicPartnerNames($directory);
+        $directory = (array) ($this->inertiaProps($this->get('/en/partners'))['directory'] ?? []);
 
-        $this->assertSame(4, $directory['total'] ?? null);
+        $this->assertSame(3, $directory['total'] ?? null);
         $this->assertTrue($directory['hasPartners'] ?? false);
         $this->assertSame('all', $directory['activeCategory'] ?? null);
-        $this->assertContains('First partner', $names);
-        $this->assertContains('Other partner', $names);
-        foreach (['Draft partner', 'Archived partner', 'Future partner', 'Hidden category partner', 'Deleted partner'] as $name) {
-            $this->assertNotContains($name, $names);
-        }
 
         $partners = $this->flattenPublicPartners($directory);
-        $firstPublic = collect($partners)->firstWhere('name', 'First partner');
-        $this->assertIsArray($firstPublic);
-        $this->assertNull($firstPublic['website'], 'Unsafe website schemes must not be exposed.');
-        $this->assertIsArray($firstPublic['logo']);
-        $this->assertStringContainsString('public-logo.png', (string) $firstPublic['logo']['url']);
+        $this->assertCount(3, $partners);
+        $urls = array_column(array_column($partners, 'logo'), 'url');
+        $this->assertStringContainsString('public-logo.png', implode(' ', $urls));
+        $this->assertStringNotContainsString('private-logo.png', implode(' ', $urls));
+        foreach (['draft-partner.png', 'archived-partner.png', 'future-partner.png', 'hidden-category-partner.png', 'deleted-partner.png'] as $hiddenLogo) {
+            $this->assertStringNotContainsString($hiddenLogo, implode(' ', $urls));
+        }
 
-        $restricted = collect($partners)->firstWhere('name', 'Restricted logo partner');
-        $this->assertIsArray($restricted);
-        $this->assertNull($restricted['logo'], 'Restricted media must not be exposed publicly.');
+        foreach ($partners as $partner) {
+            $this->assertSame(['logo'], array_keys($partner));
+            $this->assertSame(['url', 'alt', 'width', 'height'], array_keys($partner['logo']));
+            $this->assertSame('Partner logo', $partner['logo']['alt']);
+        }
 
-        $this->assertStringNotContainsString('status', json_encode($directory, JSON_THROW_ON_ERROR));
-        $this->assertStringNotContainsString('published_at', json_encode($directory, JSON_THROW_ON_ERROR));
-        $this->assertStringNotContainsString('logo_media_id', json_encode($directory, JSON_THROW_ON_ERROR));
+        $serialized = json_encode($directory, JSON_THROW_ON_ERROR);
+        foreach (['description', 'website', 'partnership_year', 'status', 'published_at', 'logo_media_id'] as $forbiddenKey) {
+            $this->assertStringNotContainsString('"'.$forbiddenKey.'"', $serialized);
+        }
     }
 
-    public function test_public_directory_groups_partners_by_display_order_and_honours_category_filters(): void
+    public function test_public_directory_groups_logos_by_display_order_and_honours_other_filter_in_both_locales(): void
     {
         $active = $this->category('active-category', true, 1, 'Active category', 'فئة نشطة');
-        $this->partner($active, 'Later partner', 'شريك لاحق', 'later', 9);
-        $this->partner($active, 'Earlier partner', 'شريك سابق', 'earlier', 1);
-        $this->partner(null, 'Other partner', 'شريك آخر', 'other', 2);
+        $this->partner($active, 'later', 9, $this->media('later-logo.png')->id);
+        $this->partner($active, 'earlier', 1, $this->media('earlier-logo.png')->id);
+        $this->partner(null, 'other', 2, $this->media('other-logo.png')->id);
 
         $allProps = $this->inertiaProps($this->get('/ar/partners'));
         $all = (array) ($allProps['directory'] ?? []);
         $activeGroup = collect($all['groups'] ?? [])->firstWhere('slug', 'active-category');
         $this->assertIsArray($activeGroup);
-        $this->assertSame(['شريك سابق', 'شريك لاحق'], array_column($activeGroup['partners'], 'name'));
+        $activeUrls = array_column(array_column($activeGroup['partners'], 'logo'), 'url');
+        $this->assertCount(2, $activeUrls);
+        $this->assertStringContainsString('earlier-logo.png', (string) $activeUrls[0]);
+        $this->assertStringContainsString('later-logo.png', (string) $activeUrls[1]);
+        $this->assertSame('شعار الشريك', $activeGroup['partners'][0]['logo']['alt']);
 
-        $filteredProps = $this->inertiaProps($this->get('/ar/partners?category=active-category'));
-        $filtered = (array) ($filteredProps['directory'] ?? []);
-        $this->assertSame('active-category', $filtered['activeCategory'] ?? null);
-        $this->assertSame(['active-category'], array_column($filtered['groups'], 'slug'));
+        foreach (['/ar/partners?category=other', '/en/partners?category=other'] as $url) {
+            $filtered = (array) ($this->inertiaProps($this->get($url))['directory'] ?? []);
+            $this->assertSame('other', $filtered['activeCategory'] ?? null);
+            $this->assertSame(['other'], array_column($filtered['groups'] ?? [], 'slug'));
+            $this->assertStringContainsString('other-logo.png', (string) $filtered['groups'][0]['partners'][0]['logo']['url']);
+        }
 
         $invalidProps = $this->inertiaProps($this->get('/ar/partners?category=does-not-exist'));
         $this->assertSame('all', ((array) ($invalidProps['directory'] ?? []))['activeCategory'] ?? null);
@@ -464,32 +490,23 @@ final class PartnerDirectoryTest extends TestCase
     {
         $editor = $this->bootstrapUser();
         $this->actingAs($editor)->post($this->cmsRoute('partners.store'), $this->partnerPayload([
-            'translations' => [
-                'ar' => ['name' => 'شريك تجريبي', 'slug' => '', 'description' => null],
-                'en' => ['name' => 'Workflow partner', 'slug' => '', 'description' => null],
-            ],
+            'logo' => $this->logo('workflow-logo.png'),
         ]))->assertRedirect();
 
         $partner = DirectoryPartner::query()->firstOrFail();
-        $this->assertNotContains('Workflow partner', $this->publicPartnerNames(
-            (array) ($this->inertiaProps($this->get('/en/partners'))['directory'] ?? []),
-        ));
+        $this->assertSame(0, $this->publicDirectoryTotal());
 
         $this->actingAs($editor)->post($this->cmsRoute('partners.status', $partner->id), ['status' => 'published'])->assertRedirect();
-        $this->assertContains('Workflow partner', $this->publicPartnerNames(
-            (array) ($this->inertiaProps($this->get('/en/partners'))['directory'] ?? []),
-        ));
+        $this->assertSame(1, $this->publicDirectoryTotal());
+        $this->assertSame('workflow-logo.png', Media::query()->findOrFail($partner->logo_media_id)->original_name);
+        $this->assertStringContainsString('.png', (string) $this->publicDirectoryPartners()[0]['logo']['url']);
 
         $this->actingAs($editor)->post($this->cmsRoute('partners.status', $partner->id), ['status' => 'draft'])->assertRedirect();
-        $this->assertNotContains('Workflow partner', $this->publicPartnerNames(
-            (array) ($this->inertiaProps($this->get('/en/partners'))['directory'] ?? []),
-        ));
+        $this->assertSame(0, $this->publicDirectoryTotal());
 
         $this->actingAs($editor)->post($this->cmsRoute('partners.status', $partner->id), ['status' => 'published'])->assertRedirect();
         $this->actingAs($editor)->post($this->cmsRoute('partners.status', $partner->id), ['status' => 'archived'])->assertRedirect();
-        $this->assertNotContains('Workflow partner', $this->publicPartnerNames(
-            (array) ($this->inertiaProps($this->get('/en/partners'))['directory'] ?? []),
-        ));
+        $this->assertSame(0, $this->publicDirectoryTotal());
 
         $this->actingAs($editor)->delete($this->cmsRoute('partners.destroy', $partner->id))->assertRedirect();
         $this->assertSoftDeleted('directory_partners', ['id' => $partner->id]);
@@ -497,20 +514,16 @@ final class PartnerDirectoryTest extends TestCase
 
     public function test_publication_cannot_be_granted_through_a_create_or_update_payload(): void
     {
-        $editor = $this->bootstrapUser();
-        $limited = $this->userWith(['directory_partners.create', 'directory_partners.update']);
-        $published = $this->partner(null, 'Published partner', 'شريك منشور', 'published', 1);
+        $limited = $this->userWith(['directory_partners.create', 'directory_partners.update', 'media.upload']);
+        $published = $this->partner(null, 'published', 1);
 
         $this->actingAs($limited)->post($this->cmsRoute('partners.store'), $this->partnerPayload([
             'status' => 'published',
-            'translations' => [
-                'ar' => ['name' => 'محاولة نشر', 'slug' => '', 'description' => null],
-                'en' => ['name' => 'Publish attempt', 'slug' => '', 'description' => null],
-            ],
+            'logo' => $this->logo('publish-attempt.png'),
         ]))->assertForbidden();
         $this->assertSame(1, DirectoryPartner::query()->count());
 
-        $draft = $this->partner(null, 'Draft partner', 'شريك مسودة', 'draft-bypass', 2);
+        $draft = $this->partner(null, 'draft-bypass', 2);
         $draft->forceFill(['status' => ContentStatus::Draft, 'published_at' => null])->save();
         $this->actingAs($limited)->put($this->cmsRoute('partners.update', $draft->id), $this->partnerPayload([
             'status' => 'published',
@@ -523,29 +536,14 @@ final class PartnerDirectoryTest extends TestCase
         $this->assertSame(ContentStatus::Published->value, ContentStatus::valueOf($published->fresh()->status));
     }
 
-    public function test_public_partner_cta_points_to_the_localized_contact_page(): void
-    {
-        $source = (string) file_get_contents(resource_path('js/Pages/Public/Partners.vue'));
-
-        $this->assertStringContainsString("localPath('contact')", $source);
-        $this->assertStringNotContainsString('href="#contact"', $source);
-    }
-
     /** @param array<string, mixed> $overrides @return array<string, mixed> */
     private function partnerPayload(array $overrides = []): array
     {
         return array_merge([
             'directory_partner_category_id' => null,
-            'logo_media_id' => null,
-            'website_url' => null,
-            'partnership_year' => null,
             'status' => 'draft',
             'published_at' => null,
             'display_order' => 0,
-            'translations' => [
-                'ar' => ['name' => 'شريك', 'slug' => '', 'description' => null],
-                'en' => ['name' => 'Partner', 'slug' => '', 'description' => null],
-            ],
         ], $overrides);
     }
 
@@ -590,41 +588,17 @@ final class PartnerDirectoryTest extends TestCase
 
     private function partner(
         ?DirectoryPartnerCategory $category,
-        string $englishName,
-        string $arabicName,
         string $slugPrefix,
         int $order,
-        ?int $year = null,
         ?int $logoMediaId = null,
     ): DirectoryPartner {
-        $partner = DirectoryPartner::factory()->create([
+        return DirectoryPartner::factory()->create([
             'directory_partner_category_id' => $category?->id,
-            'logo_media_id' => $logoMediaId,
-            'website_url' => 'https://example.org/'.$slugPrefix,
-            'partnership_year' => $year,
+            'logo_media_id' => $logoMediaId ?? $this->media($slugPrefix.'-logo.png')->id,
             'status' => ContentStatus::Published,
             'published_at' => now()->subDay(),
             'display_order' => $order,
         ]);
-
-        DirectoryPartnerTranslation::query()->updateOrCreate(
-            ['directory_partner_id' => $partner->id, 'locale' => 'en'],
-            [
-                'name' => $englishName,
-                'slug' => $slugPrefix.'-en',
-                'description' => 'English partner description',
-            ],
-        );
-        DirectoryPartnerTranslation::query()->updateOrCreate(
-            ['directory_partner_id' => $partner->id, 'locale' => 'ar'],
-            [
-                'name' => $arabicName,
-                'slug' => $slugPrefix.'-ar',
-                'description' => 'وصف الشريك',
-            ],
-        );
-
-        return $partner;
     }
 
     /** @return array<string, mixed> */
@@ -643,10 +617,7 @@ final class PartnerDirectoryTest extends TestCase
         return (array) ($page['props'] ?? []);
     }
 
-    /**
-     * @param  array<string, mixed>  $directory
-     * @return list<array<string, mixed>>
-     */
+    /** @return list<array<string, mixed>> */
     private function flattenPublicPartners(array $directory): array
     {
         $partners = [];
@@ -659,16 +630,15 @@ final class PartnerDirectoryTest extends TestCase
         return $partners;
     }
 
-    /**
-     * @param  array<string, mixed>  $directory
-     * @return list<string>
-     */
-    private function publicPartnerNames(array $directory): array
+    private function publicDirectoryTotal(): int
     {
-        return array_values(array_filter(array_map(
-            static fn (array $partner): string => (string) ($partner['name'] ?? ''),
-            $this->flattenPublicPartners($directory),
-        )));
+        return (int) (((array) ($this->inertiaProps($this->get('/en/partners'))['directory'] ?? []))['total'] ?? 0);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function publicDirectoryPartners(): array
+    {
+        return $this->flattenPublicPartners((array) ($this->inertiaProps($this->get('/en/partners'))['directory'] ?? []));
     }
 
     private function media(string $name, bool $restricted = false): Media
@@ -681,12 +651,20 @@ final class PartnerDirectoryTest extends TestCase
             'mime_type' => 'image/png',
             'extension' => 'png',
             'size_bytes' => 1024,
-            'width' => 240,
-            'height' => 80,
+            'width' => 320,
+            'height' => 120,
             'checksum' => str_repeat('a', 64),
             'original_name' => $name,
             'is_restricted' => $restricted,
         ]);
+    }
+
+    private function logo(string $name): UploadedFile
+    {
+        $png = base64_decode(self::LOGO_PNG, true);
+        $this->assertNotFalse($png);
+
+        return UploadedFile::fake()->createWithContent($name, $png);
     }
 
     private function cmsRoute(string $name, int|string|array|null $parameterOrQuery = null, array $query = []): string

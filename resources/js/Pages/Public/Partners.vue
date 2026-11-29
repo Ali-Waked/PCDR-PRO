@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Head, Link, router } from '@inertiajs/vue3'
 import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
@@ -25,6 +25,7 @@ const categories = computed(() => Array.isArray(props.directory?.categories) ? p
 const groups = computed(() => Array.isArray(props.directory?.groups) ? props.directory.groups : [])
 const hasPartners = computed(() => Boolean(props.directory?.hasPartners) && groups.value.length > 0)
 const activeCategory = computed(() => props.directory?.activeCategory || 'all')
+const loading = ref(false)
 
 const countLabel = computed(() => translate('ui.partner_directory.partners_count', {
     count: Number(props.directory?.total ?? 0),
@@ -32,7 +33,7 @@ const countLabel = computed(() => translate('ui.partner_directory.partners_count
 
 function translate(key, replacements = {}, fallback = '') {
     let value = String(t(key) ?? '')
-    if (value === '') {
+    if (value === '' || value === key) {
         value = String(fallback ?? '')
     }
 
@@ -47,6 +48,27 @@ function filterHref(slug) {
     const base = localPath('partners')
     return slug === 'all' ? base : `${base}?category=${encodeURIComponent(slug)}`
 }
+
+function startLoading() {
+    loading.value = true
+}
+
+function stopLoading() {
+    loading.value = false
+}
+
+let removeStartListener = null
+let removeFinishListener = null
+
+onMounted(() => {
+    removeStartListener = router.on('start', startLoading)
+    removeFinishListener = router.on('finish', stopLoading)
+})
+
+onBeforeUnmount(() => {
+    removeStartListener?.()
+    removeFinishListener?.()
+})
 </script>
 
 <template>
@@ -91,7 +113,7 @@ function filterHref(slug) {
                 </div>
             </section>
 
-            <section class="sec partner-directory" aria-labelledby="directory-title">
+            <section class="sec partner-directory" :aria-busy="loading ? 'true' : 'false'" aria-labelledby="directory-title">
                 <div class="wrap">
                     <h2 id="directory-title" class="sr-only">{{ t('ui.partner_directory.filter_label') }}</h2>
 
@@ -124,7 +146,16 @@ function filterHref(slug) {
                         </Link>
                     </nav>
 
-                    <template v-if="hasPartners">
+                    <div v-if="loading" class="partner-loading" role="status" aria-live="polite">
+                        <span class="sr-only">{{ t('ui.loading') }}</span>
+                        <div class="partner-grid" aria-hidden="true">
+                            <div v-for="placeholder in 8" :key="placeholder" class="partner-card partner-card--skeleton">
+                                <span class="partner-logo partner-logo--skeleton" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <template v-else-if="hasPartners">
                         <section
                             v-for="group in groups"
                             :key="group.slug"
@@ -133,45 +164,32 @@ function filterHref(slug) {
                         >
                             <header class="partner-group__head">
                                 <h3 :id="`partner-group-${group.slug}`">{{ group.name }}</h3>
-                                <p v-if="group.description">{{ group.description }}</p>
                             </header>
                             <ul class="partner-grid">
-                                <li v-for="(partner, index) in group.partners" :key="`${group.slug}-${index}`" class="partner-card">
-                                    <span class="partner-logo">
-                                        <img v-if="partner.logo?.url" :src="partner.logo.url" :alt="partner.logo.alt || partner.name" loading="lazy">
-                                        <b v-else aria-hidden="true">{{ String(partner.name || '?').trim().charAt(0) }}</b>
-                                    </span>
-                                    <div class="partner-card__body">
-                                        <h4>{{ partner.name }}</h4>
-                                        <p v-if="partner.description">{{ partner.description }}</p>
-                                        <p class="partner-meta">
-                                            <span v-if="partner.year">{{ translate('ui.partner_directory.partnership_year', { year: partner.year }) }}</span>
-                                            <a
-                                                v-if="partner.website"
-                                                :href="partner.website"
-                                                :aria-label="translate('ui.partner_directory.visit_website_label', { name: partner.name })"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                dir="ltr"
-                                            >{{ partner.website }}</a>
-                                        </p>
-                                    </div>
+                                <li
+                                    v-for="(partner, index) in group.partners"
+                                    :key="`${group.slug}-${index}-${partner.logo?.url}`"
+                                    class="partner-card"
+                                >
+                                    <img
+                                        v-if="partner.logo?.url"
+                                        class="partner-logo"
+                                        :src="partner.logo.url"
+                                        :alt="partner.logo.alt || t('ui.partner_directory.partner_logo')"
+                                        :width="partner.logo.width || 240"
+                                        :height="partner.logo.height || 90"
+                                        loading="lazy"
+                                        decoding="async"
+                                    >
                                 </li>
                             </ul>
                         </section>
                     </template>
+
                     <div v-else class="partner-empty" role="status">
                         <h3>{{ t('ui.partner_directory.empty_title') }}</h3>
                         <p>{{ t('ui.partner_directory.empty_body') }}</p>
                     </div>
-
-                    <aside class="partner-cta" :aria-label="t('ui.partner_directory.cta_title')">
-                        <div>
-                            <h3>{{ t('ui.partner_directory.cta_title') }}</h3>
-                            <p>{{ t('ui.partner_directory.cta_body') }}</p>
-                        </div>
-                        <Link class="partner-cta__link" :href="localPath('contact')">{{ t('ui.partner_directory.cta_label') }}</Link>
-                    </aside>
                 </div>
             </section>
         </main>

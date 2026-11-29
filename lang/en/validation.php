@@ -27,6 +27,7 @@ return [
         'password' => 'password',
         'name' => 'name',
         'avatar' => 'Profile photo',
+        'logo' => 'partner logo',
         'current_password' => 'Current password',
         'key' => 'key',
         'roles' => 'roles',
