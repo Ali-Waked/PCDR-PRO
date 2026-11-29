@@ -19,6 +19,7 @@ final class HomepageSectionResource extends JsonResource
             'key' => $this['key'],
             'type' => $this['type'],
             'status' => $this['status'],
+            'published_at' => $this['publishedAt'] ?? null,
             'sort_order' => $this['order'],
             'eyebrow' => $this['eyebrow'],
             'title' => $this['title'],

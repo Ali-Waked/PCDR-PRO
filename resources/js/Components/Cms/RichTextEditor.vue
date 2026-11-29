@@ -37,6 +37,8 @@ const videoUrl = ref('')
 const videoError = ref('')
 const videoBusy = ref(false)
 const mediaPickerOpen = ref(false)
+const editingImage = ref(false)
+const selectedImageFrom = ref(null)
 
 const videoHttp = useHttp({ url: '' })
 const pickerUrl = computed(() => localPath('cms/media/picker'))
@@ -74,9 +76,53 @@ function isGeneratedEmbedUrl(src) {
         return false
     }
 
-    return /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/.test(src)
-        || /^https:\/\/www\.facebook\.com\/plugins\/video\.php\?href=/.test(src)
+    let parsed
+    try {
+        parsed = new URL(src)
+    } catch {
+        return false
+    }
+
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) {
+        return false
+    }
+
+    if (parsed.hostname === 'www.youtube-nocookie.com') {
+        return /^\/embed\/[A-Za-z0-9_-]{11}$/.test(parsed.pathname)
+    }
+
+    if (parsed.hostname !== 'www.facebook.com' || parsed.pathname !== '/plugins/video.php') {
+        return false
+    }
+
+    const href = parsed.searchParams.get('href') || ''
+    return /^https:\/\/www\.facebook\.com\/watch\/\?v=\d{8,20}$/.test(href)
+        && parsed.searchParams.get('show_text') === 'false'
+        && parsed.searchParams.get('width') === '560'
 }
+
+/**
+ * Images keep the Media Library identifier so the server can resolve the
+ * current signed URL at render time instead of trusting a stale stored URL.
+ */
+const CmsImage = Image.extend({
+    addAttributes() {
+        return {
+            ...this.parent?.(),
+            'data-media-id': {
+                default: null,
+                parseHTML: (element) => element.getAttribute('data-media-id'),
+                renderHTML: (attributes) => attributes['data-media-id']
+                    ? { 'data-media-id': String(attributes['data-media-id']) }
+                    : {},
+            },
+        }
+    },
+
+    renderHTML({ HTMLAttributes }) {
+        return ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)]
+    },
+})
 
 const SafeVideo = Node.create({
     name: 'safeVideo',
@@ -148,7 +194,7 @@ function buildExtensions(placeholder) {
         Highlight,
         Superscript,
         Subscript,
-        Image.configure({ allowBase64: false, HTMLAttributes: { loading: 'lazy' } }),
+        CmsImage.configure({ allowBase64: false, HTMLAttributes: { loading: 'lazy' } }),
         SafeVideo,
     ]
 }
@@ -237,19 +283,67 @@ function submitLink() {
     linkError.value = ''
 }
 
+function imageAttributes(item) {
+    return {
+        src: item.url,
+        alt: imageAlt.value || item.alt || item.name || '',
+        'data-media-id': item.id ? String(item.id) : null,
+    }
+}
+
 function insertImage(item) {
     if (! enabled.value) {
         return
     }
 
-    editorInstance.chain().focus().setImage({
-        src: item.url,
-        alt: imageAlt.value || item.alt || item.name || '',
-    }).run()
+    if (editingImage.value && selectedImageFrom.value !== null) {
+        const position = selectedImageFrom.value
+        editorInstance.chain().focus().command(({ tr }) => {
+            const node = tr.doc.nodeAt(position)
+            if (! node || node.type.name !== 'image') {
+                return false
+            }
+
+            tr.setNodeMarkup(position, undefined, { ...node.attrs, ...imageAttributes(item) })
+
+            return true
+        }).run()
+    } else {
+        editorInstance.chain().focus().setImage(imageAttributes(item)).run()
+    }
 
     imageAlt.value = ''
+    editingImage.value = false
+    selectedImageFrom.value = null
     mediaPickerOpen.value = false
     activeDialog.value = ''
+}
+
+function openImageDialog() {
+    editingImage.value = false
+    selectedImageFrom.value = null
+    imageAlt.value = ''
+    mediaPickerOpen.value = true
+}
+
+function editSelectedImage() {
+    if (! enabled.value || ! isActive('image')) {
+        return
+    }
+
+    const attributes = editorInstance.getAttributes('image')
+    selectedImageFrom.value = editorInstance.state.selection.from
+    imageAlt.value = attributes.alt || ''
+    editingImage.value = true
+    mediaPickerOpen.value = true
+}
+
+function removeSelectedImage() {
+    if (! enabled.value || ! isActive('image')) {
+        return
+    }
+
+    editorInstance.chain().focus().deleteSelection().run()
 }
 
 async function submitVideo() {
@@ -274,7 +368,11 @@ async function submitVideo() {
             },
         })
 
-        if (typeof response?.html === 'string' && response.html.includes('<iframe')) {
+        const embedSource = typeof response?.html === 'string'
+            ? response.html.match(/<iframe[^>]*\bsrc="([^"]+)"/i)?.[1]
+            : null
+
+        if (isGeneratedEmbedUrl(embedSource)) {
             editorInstance.chain().focus().insertContent(response.html).run()
             videoUrl.value = ''
             activeDialog.value = ''
@@ -380,8 +478,21 @@ function isActive(name, attributes) {
                     type="button"
                     class="pc-btn pc-btn--secondary pc-btn--sm"
                     :aria-expanded="mediaPickerOpen ? 'true' : 'false'"
-                    @click="mediaPickerOpen = true"
-                >{{ label('choose_media', 'Choose from media library') }}</button>
+                    @click="openImageDialog"
+                >{{ editingImage ? label('replace_media', 'Replace image') : label('choose_media', 'Choose from media library') }}</button>
+                <button
+                    v-if="isActive('image')"
+                    type="button"
+                    class="pc-btn pc-btn--ghost pc-btn--sm"
+                    :disabled="editingImage"
+                    @click="editSelectedImage"
+                >{{ label('edit_image', 'Edit image') }}</button>
+                <button
+                    v-if="isActive('image')"
+                    type="button"
+                    class="pc-btn pc-btn--ghost pc-btn--sm"
+                    @click="removeSelectedImage"
+                >{{ label('remove_image', 'Remove image') }}</button>
                 <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="toggleDialog('image')">{{ label('cancel', 'Cancel') }}</button>
             </div>
 

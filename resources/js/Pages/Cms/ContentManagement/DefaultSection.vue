@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import ContentMediaField from '../../../Components/Cms/ContentMediaField.vue'
+import RichTextEditor from '../../../Components/Cms/RichTextEditor.vue'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 import { useI18n } from '../../../composables/useI18n'
 
@@ -13,6 +14,7 @@ const props = defineProps({
     media: { type: Array, default: () => [] },
     sources: { type: Array, default: () => [] },
     organization: { type: Object, default: null },
+    goals: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({}) },
 })
 
@@ -27,6 +29,9 @@ const isInline = computed(() => !isLinks.value && props.section.content !== 'org
 const isOrganization = computed(() => props.section.content === 'organization')
 const isStories = computed(() => props.section.key === 'stories')
 const isFooter = computed(() => props.section.key === 'footer')
+const editorialBase = computed(() => localPath(
+    isStories.value ? 'cms/editorial/stories' : `cms/content/${props.section.key}`,
+))
 
 const copy = computed(() => props.locale === 'ar' ? {
     title: props.section.name,
@@ -45,7 +50,13 @@ const copy = computed(() => props.locale === 'ar' ? {
     titleField: 'العنوان',
     labelField: 'النص القصير',
     bodyField: 'النص',
+    richBodyField: 'النص المنسق',
     summaryField: 'الملخص',
+    shortField: 'وصف قصير',
+    goalField: 'الهدف الاستراتيجي',
+    noGoal: 'دون هدف',
+    readingTime: 'زمن القراءة',
+    minutes: 'دقيقة',
     altField: 'النص البديل للصورة',
     urlField: 'الرابط',
     ctaField: 'نص الرابط',
@@ -104,7 +115,13 @@ const copy = computed(() => props.locale === 'ar' ? {
     titleField: 'Title',
     labelField: 'Short label',
     bodyField: 'Body',
+    richBodyField: 'Rich text',
     summaryField: 'Summary',
+    shortField: 'Short description',
+    goalField: 'Strategic goal',
+    noGoal: 'No goal',
+    readingTime: 'Reading time',
+    minutes: 'min',
     altField: 'Image alt text',
     urlField: 'URL',
     ctaField: 'CTA label',
@@ -164,6 +181,7 @@ function emptyForm() {
         media_id: '',
         tab: '',
         is_featured: false,
+        strategic_pillar_id: '',
         is_published: true,
         motif_key: '',
         display_start_at: '',
@@ -213,6 +231,7 @@ function editItem(item) {
         media_id: item.mediaId ?? '',
         tab: item.tab ?? '',
         is_featured: Boolean(item.featured),
+        strategic_pillar_id: item.strategicPillarId ?? '',
         is_published: item.enabled !== false,
         motif_key: item.motifKey ?? '',
         display_start_at: item.displayStartAt ? String(item.displayStartAt).slice(0, 10) : '',
@@ -231,7 +250,7 @@ function cancelEdit() {
 }
 
 function submitItem() {
-    const base = localPath(`cms/content/${props.section.key}`)
+    const base = editorialBase.value
 
     const options = {
         preserveScroll: true,
@@ -260,7 +279,7 @@ async function destroyItem(item) {
         return
     }
 
-    router.delete(localPath(`cms/content/${props.section.key}/${item.id}`), { preserveScroll: true })
+    router.delete(`${editorialBase.value}/${item.id}`, { preserveScroll: true })
 }
 
 async function toggleItem(item, event) {
@@ -277,7 +296,7 @@ async function toggleItem(item, event) {
         return
     }
 
-    router.patch(localPath(`cms/content/${props.section.key}/${item.id}/toggle`), { enabled }, { preserveScroll: true })
+    router.patch(`${editorialBase.value}/${item.id}/toggle`, { enabled }, { preserveScroll: true })
 }
 
 function moveItem(index, direction) {
@@ -295,7 +314,7 @@ function moveItem(index, direction) {
                 : item.sortOrder,
     }))
 
-    router.post(localPath(`cms/content/${props.section.key}/reorder`), { order }, { preserveScroll: true })
+    router.post(`${editorialBase.value}/reorder`, { order }, { preserveScroll: true })
 }
 
 function submitOrganization() {
@@ -307,7 +326,9 @@ const visibleFields = computed(() => ({
     title: props.section.key !== 'albums',
     label: ['slides', 'objectives'].includes(props.section.key) || isFooter.value,
     body: ['slides', 'stories', 'objectives'].includes(props.section.key) || isFooter.value,
+    richBody: isStories.value,
     summary: props.section.key === 'stories',
+    short: isStories.value,
     url: ['slides', 'stories'].includes(props.section.key) || isFooter.value,
     cta: ['slides', 'stories'].includes(props.section.key) || isFooter.value,
     caption: props.section.key === 'albums' || isFooter.value,
@@ -408,6 +429,16 @@ const visibleFields = computed(() => ({
                             <span>{{ copy.motif }}</span>
                             <input v-model="form.motif_key" type="text" maxlength="32">
                         </label>
+                        <label v-if="isStories" class="pc-field">
+                            <span>{{ copy.goalField }}</span>
+                            <select v-model="form.strategic_pillar_id">
+                                <option value="">{{ copy.noGoal }}</option>
+                                <option v-for="goal in goals" :key="goal.id" :value="goal.id">
+                                    {{ goal.title }}
+                                </option>
+                            </select>
+                            <small v-if="form.errors.strategic_pillar_id" class="pc-error">{{ form.errors.strategic_pillar_id }}</small>
+                        </label>
                         <label class="pc-field">
                             <span>{{ copy.sort }}</span>
                             <input v-model.number="form.sort_order" type="number" min="0" max="999">
@@ -422,7 +453,7 @@ const visibleFields = computed(() => ({
                             <small v-if="form.errors.display_end_at" class="pc-error">{{ form.errors.display_end_at }}</small>
                         </label>
                         <p id="section-schedule-help" class="pc-hint" role="note">{{ copy.scheduleHelp }}</p>
-                        <label v-if="isLinks" class="pc-check">
+                        <label v-if="isLinks || isStories" class="pc-check">
                             <input v-model="form.is_featured" type="checkbox">
                             <span>{{ copy.featured }}</span>
                         </label>
@@ -442,12 +473,20 @@ const visibleFields = computed(() => ({
                                 <input v-model="form.translations[code].label" type="text" maxlength="2000">
                             </label>
                             <label v-if="visibleFields.summary" class="pc-field">
-                                <span>{{ copy.summaryField }}</span>
+                                <span>{{ isStories ? copy.shortField : copy.summaryField }}</span>
                                 <textarea v-model="form.translations[code].summary" rows="3" />
                             </label>
                             <label v-if="visibleFields.body" class="pc-field">
-                                <span>{{ copy.bodyField }}</span>
-                                <textarea v-model="form.translations[code].body" rows="4" />
+                                <span>{{ visibleFields.richBody ? copy.richBodyField : copy.bodyField }}</span>
+                                <RichTextEditor
+                                    v-if="visibleFields.richBody"
+                                    v-model="form.translations[code].body"
+                                    :locale="code"
+                                    :media="media"
+                                    :placeholder="copy.richBodyField"
+                                    :error="form.errors[`translations.${code}.body`] || ''"
+                                />
+                                <textarea v-else v-model="form.translations[code].body" rows="4" />
                             </label>
                             <label class="pc-field">
                                 <span>{{ copy.altField }}</span>
@@ -515,6 +554,11 @@ const visibleFields = computed(() => ({
                                     <td>
                                         <strong>{{ item.title || item.label || item.translations?.ar?.title || `#${item.id}` }}</strong>
                                         <span class="pc-hint"><code>{{ item.itemKey || `${item.itemType}-${item.itemId || item.id}` }}</code></span>
+                                        <span v-if="isStories" class="pc-hint">
+                                            {{ [item.status, item.strategicGoal?.title, item.shortDescription,
+                                                item.readingTime ? `${item.readingTime} ${copy.minutes}` : '']
+                                                .filter(Boolean).join(' · ') }}
+                                        </span>
                                     </td>
                                     <td>
                                         {{ item.sortOrder }}

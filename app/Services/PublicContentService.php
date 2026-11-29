@@ -12,6 +12,7 @@ use App\Models\StrategicPillar;
 use App\Models\WebsiteOrganization;
 use App\Support\MediaUrl;
 use App\Support\ReadingTime;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
@@ -334,7 +335,7 @@ final class PublicContentService
             'id' => (int) $program->id,
             'title' => $program->t('title', $locale),
             'summary' => $program->t('summary', $locale) ?: $program->t('description', $locale),
-            'description' => $program->t('description', $locale),
+            'description' => RichText::render($program->t('description', $locale), $locale),
             'readingTime' => ReadingTime::minutes($program->t('description', $locale), $locale),
             'startDate' => $program->start_date?->toISOString(),
             'endDate' => $program->end_date?->toISOString(),
@@ -372,7 +373,7 @@ final class PublicContentService
             'id' => (int) $article->id,
             'title' => $article->t('title', $locale),
             'summary' => $article->t('excerpt', $locale),
-            'body' => $article->t('body', $locale),
+            'body' => RichText::render($article->t('body', $locale), $locale),
             'readingTime' => ReadingTime::minutes($article->t('body', $locale), $locale),
             'publishedAt' => $article->published_at?->toISOString(),
             'eventDate' => $article->event_date?->toISOString(),

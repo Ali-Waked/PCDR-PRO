@@ -12,12 +12,21 @@ const props = defineProps({
     accept: { type: String, default: 'image' },
     selected: { type: Array, default: () => [] },
     max: { type: Number, default: 24 },
+    albumId: { type: [Number, String], default: null },
 })
 
 const emit = defineEmits(['close', 'select', 'confirm'])
 
 const { t, isRtl } = useI18n()
-const pickerHttp = useHttp({ q: '', type: '', sort: 'newest', per_page: 12, page: 1 })
+const pickerHttp = useHttp({
+    q: '',
+    type: '',
+    sort: 'newest',
+    per_page: 12,
+    page: 1,
+    album_id: '',
+    album_filter: 'all',
+})
 const records = ref([])
 const meta = ref({ currentPage: 1, lastPage: 1, total: 0 })
 const loading = ref(false)
@@ -44,6 +53,10 @@ const labels = computed(() => (isRtl.value ? {
     insert: 'إدراج المحدد',
     selected: 'محدد',
     loading: 'جارٍ التحميل…',
+    gallery: 'الألبوم',
+    allMedia: 'كل الوسائط',
+    attached: 'المرفقة بالألبوم',
+    available: 'غير مرفقة',
 } : {
     title: 'Media library',
     search: 'Search by file name or caption',
@@ -62,6 +75,10 @@ const labels = computed(() => (isRtl.value ? {
     insert: 'Insert selected',
     selected: 'Selected',
     loading: 'Loading…',
+    gallery: 'Gallery',
+    allMedia: 'All media',
+    attached: 'Attached to album',
+    available: 'Not attached',
 }))
 
 const type = computed(() => (props.accept === 'document' ? 'document' : pickerHttp.type || ''))
@@ -77,6 +94,8 @@ watch(() => props.open, (open) => {
             : { id: Number(item), name: `#${item}` }))
         .filter((item) => Number(item.id) > 0)
     pickerHttp.type = props.accept === 'document' ? 'document' : ''
+    pickerHttp.album_id = props.albumId || ''
+    pickerHttp.album_filter = 'all'
     load()
 })
 
@@ -85,7 +104,7 @@ watch(() => pickerHttp.q, () => {
     load()
 })
 
-watch(() => [pickerHttp.type, pickerHttp.sort, pickerHttp.page], () => load())
+watch(() => [pickerHttp.type, pickerHttp.sort, pickerHttp.page, pickerHttp.album_filter], () => load())
 
 async function load() {
     if (!props.open) {
@@ -160,6 +179,11 @@ function close() {
                 <select v-if="accept !== 'document'" v-model="pickerHttp.type" :aria-label="labels.type">
                     <option value="">{{ labels.images }}</option>
                     <option value="document">{{ labels.documents }}</option>
+                </select>
+                <select v-if="albumId" v-model="pickerHttp.album_filter" :aria-label="labels.gallery">
+                    <option value="all">{{ labels.allMedia }}</option>
+                    <option value="attached">{{ labels.attached }}</option>
+                    <option value="available">{{ labels.available }}</option>
                 </select>
                 <select v-model="pickerHttp.sort" :aria-label="labels.sort">
                     <option value="newest">{{ labels.newest }}</option>

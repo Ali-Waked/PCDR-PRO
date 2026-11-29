@@ -5,6 +5,7 @@ import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import ContentMediaField from '../../../Components/Cms/ContentMediaField.vue'
 import MediaPickerModal from '../../../Components/Cms/MediaPickerModal.vue'
 import MediaVisual from '../../../Components/Cms/Media/MediaVisual.vue'
+import RichTextEditor from '../../../Components/Cms/RichTextEditor.vue'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 import { useI18n } from '../../../composables/useI18n'
 
@@ -15,6 +16,8 @@ const props = defineProps({
     media: { type: Array, default: () => [] },
     sources: { type: Array, default: () => [] },
     organization: { type: Object, default: null },
+    goals: { type: Array, default: () => [] },
+    albumStatuses: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({}) },
 })
 
@@ -30,6 +33,10 @@ const albums = computed(() => props.items
     .sort((first, second) => (Number(first.sortOrder || 0) - Number(second.sortOrder || 0))))
 const pickerAlbum = computed(() => albums.value.find((album) => album.id === pickerAlbumId.value) || null)
 const pickerUrl = computed(() => localPath('cms/media/picker'))
+const editorialBase = computed(() => localPath('cms/editorial/albums'))
+const statuses = computed(() => props.albumStatuses.length
+    ? props.albumStatuses
+    : ['upcoming', 'ongoing', 'completed', 'archived'])
 
 function text(item, field, fallback = '') {
     const value = item?.translations?.[props.locale]?.[field]
@@ -63,9 +70,15 @@ const copy = computed(() => props.locale === 'ar' ? {
     cancelEdit: 'إلغاء التعديل',
     save: 'حفظ الألبوم',
     titleField: 'عنوان الألبوم',
+    keyField: 'معرّف الرابط',
     captionField: 'وصف الألبوم',
-    dateField: 'تاريخ العرض',
+    shortField: 'وصف قصير',
+    dateField: 'تاريخ الفعالية',
+    statusField: 'حالة الألبوم',
     bodyField: 'نص الألبوم',
+    statuses: {
+        upcoming: 'قادم', ongoing: 'جارٍ', completed: 'مكتمل', archived: 'مؤرشف',
+    },
     media: 'صورة الغلاف',
     sort: 'الترتيب',
     visibility: 'ظهور الألبوم',
@@ -80,6 +93,10 @@ const copy = computed(() => props.locale === 'ar' ? {
     emptyImages: 'لا توجد صور مرتبطة بهذا الألبوم.',
     hideTitle: 'إخفاء هذا الألبوم؟',
     hideMessage: 'سيختفي الألبوم من الموقع العام وتبقى صوره وبياناته محفوظة.',
+    delete: 'حذف الألبوم',
+    deleteTitle: 'حذف هذا الألبوم؟',
+    deleteMessage: 'سيتم حذف الألبوم وارتباطات صوره فقط. تبقى الملفات في مكتبة الوسائط.',
+    confirmDelete: 'حذف',
     detachTitle: 'فصل الصورة من الألبوم؟',
     detachMessage: 'سيتم فصل الصورة عن هذا الألبوم فقط. لن تُحذف من مكتبة الوسائط.',
     confirmHide: 'إخفاء',
@@ -101,9 +118,15 @@ const copy = computed(() => props.locale === 'ar' ? {
     cancelEdit: 'Cancel edit',
     save: 'Save album',
     titleField: 'Album title',
+    keyField: 'URL key',
     captionField: 'Album caption',
-    dateField: 'Display date',
+    shortField: 'Short description',
+    dateField: 'Event date',
+    statusField: 'Album status',
     bodyField: 'Album text',
+    statuses: {
+        upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', archived: 'Archived',
+    },
     media: 'Cover image',
     sort: 'Order',
     visibility: 'Album visibility',
@@ -118,6 +141,10 @@ const copy = computed(() => props.locale === 'ar' ? {
     emptyImages: 'No images linked to this album.',
     hideTitle: 'Hide this album?',
     hideMessage: 'The album disappears from the public site while its images and data stay intact.',
+    delete: 'Delete album',
+    deleteTitle: 'Delete this album?',
+    deleteMessage: 'Only the album and its image links are deleted. Files stay in the media library.',
+    confirmDelete: 'Delete',
     detachTitle: 'Detach this image?',
     detachMessage: 'The image will be removed from this album only. It will not be deleted from the media library.',
     confirmHide: 'Hide',
@@ -133,7 +160,7 @@ const copy = computed(() => props.locale === 'ar' ? {
 })
 
 function emptyTranslation() {
-    return { title: '', caption: '', date_label: '', body: '' }
+    return { title: '', caption: '', summary: '', date_label: '', body: '' }
 }
 
 function emptyForm() {
@@ -141,6 +168,8 @@ function emptyForm() {
         item_key: '',
         item_type: 'inline',
         media_id: '',
+        event_date: '',
+        album_status: 'upcoming',
         is_published: true,
         sort_order: albums.value.length,
         translations: { ar: emptyTranslation(), en: emptyTranslation() },
@@ -154,6 +183,8 @@ function formValues(album = null) {
         item_key: album?.itemKey ?? '',
         item_type: 'inline',
         media_id: album?.mediaId ?? '',
+        event_date: album?.eventDate ?? '',
+        album_status: album?.albumStatus ?? 'upcoming',
         is_published: album ? album.enabled !== false : true,
         sort_order: album?.sortOrder ?? albums.value.length,
         translations: {
@@ -180,7 +211,7 @@ function cancelEdit() {
 }
 
 function submitAlbum() {
-    const base = localPath('cms/content/albums')
+    const base = editorialBase.value
     const options = {
         preserveScroll: true,
         onSuccess: () => {
@@ -222,7 +253,7 @@ function attachImages(album) {
         return
     }
 
-    router.post(localPath(`cms/content/albums/${pickerAlbum.value.id}/images`), {
+    router.post(`${editorialBase.value}/${pickerAlbum.value.id}/images`, {
         media_ids: mediaIds,
     }, {
         preserveScroll: true,
@@ -237,7 +268,7 @@ function setCover(album, image) {
         return
     }
 
-    router.put(localPath(`cms/content/albums/${album.id}`), {
+    router.put(`${editorialBase.value}/${album.id}`, {
         ...formValues(album),
         media_id: image.mediaId,
     }, { preserveScroll: true })
@@ -254,7 +285,25 @@ async function detachImage(album, image) {
         return
     }
 
-    router.delete(localPath(`cms/content/albums/${album.id}/${image.id}`), { preserveScroll: true })
+    router.delete(`${editorialBase.value}/${album.id}/${image.id}`, { preserveScroll: true })
+}
+
+async function deleteAlbum(album) {
+    if (! canUpdate.value || ! await confirm({
+        title: copy.value.deleteTitle,
+        message: copy.value.deleteMessage,
+        confirmLabel: copy.value.confirmDelete,
+        cancelLabel: copy.value.cancel,
+        danger: true,
+    })) {
+        return
+    }
+
+    if (editing.value === album.id) {
+        cancelEdit()
+    }
+
+    router.delete(`${editorialBase.value}/${album.id}`, { preserveScroll: true })
 }
 
 async function toggleAlbum(album, event) {
@@ -271,11 +320,15 @@ async function toggleAlbum(album, event) {
         return
     }
 
-    router.patch(localPath(`cms/content/albums/${album.id}/toggle`), { enabled }, { preserveScroll: true })
+    router.patch(`${editorialBase.value}/${album.id}/toggle`, { enabled }, { preserveScroll: true })
 }
 
 function toggleImage(album, image, event) {
-    router.patch(localPath(`cms/content/albums/${album.id}/${image.id}/toggle`), {
+    if (! canUpdate.value) {
+        return
+    }
+
+    router.patch(`${editorialBase.value}/${album.id}/${image.id}/toggle`, {
         enabled: Boolean(event.target.checked),
     }, { preserveScroll: true })
 }
@@ -296,11 +349,15 @@ function moveImage(album, index, direction) {
                 : image.sortOrder,
     }))
 
-    router.post(localPath('cms/content/albums/reorder'), { order }, { preserveScroll: true })
+    router.post(`${editorialBase.value}/reorder`, { order }, { preserveScroll: true })
 }
 
 function albumHref(album) {
     return album.itemKey ? localPath(`media/albums/${album.itemKey}`) : ''
+}
+
+function statusLabel(status) {
+    return copy.value.statuses[status] || status || ''
 }
 </script>
 
@@ -316,6 +373,25 @@ function albumHref(album) {
                     </button>
                 </header>
                 <form class="pc-form-grid" @submit.prevent="submitAlbum">
+                    <label class="pc-field">
+                        <span>{{ copy.keyField }}</span>
+                        <input v-model="form.item_key" type="text" maxlength="64">
+                        <small v-if="form.errors.item_key" class="pc-error">{{ form.errors.item_key }}</small>
+                    </label>
+                    <label class="pc-field">
+                        <span>{{ copy.dateField }}</span>
+                        <input v-model="form.event_date" type="date">
+                        <small v-if="form.errors.event_date" class="pc-error">{{ form.errors.event_date }}</small>
+                    </label>
+                    <label class="pc-field">
+                        <span>{{ copy.statusField }}</span>
+                        <select v-model="form.album_status">
+                            <option v-for="status in statuses" :key="status" :value="status">
+                                {{ statusLabel(status) }}
+                            </option>
+                        </select>
+                        <small v-if="form.errors.album_status" class="pc-error">{{ form.errors.album_status }}</small>
+                    </label>
                     <label class="pc-field">
                         <span>{{ copy.sort }}</span>
                         <input v-model.number="form.sort_order" type="number" min="0" max="999">
@@ -335,12 +411,22 @@ function albumHref(album) {
                             <input v-model="form.translations[code].caption" type="text" maxlength="500">
                         </label>
                         <label class="pc-field">
+                            <span>{{ copy.shortField }}</span>
+                            <textarea v-model="form.translations[code].summary" rows="2" maxlength="2000" />
+                        </label>
+                        <label class="pc-field">
                             <span>{{ copy.dateField }}</span>
                             <input v-model="form.translations[code].date_label" type="text" maxlength="64">
                         </label>
                         <label class="pc-field">
                             <span>{{ copy.bodyField }}</span>
-                            <textarea v-model="form.translations[code].body" rows="3" />
+                            <RichTextEditor
+                                v-model="form.translations[code].body"
+                                :locale="code"
+                                :media="media"
+                                :placeholder="copy.bodyField"
+                                :error="form.errors[`translations.${code}.body`] || ''"
+                            />
                         </label>
                     </div>
                     <ContentMediaField
@@ -349,7 +435,6 @@ function albumHref(album) {
                         :options="media"
                         :labels="copy.mediaLabels"
                     />
-                    <small v-if="form.errors.item_key" class="pc-error">{{ form.errors.item_key }}</small>
                     <small v-if="form.errors.media_id" class="pc-error">{{ form.errors.media_id }}</small>
                     <div class="pc-form-actions">
                         <button class="pc-btn pc-btn--primary" type="submit" :disabled="!canUpdate || form.processing">
@@ -369,13 +454,16 @@ function albumHref(album) {
                                 <h3 class="pc-card__title">{{ text(album, 'title') || text(album, 'caption') || `#${album.id}` }}</h3>
                                 <p class="pc-hint">
                                     <code>{{ album.itemKey }}</code>
+                                    <span v-if="album.eventDate">· {{ album.eventDate }}</span>
                                     <span v-if="text(album, 'date_label')">· {{ text(album, 'date_label') }}</span>
+                                    <span v-if="album.albumStatus">· {{ statusLabel(album.albumStatus) }}</span>
                                     <span>· {{ copy.imageCount }} {{ imagesFor(album.id).length }}</span>
                                 </p>
                             </div>
                             <div class="pc-row-actions">
                                 <Link v-if="albumHref(album)" class="pc-btn pc-btn--ghost pc-btn--sm" :href="albumHref(album)">{{ copy.view }}</Link>
                                 <button type="button" class="pc-btn pc-btn--secondary pc-btn--sm" :disabled="!canUpdate" @click="editAlbum(album)">{{ copy.edit }}</button>
+                                <button type="button" class="pc-btn pc-btn--danger pc-btn--sm" :disabled="!canUpdate" @click="deleteAlbum(album)">{{ copy.delete }}</button>
                             </div>
                         </header>
 
@@ -423,6 +511,7 @@ function albumHref(album) {
         <MediaPickerModal
             :open="!!pickerAlbum"
             :url="pickerUrl"
+            :album-id="pickerAlbum?.id || null"
             multiple
             accept="image"
             :selected="pickerAlbum ? selectedFor(pickerAlbum) : []"

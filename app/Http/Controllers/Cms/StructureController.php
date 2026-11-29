@@ -58,16 +58,10 @@ final class StructureController extends Controller
                 continue;
             }
 
-            $manageUrl = match ($key) {
-                'news' => route('cms.news.index', ['locale' => $locale]),
-                'programs' => route('cms.programs.index', ['locale' => $locale]),
-                default => (string) $section['manageUrl'],
-            };
-
             $settings[] = [
                 ...$section,
                 'name' => (string) ($definition[$locale] ?? $section['name']),
-                'manageUrl' => $manageUrl,
+                'manageUrl' => $section['manageUrl'] ?? null,
                 'contentSource' => (string) ($definition['content'] ?? $section['content']),
             ];
         }

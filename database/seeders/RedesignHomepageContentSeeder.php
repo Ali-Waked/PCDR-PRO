@@ -391,17 +391,17 @@ final class RedesignHomepageContentSeeder extends Seeder
     {
         return [
             'story-1' => [
-                'order' => 80,
+                'order' => 80, 'featured' => true,
                 'ar' => ['title' => 'مشروع منزلي يعيد الدخل لأسرة', 'label' => 'مشروع منزلي يعيد الدخل لأسرة', 'body' => 'برنامج التمكين الاقتصادي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.'],
                 'en' => ['title' => 'A home-based project restoring a family’s income', 'label' => 'A home-based project restoring a family’s income', 'body' => 'Economic empowerment programme. The story will be published only with the beneficiary’s consent and in a way that protects privacy.'],
             ],
             'story-2' => [
-                'order' => 81,
+                'order' => 81, 'featured' => true,
                 'ar' => ['title' => 'مطبخ مجتمعي يخدم الحي', 'label' => 'مطبخ مجتمعي يخدم الحي', 'body' => 'برنامج الأمن الغذائي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.'],
                 'en' => ['title' => 'A community kitchen serving the neighbourhood', 'label' => 'A community kitchen serving the neighbourhood', 'body' => 'Food security programme. The story will be published only with the beneficiary’s consent and in a way that protects privacy.'],
             ],
             'story-3' => [
-                'order' => 82,
+                'order' => 82, 'featured' => true,
                 'ar' => ['title' => 'دعم نفسي واجتماعي للأطفال', 'label' => 'دعم نفسي واجتماعي للأطفال', 'body' => 'برنامج الحماية والرعاية. تُنشر القصة بعد موافقة ولي الأمر وبما يحمي خصوصية الطفل.'],
                 'en' => ['title' => 'Psychosocial support for children', 'label' => 'Psychosocial support for children', 'body' => 'Protection and care programme. The story will be published only with the guardian’s consent and in a way that protects the child’s privacy.'],
             ],

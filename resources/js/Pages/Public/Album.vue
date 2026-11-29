@@ -14,7 +14,7 @@ const props = defineProps({
     meta: { type: Object, default: null },
 })
 
-const { locale, direction, alternateUrl, localPath, site } = useI18n()
+const { locale, direction, alternateUrl, localPath, site, formatDate } = useI18n()
 
 const COPY = {
     ar: {
@@ -30,6 +30,10 @@ const COPY = {
         next: 'الصورة التالية',
         counter: 'من',
         hint: 'استخدم الأسهم أو اسحب الصورة لاستعراض الألبوم.',
+        eventDate: 'تاريخ الفعالية',
+        statuses: {
+            upcoming: 'قادم', ongoing: 'جارٍ', completed: 'مكتمل', archived: 'مؤرشف',
+        },
     },
     en: {
         skip: 'Skip to content',
@@ -44,6 +48,10 @@ const COPY = {
         next: 'Next photo',
         counter: 'of',
         hint: 'Use the arrow keys or swipe to browse the album.',
+        eventDate: 'Event date',
+        statuses: {
+            upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', archived: 'Archived',
+        },
     },
 }
 
@@ -52,6 +60,13 @@ const title = computed(() => (typeof props.meta?.title === 'string' && props.met
     ? props.meta.title
     : (props.album.title || props.album.caption || copy.value.eyebrow))
 const description = computed(() => props.meta?.description || site.value?.description || '')
+const albumStatus = computed(() => props.album?.albumStatus || '')
+const statusLabel = computed(() => copy.value.statuses[albumStatus.value] || '')
+const eventDate = computed(() => {
+    const stored = props.album?.eventDate
+    return stored ? formatDate(stored) : (props.album?.dateLabel || '')
+})
+const bodyHtml = computed(() => (typeof props.album?.body === 'string' ? props.album.body : ''))
 
 const images = computed(() => {
     if (Array.isArray(props.album?.images) && props.album.images.length > 0) {
@@ -136,7 +151,8 @@ function onTouchStart(event) {
 function onTouchEnd(event) {
     const delta = (event.changedTouches[0]?.clientX ?? 0) - touchStartX.value
     if (Math.abs(delta) > 40) {
-        step(delta < 0 ? 1 : -1)
+        const visualStep = delta < 0 ? 1 : -1
+        step(visualStep * (direction.value === 'rtl' ? -1 : 1))
     }
 }
 
@@ -195,9 +211,11 @@ onBeforeUnmount(() => {
                     <h1 id="album-title" class="h2">{{ title }}</h1>
                     <div class="deco" aria-hidden="true" />
                     <p v-if="props.album.caption" class="album-lede">{{ props.album.caption }}</p>
+                    <p v-if="props.album.shortDescription" class="album-lede">{{ props.album.shortDescription }}</p>
                     <p class="album-meta">
                         <span>{{ images.length }} {{ copy.images }}</span>
-                        <span v-if="props.album.dateLabel">· {{ props.album.dateLabel }}</span>
+                        <span v-if="eventDate">· {{ copy.eventDate }}: {{ eventDate }}</span>
+                        <span v-if="statusLabel">· {{ statusLabel }}</span>
                     </p>
                     <Link class="programs-button" :href="localPath('media/albums')">{{ copy.back }}</Link>
                 </div>
@@ -206,7 +224,7 @@ onBeforeUnmount(() => {
             <section id="album-content" class="sec album-body" aria-labelledby="album-gallery-title">
                 <div class="wrap">
                     <h2 id="album-gallery-title" class="sr-only">{{ title }}</h2>
-                    <p v-if="props.album.body" class="album-body__text">{{ props.album.body }}</p>
+                    <div v-if="bodyHtml" class="album-body__text" v-html="bodyHtml" />
 
                     <div v-if="images.length" class="album-grid">
                         <button
@@ -280,6 +298,7 @@ onBeforeUnmount(() => {
 .album-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; color: var(--on-deep-soft); font-size: .9rem; }
 .album-body { background: var(--bg); }
 .album-body__text { max-width: 76ch; margin-bottom: 22px; line-height: 1.9; }
+.album-body__text :deep(img), .album-body__text :deep(iframe) { max-width: 100%; }
 .album-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
 .album-grid__item { border: 0; padding: 0; cursor: zoom-in; font: inherit; color: #fff; }
 .album-grid__item.big { grid-column: span 2; aspect-ratio: 16 / 10; }

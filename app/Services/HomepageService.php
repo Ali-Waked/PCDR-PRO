@@ -18,6 +18,7 @@ use App\Models\WebsiteOrganization;
 use App\Models\WebsitePage;
 use App\Support\MediaUrl;
 use App\Support\ReadingTime;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -111,6 +112,7 @@ final class HomepageService
             'translations',
             'items.translations',
             'items.media.translations',
+            'items.strategicPillar.translations',
             'items.children.translations',
             'items.children.media.translations',
         ];
@@ -141,7 +143,12 @@ final class HomepageService
         $this->preloadResolutions($sections);
 
         $payload = $sections
-            ->map(fn (HomepageSection $section) => $this->serializeSection($section, $locale, $includeUnpublished))
+            ->map(fn (HomepageSection $section) => $this->serializeSection(
+                $section,
+                $locale,
+                $includeUnpublished,
+                true,
+            ))
             ->all();
 
         return $this->applyOrganizationOverrides(
@@ -401,8 +408,12 @@ final class HomepageService
     /**
      * @return array<string, mixed>
      */
-    private function serializeSection(HomepageSection $section, string $locale, bool $includeUnpublished): array
-    {
+    private function serializeSection(
+        HomepageSection $section,
+        string $locale,
+        bool $includeUnpublished,
+        bool $homepage = false,
+    ): array {
         $status = $section->status instanceof ContentStatus
             ? $section->status->value
             : ContentStatus::valueOf($section->status);
@@ -424,13 +435,152 @@ final class HomepageService
             'tabLabels' => $this->translated($section, 'tab_labels', $locale),
             'videoUrl' => $this->safeLink($this->translated($section, 'video_url', $locale), $locale),
             'videoCaption' => $this->translated($section, 'video_caption', $locale),
-            'items' => $section->items
-                ->filter(fn (HomepageSectionItem $item) => $includeUnpublished || $item->isEligibleNow())
-                ->sortBy(fn (HomepageSectionItem $item) => [(int) $item->sort_order, (int) $item->id])
-                ->map(fn (HomepageSectionItem $item) => $this->serializeItem($item, $locale, $section->key))
-                ->filter()
-                ->values()
-                ->all(),
+            'items' => $this->serializeSectionItems($section, $locale, $includeUnpublished, $homepage),
+        ];
+    }
+
+    /**
+     * Serialize stored curation records, then hydrate authoritative published
+     * records that the section owns. No placeholder record is synthesized: if
+     * the authoritative module is empty, the public section is empty too.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function serializeSectionItems(
+        HomepageSection $section,
+        string $locale,
+        bool $includeUnpublished,
+        bool $homepage,
+    ): array {
+        $eligible = $section->items
+            ->filter(fn (HomepageSectionItem $item): bool => $includeUnpublished || $item->isEligibleNow());
+
+        if ($homepage && $section->key === 'stories') {
+            $eligible = $eligible->filter(
+                static fn (HomepageSectionItem $item): bool => (bool) $item->is_featured,
+            );
+        }
+
+        $items = $eligible
+            ->sortBy(fn (HomepageSectionItem $item): array => [(int) $item->sort_order, (int) $item->id])
+            ->map(fn (HomepageSectionItem $item): ?array => $this->serializeItem($item, $locale, $section->key))
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($includeUnpublished) {
+            return $items;
+        }
+
+        $linked = $section->items
+            ->filter(static fn (HomepageSectionItem $item): bool => ! $item->isInline() && $item->item_id !== null)
+            ->map(static fn (HomepageSectionItem $item): string => $item->item_type.':'.$item->item_id)
+            ->unique()
+            ->values()
+            ->all();
+
+        return array_values(array_merge(
+            $items,
+            $this->authoritativeItems($section->key, $locale, $linked),
+        ));
+    }
+
+    /**
+     * Published records from the CMS module that owns this section. Explicit
+     * homepage links may curate ordering, but never create or replace content.
+     *
+     * @param  list<string>  $linked
+     * @return list<array<string, mixed>>
+     */
+    private function authoritativeItems(string $sectionKey, string $locale, array $linked): array
+    {
+        $definition = (array) config('cms_structure.authoritative_sections.'.$sectionKey, []);
+        $source = (string) ($definition['source'] ?? '');
+        $limit = max(1, (int) ($definition['limit'] ?? 24));
+
+        [$modelClass, $relations, $type] = match ($source) {
+            'article' => [Article::class, ['translations', 'cover', 'pillar.translations'], 'article'],
+            'project' => [Project::class, ['translations', 'featuredImage', 'pillar.translations'], 'project'],
+            'pillar' => [StrategicPillar::class, ['translations'], 'pillar'],
+            'program' => [Program::class, ['translations', 'featuredImage', 'pillar.translations'], 'program'],
+            'partner' => [DirectoryPartner::class, ['translations', 'logo'], 'partner'],
+            default => ['', [], ''],
+        };
+
+        if ($modelClass === '') {
+            return [];
+        }
+
+        /** @var class-string<Model> $modelClass */
+        $records = $modelClass::query()
+            ->published()
+            ->with($relations)
+            ->orderBy('display_order')
+            ->orderByDesc('published_at')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+
+        $items = [];
+        $order = 1000;
+
+        foreach ($records as $record) {
+            $identity = $type.':'.$record->getKey();
+            if (in_array($identity, $linked, true)) {
+                continue;
+            }
+
+            $items[] = $this->serializeAuthoritativeRecord($record, $type, $locale, $order++);
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeAuthoritativeRecord(Model $record, string $type, string $locale, int $order): array
+    {
+        $title = $this->translated($record, 'title', $locale) ?? $this->translated($record, 'name', $locale);
+        $shortDescription = $this->translated($record, 'summary', $locale)
+            ?? $this->translated($record, 'excerpt', $locale)
+            ?? $this->translated($record, 'description', $locale);
+        $richBody = $this->translated($record, 'body', $locale)
+            ?? $this->translated($record, 'description', $locale);
+        $media = $record->cover ?? $record->featuredImage ?? $record->logo ?? null;
+        $pillar = $record->pillar ?? null;
+        $status = $record->getAttribute('workflow_status') ?? $record->getAttribute('status');
+
+        return [
+            'id' => (int) $record->getKey(),
+            'key' => $type.'-'.$record->getKey(),
+            'type' => $type,
+            'sortOrder' => $order,
+            'slide' => false,
+            'title' => $title,
+            'label' => $title,
+            'body' => RichText::render($richBody, $locale),
+            'shortDescription' => $shortDescription,
+            'display' => null,
+            'url' => $this->publicRecordUrl($type, $locale),
+            'value' => null,
+            'tab' => $record->getAttribute('tab'),
+            'featured' => (bool) ($record->getAttribute('is_featured') ?? false),
+            'motifKey' => null,
+            'dateLabel' => $record->event_date?->translatedFormat('j F Y'),
+            'ctaLabel' => null,
+            'caption' => null,
+            'unit' => null,
+            'media' => $this->serializeMedia($media instanceof Media ? $media : null, $locale),
+            'readingTime' => ReadingTime::minutes($richBody, $locale),
+            'publishedAt' => $record->published_at?->toISOString(),
+            'status' => $status instanceof ContentStatus ? $status->value : (is_string($status) ? $status : null),
+            'strategicGoal' => $pillar === null ? null : [
+                'id' => (int) $pillar->getKey(),
+                'title' => $this->translated($pillar, 'title', $locale),
+            ],
+            'eventDate' => $record->event_date?->toDateString(),
+            'published' => true,
         ];
     }
 
@@ -451,7 +601,7 @@ final class HomepageService
                 'slide' => $isSlide,
                 'title' => $this->translated($item, 'title', $locale),
                 'label' => $this->translated($item, 'label', $locale),
-                'body' => $this->translated($item, 'body', $locale),
+                'body' => RichText::render($this->translated($item, 'body', $locale), $locale),
                 'display' => $this->translated($item, 'display_value', $locale),
                 'value' => $item->numeric_value === null ? null : (float) $item->numeric_value,
                 'tab' => $item->tab,
@@ -466,6 +616,14 @@ final class HomepageService
                     $this->translated($item, 'body', $locale) ?? $this->translated($item, 'summary', $locale),
                     $locale,
                 ),
+                'shortDescription' => $this->translated($item, 'summary', $locale),
+                'status' => $item->is_published ? 'published' : 'draft',
+                'eventDate' => $item->event_date?->toDateString(),
+                'albumStatus' => $sectionKey === 'albums' ? $item->album_status : null,
+                'strategicGoal' => $item->strategicPillar === null ? null : [
+                    'id' => (int) $item->strategicPillar->getKey(),
+                    'title' => $this->translated($item->strategicPillar, 'title', $locale),
+                ],
                 'images' => $sectionKey === 'albums' ? $this->serializeAlbumImages($item, $locale) : [],
                 'url' => $sectionKey === 'albums'
                     ? $this->albumUrl($item, $locale)
@@ -491,9 +649,12 @@ final class HomepageService
             'title' => $this->translated($model, 'title', $locale) ?? $this->translated($model, 'name', $locale),
             'label' => $this->translated($model, 'title', $locale)
                 ?? $this->translated($model, 'name', $locale),
-            'body' => $this->translated($model, 'summary', $locale)
-                ?? $this->translated($model, 'description', $locale)
-                ?? $this->translated($model, 'excerpt', $locale),
+            'body' => RichText::render(
+                $this->translated($model, 'summary', $locale)
+                    ?? $this->translated($model, 'description', $locale)
+                    ?? $this->translated($model, 'excerpt', $locale),
+                $locale,
+            ),
             'display' => null,
             'url' => $this->publicRecordUrl((string) $item->item_type, $locale),
             'value' => null,
@@ -509,6 +670,16 @@ final class HomepageService
                 $this->translated($model, 'body', $locale) ?? $this->translated($model, 'description', $locale),
                 $locale,
             ),
+            'shortDescription' => $this->translated($model, 'summary', $locale)
+                ?? $this->translated($model, 'excerpt', $locale),
+            'publishedAt' => $model->published_at?->toISOString(),
+            'status' => $model->workflow_status?->value
+                ?? ($model->status instanceof ContentStatus ? $model->status->value : null),
+            'strategicGoal' => isset($model->pillar) ? [
+                'id' => (int) $model->pillar->getKey(),
+                'title' => $this->translated($model->pillar, 'title', $locale),
+            ] : null,
+            'eventDate' => $model->event_date?->toDateString(),
             'published' => true,
         ];
     }

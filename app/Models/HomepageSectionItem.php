@@ -27,6 +27,9 @@ class HomepageSectionItem extends Model
         'tab',
         'is_featured',
         'motif_key',
+        'event_date',
+        'album_status',
+        'strategic_pillar_id',
         'is_published',
         'display_start_at',
         'display_end_at',
@@ -40,6 +43,9 @@ class HomepageSectionItem extends Model
             'tab' => 'string',
             'is_featured' => 'boolean',
             'motif_key' => 'string',
+            'event_date' => 'date',
+            'album_status' => 'string',
+            'strategic_pillar_id' => 'integer',
             'is_published' => 'boolean',
             'display_start_at' => 'datetime',
             'display_end_at' => 'datetime',
@@ -56,6 +62,11 @@ class HomepageSectionItem extends Model
     public function media(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'media_id');
+    }
+
+    public function strategicPillar(): BelongsTo
+    {
+        return $this->belongsTo(StrategicPillar::class, 'strategic_pillar_id');
     }
 
     /** @param Builder<self> $query */
