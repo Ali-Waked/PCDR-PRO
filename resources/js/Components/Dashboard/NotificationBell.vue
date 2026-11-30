@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { useI18n } from '../../composables/useI18n'
+import NotificationItem from './NotificationItem.vue'
 import UiIcon from './UiIcon.vue'
 
 const POLL_INTERVAL_MS = 45_000
@@ -16,6 +17,7 @@ const isMobile = ref(false)
 const loading = ref(false)
 const error = ref('')
 const summary = ref({ unread_count: 0, notifications: [] })
+const pulse = ref(false)
 
 let pollTimer = null
 let summaryInFlight = false
@@ -23,6 +25,7 @@ let mobileMql = null
 let onMobileMql = null
 let previousBodyOverflow = ''
 let bodyLocked = false
+let pulseTimer = null
 
 const loggedIn = computed(() => Boolean(page.props.auth?.user))
 const canView = computed(() => {
@@ -32,6 +35,9 @@ const canView = computed(() => {
 const unreadCount = computed(() => Number(summary.value.unread_count ?? 0))
 const notifications = computed(() => Array.isArray(summary.value.notifications) ? summary.value.notifications : [])
 const viewAllPath = computed(() => localPath('operations/phase5/notifications'))
+const bellLabel = computed(() => unreadCount.value > 0
+    ? withCount('bell_unread_label', unreadCount.value)
+    : nt('bell_label', 'Notifications'))
 
 function nt(key, fallback = '') {
     const bag = page.props.translations?.ui?.notifications_center ?? {}
@@ -283,6 +289,37 @@ function relativeTime(value) {
     return withCount('days_ago', Math.floor(hours / 24))
 }
 
+function notificationIcon(item) {
+    const key = `${item.category ?? ''} ${item.title_key ?? ''}`.toLowerCase()
+    if (key.includes('complaint')) {
+        return 'alert'
+    }
+    if (key.includes('contact') || key.includes('message')) {
+        return 'mail'
+    }
+    if (key.includes('volunteer')) {
+        return 'users'
+    }
+    if (key.includes('application') || key.includes('content')) {
+        return 'file'
+    }
+    return 'bell'
+}
+
+function notificationTone(item) {
+    const key = `${item.category ?? ''} ${item.title_key ?? ''}`.toLowerCase()
+    if (key.includes('complaint')) {
+        return 'danger'
+    }
+    if (key.includes('contact') || key.includes('message')) {
+        return 'accent'
+    }
+    if (key.includes('application') || key.includes('volunteer')) {
+        return 'sand'
+    }
+    return 'neutral'
+}
+
 watch([loggedIn, canView], ([isLoggedIn, allowed]) => {
     if (! isLoggedIn || ! allowed) {
         stopPolling()
@@ -301,6 +338,18 @@ watch(() => page.url, () => {
     }
 })
 
+watch(unreadCount, (count, previous) => {
+    if (count <= previous || typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return
+    }
+
+    pulse.value = true
+    if (pulseTimer !== null) {
+        window.clearTimeout(pulseTimer)
+    }
+    pulseTimer = window.setTimeout(() => { pulse.value = false }, 700)
+})
+
 watch(open, async (isOpen, wasOpen) => {
     if (isOpen) {
         if (isMobile.value) {
@@ -308,7 +357,7 @@ watch(open, async (isOpen, wasOpen) => {
         }
 
         await nextTick()
-        const initialFocus = panelRef.value?.querySelector('[data-notify-initial-focus]') || panelRef.value
+        const initialFocus = panelRef.value?.querySelector('[data-notify-initial-focus]:not([disabled])') || panelRef.value
         initialFocus?.focus?.()
         return
     }
@@ -353,6 +402,9 @@ onBeforeUnmount(() => {
     stopPolling()
     unlockBodyScroll()
     mobileMql?.removeEventListener?.('change', onMobileMql)
+    if (pulseTimer !== null && typeof window !== 'undefined') {
+        window.clearTimeout(pulseTimer)
+    }
     document.removeEventListener('click', onDocumentClick)
     document.removeEventListener('keydown', onKeydown)
     document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -364,20 +416,23 @@ onBeforeUnmount(() => {
         <button
             ref="triggerRef"
             type="button"
-            class="pc-icon-button pc-notify__trigger shrink-0 size-11 aspect-square"
-            :aria-label="nt('bell_label', 'Notifications')"
+            class="pc-icon-button pc-notify__trigger"
+            :class="{ 'is-open': open, 'is-pulsing': pulse }"
+            :aria-label="bellLabel"
             :aria-expanded="open ? 'true' : 'false'"
             aria-controls="pc-notifications-panel"
             aria-haspopup="dialog"
             @click="toggle"
         >
-            <UiIcon name="bell" :size="19" />
-            <span v-if="unreadCount > 0" class="pc-notify__badge" aria-hidden="true">
+            <UiIcon name="bell" :size="22" />
+            <span v-if="unreadCount > 0" class="pc-notify__badge" data-notify-badge aria-hidden="true">
                 {{ unreadCount > 9 ? '9+' : unreadCount }}
             </span>
         </button>
 
-        <div v-if="open" class="pc-notify__backdrop" aria-hidden="true" @click="open = false" />
+        <Teleport to="body">
+            <div v-if="open && isMobile" class="pc-notify__backdrop" aria-hidden="true" @click="open = false" />
+        </Teleport>
 
         <div
             v-if="open"
@@ -391,11 +446,17 @@ onBeforeUnmount(() => {
             tabindex="-1"
         >
             <div class="pc-notify__head">
-                <strong>{{ nt('title', 'Notifications') }}</strong>
+                <div class="pc-notify__title-group">
+                    <strong>{{ nt('title', 'Notifications') }}</strong>
+                    <span v-if="unreadCount > 0" class="pc-notify__count" data-notify-count :aria-label="bellLabel">
+                        {{ unreadCount > 9 ? '9+' : unreadCount }}
+                    </span>
+                </div>
                 <button
                     type="button"
                     class="pc-notify__mark-all"
                     data-notify-initial-focus
+                    :disabled="unreadCount === 0"
                     @click="markAll"
                 >
                     {{ nt('mark_all_read', 'Mark all as read') }}
@@ -408,46 +469,29 @@ onBeforeUnmount(() => {
                 {{ nt('loading', 'Loading notifications…') }}
             </div>
             <div v-else-if="notifications.length === 0" class="pc-notify__state pc-notify__empty">
-                <UiIcon name="inbox" :size="22" />
-                <strong>{{ nt('empty', 'You have no notifications yet.') }}</strong>
-                <span>{{ nt('empty_hint', '') }}</span>
+                <UiIcon name="bellOff" :size="26" />
+                <span>{{ nt('empty', 'No new notifications') }}</span>
             </div>
             <ul v-else class="pc-notify__list">
-                <li
+                <NotificationItem
                     v-for="item in notifications"
                     :key="item.id"
-                    class="pc-notify__item"
-                    :class="{ 'is-unread': ! item.read_at }"
-                >
-                    <span class="pc-notify__dot" aria-hidden="true" />
-                    <div class="pc-notify__body">
-                        <Link
-                            v-if="item.url"
-                            :href="item.url"
-                            class="pc-notify__title"
-                            @click="openItem(item)"
-                        >
-                            {{ nt(item.title_key, item.title_key) }}
-                        </Link>
-                        <span v-else class="pc-notify__title">{{ nt(item.title_key, item.title_key) }}</span>
-                        <span class="pc-notify__preview">{{ nt(item.preview_key, '') }}</span>
-                        <span class="pc-notify__time">{{ relativeTime(item.created_at) }}</span>
-                    </div>
-                    <button
-                        v-if="! item.read_at"
-                        type="button"
-                        class="pc-notify__read"
-                        :aria-label="nt('mark_read', 'Mark as read')"
-                        @click="markOne(item.id)"
-                    >
-                        <UiIcon name="check" :size="15" />
-                    </button>
-                </li>
+                    :item="item"
+                    :title="nt(item.title_key, item.title_key)"
+                    :preview="nt(item.preview_key, '')"
+                    :time="relativeTime(item.created_at)"
+                    :icon="notificationIcon(item)"
+                    :tone="notificationTone(item)"
+                    :mark-read-label="nt('mark_read', 'Mark as read')"
+                    :unread-label="nt('unread', 'Unread')"
+                    @open="openItem"
+                    @mark-read="markOne"
+                />
             </ul>
 
             <Link :href="viewAllPath" class="pc-notify__footer" @click="open = false">
                 {{ nt('view_all', 'View all notifications') }}
-                <UiIcon name="chevronForward" :size="15" />
+                <UiIcon name="chevronForward" :size="16" />
             </Link>
         </div>
     </div>
@@ -459,48 +503,66 @@ onBeforeUnmount(() => {
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
+    overflow: visible;
 }
 
 .pc-notify__trigger {
     position: relative;
     display: inline-grid;
     flex: 0 0 auto;
-    inline-size: 38px;
-    block-size: 38px;
+    inline-size: 44px;
+    block-size: 44px;
     aspect-ratio: 1 / 1;
     padding: 0;
     place-items: center;
-    border: 1px solid var(--pc-border);
-    border-radius: 10px;
-    background: var(--pc-surface);
-    color: var(--pc-text-soft);
+    border: 1px solid var(--pc-notify-border);
+    border-radius: 12px;
+    background: var(--pc-topbar-surface);
+    color: var(--pc-notify-ink-soft);
     cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.pc-notify__trigger:hover,
-.pc-notify__trigger:focus-visible {
-    background: var(--pc-teal-soft);
-    color: var(--pc-teal);
+.pc-notify__trigger:hover {
+    background: color-mix(in srgb, var(--pc-notify-accent) 8%, var(--pc-topbar-surface));
+    border-color: var(--pc-notify-accent-border);
+    color: var(--pc-notify-ink);
+}
+
+.pc-notify__trigger.is-open {
+    background: color-mix(in srgb, var(--pc-notify-accent) 12%, var(--pc-topbar-surface));
+    border-color: var(--pc-notify-accent-border);
+    color: var(--pc-notify-accent);
+}
+
+.pc-app .pc-notify__trigger:focus-visible {
+    outline: 2px solid var(--pc-notify-accent);
+    outline-offset: 2px;
+}
+
+.pc-notify__trigger.is-pulsing .pc-icon {
+    animation: pc-notify-pulse 620ms var(--motion-ease-standard) 1;
 }
 
 .pc-notify__badge {
     position: absolute;
-    inset-block-start: -3px;
-    inset-inline-end: -3px;
-    z-index: 1;
+    inset-block-start: -4px;
+    inset-inline-end: -4px;
+    z-index: 2;
+    display: inline-grid;
     min-inline-size: 18px;
     block-size: 18px;
     padding-inline: 4px;
+    place-items: center;
     border-radius: 999px;
-    background: var(--pc-teal-bright);
-    color: var(--pc-navy);
-    font-size: 10px;
+    background: var(--pc-notify-danger);
+    box-shadow: 0 0 0 2px var(--pc-topbar-surface);
+    color: var(--pcdr-id-notify-on-danger);
+    font-size: 11px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     line-height: 18px;
     text-align: center;
-    box-shadow: 0 0 0 2px var(--pc-surface);
-    pointer-events: none;
 }
 
 .pc-notify__backdrop {
@@ -508,11 +570,8 @@ onBeforeUnmount(() => {
 }
 
 .pc-notify__panel {
-    --pc-notify-surface: var(--pc-surface-elevated);
-    --pc-notify-text: var(--pc-text);
-    --pc-notify-border: var(--pc-border);
     position: absolute;
-    inset-block-start: calc(100% + 10px);
+    inset-block-start: calc(100% + 14px + (var(--topbar-h) - 44px) / 2);
     inset-inline-end: 0;
     z-index: 70;
     display: flex;
@@ -521,10 +580,10 @@ onBeforeUnmount(() => {
     max-block-size: min(70dvh, 520px, calc(100dvh - var(--topbar-h) - 24px));
     overflow: hidden;
     border: 1px solid var(--pc-notify-border);
-    border-radius: 14px;
+    border-radius: 16px;
     background: var(--pc-notify-surface);
-    box-shadow: var(--pc-shadow);
-    color: var(--pc-notify-text);
+    box-shadow: var(--pc-notify-shadow);
+    color: var(--pc-notify-ink);
 }
 
 .pc-notify__head {
@@ -537,49 +596,80 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 12px 14px;
-    background: var(--pc-primary);
-    color: var(--pc-sand);
+    padding: 12px 16px;
+    border-block-end: 1px solid var(--pc-notify-border);
+    background: var(--pc-notify-surface);
 }
 
-.pc-notify__head strong {
+.pc-notify__title-group {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
     min-inline-size: 0;
-    font-size: 0.95rem;
+}
+
+.pc-notify__title-group strong {
+    min-inline-size: 0;
+    color: var(--pc-notify-ink);
+    font-size: 17px;
+    font-weight: 700;
     line-height: 1.35;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pc-notify__count {
+    display: inline-grid;
+    flex: 0 0 auto;
+    min-inline-size: 24px;
+    block-size: 24px;
+    padding-inline: 7px;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--pc-notify-accent-soft);
+    color: var(--pc-notify-accent);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 24px;
 }
 
 .pc-notify__mark-all {
     flex: 0 0 auto;
-    min-block-size: 32px;
-    padding: 4px 6px;
+    min-block-size: 44px;
+    padding-inline: 8px;
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: var(--pc-sand);
+    color: var(--pc-notify-accent);
     cursor: pointer;
-    font-size: 0.78rem;
-    font-weight: 700;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
     line-height: 1.3;
     text-align: end;
-    overflow-wrap: anywhere;
+    transition: background-color 140ms ease, color 140ms ease;
 }
 
-.pc-notify__mark-all:hover,
-.pc-notify__mark-all:focus-visible {
-    background: color-mix(in srgb, var(--pc-on-primary) 12%, transparent);
-    color: var(--pc-on-primary);
-    text-decoration: underline;
+.pc-notify__mark-all:hover:not(:disabled) {
+    background: var(--pc-notify-accent-soft);
+}
+
+.pc-notify__mark-all:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 .pc-notify__error {
     margin: 0;
-    padding: 10px 14px;
-    background: var(--pc-danger-soft);
-    color: var(--pc-danger-ink);
-    font-size: 0.78rem;
+    padding: 10px 16px;
+    border-block-end: 1px solid var(--pc-notify-border);
+    background: var(--pcdr-id-form-invalid-surface);
+    color: var(--pcdr-id-form-invalid);
+    font-size: 12.5px;
     line-height: 1.4;
-    overflow-wrap: anywhere;
 }
 
 .pc-notify__state {
@@ -587,17 +677,17 @@ onBeforeUnmount(() => {
     flex: 1 1 auto;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 28px 14px;
-    color: var(--pc-muted);
-    font-size: 0.82rem;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px 16px;
+    color: var(--pc-notify-ink-soft);
+    font-size: 14px;
+    line-height: 1.5;
     text-align: center;
-    overflow-wrap: anywhere;
 }
 
-.pc-notify__state strong {
-    color: var(--pc-text);
-    font-size: 0.9rem;
+.pc-notify__state .pc-icon {
+    color: var(--pc-notify-ink-soft);
 }
 
 .pc-notify__list {
@@ -608,86 +698,8 @@ onBeforeUnmount(() => {
     overflow-y: auto;
     overscroll-behavior: contain;
     list-style: none;
-}
-
-.pc-notify__item {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px 14px;
-    border-block-end: 1px solid var(--pc-notify-border);
-    background: var(--pc-notify-surface);
-}
-
-.pc-notify__item.is-unread {
-    background: color-mix(in srgb, var(--pc-teal-soft) 55%, var(--pc-notify-surface));
-}
-
-.pc-notify__dot {
-    flex: 0 0 auto;
-    inline-size: 8px;
-    block-size: 8px;
-    margin-block-start: 6px;
-    border-radius: 50%;
-    background: transparent;
-}
-
-.pc-notify__item.is-unread .pc-notify__dot {
-    background: var(--pc-teal);
-}
-
-.pc-notify__body {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 3px;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-}
-
-.pc-notify__title {
-    color: var(--pc-text-soft);
-    font-size: 0.86rem;
-    font-weight: 700;
-    line-height: 1.35;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-
-.pc-notify__title:hover {
-    color: var(--pc-text);
-    text-decoration: underline;
-}
-
-.pc-notify__preview,
-.pc-notify__time {
-    color: var(--pc-muted);
-    font-size: 0.74rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-}
-
-.pc-notify__time {
-    color: var(--pc-muted);
-}
-
-.pc-notify__read {
-    flex: 0 0 auto;
-    display: inline-grid;
-    min-inline-size: 32px;
-    min-block-size: 32px;
-    padding: 4px;
-    place-items: center;
-    border: 0;
-    border-radius: 8px;
-    background: var(--pc-teal-soft);
-    color: var(--pc-teal);
-    cursor: pointer;
-}
-
-.pc-notify__read:hover {
-    background: var(--pc-sand-soft);
-    color: var(--pc-teal-hover);
+    scrollbar-color: var(--pc-notify-scrollbar) transparent;
+    scrollbar-width: thin;
 }
 
 .pc-notify__footer {
@@ -696,35 +708,45 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 12px 14px;
-    background: var(--pc-surface-2);
-    color: var(--pc-text-soft);
-    font-size: 0.8rem;
-    font-weight: 700;
+    min-block-size: 48px;
+    padding: 0 16px;
+    border-block-start: 1px solid var(--pc-notify-border);
+    background: var(--pc-notify-surface);
+    color: var(--pc-notify-accent);
+    font-size: 15px;
+    font-weight: 600;
     text-decoration: none;
-    overflow-wrap: anywhere;
+    transition: background-color 140ms ease;
 }
 
-.pc-notify__footer:hover {
-    background: var(--pc-sand-soft);
-    color: var(--pc-text);
+.pc-notify__footer:hover,
+.pc-notify__footer:focus-visible {
+    background: var(--pc-notify-accent-soft);
+    text-decoration: none;
+}
+
+.pc-notify__footer .pc-icon {
+    flex: 0 0 auto;
+}
+
+@keyframes pc-notify-pulse {
+    0%, 100% { transform: scale(1); }
+    45% { transform: scale(1.12); }
 }
 
 @media (max-width: 639px) {
     .pc-notify__backdrop {
+        --topbar-h: 60px;
+
         display: block;
         position: fixed;
-        inset: 0;
+        inset-block-start: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+        inset-inline: 0;
+        inset-block-end: 0;
         z-index: 55;
         padding: 0;
         border: 0;
-        background: var(--pc-overlay);
-    }
-
-    .pc-notify__trigger {
-        inline-size: 44px;
-        block-size: 44px;
-        border-radius: 12px;
+        background: var(--pc-notify-scrim);
     }
 
     .pc-notify__panel {
@@ -739,35 +761,22 @@ onBeforeUnmount(() => {
             calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px) - 20px)
         );
         z-index: 70;
-        border-radius: 16px;
     }
 
     .pc-notify__head {
-        gap: 6px;
-        padding: 12px;
-    }
-
-    .pc-notify__mark-all,
-    .pc-notify__read {
-        min-block-size: 44px;
-    }
-
-    .pc-notify__mark-all {
-        padding-inline: 8px;
-    }
-
-    .pc-notify__item {
-        padding: 12px;
-    }
-
-    .pc-notify__footer {
-        padding-block: 14px;
+        padding-inline: 12px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pc-notify__trigger {
+    .pc-notify__trigger,
+    .pc-notify__mark-all,
+    .pc-notify__footer {
         transition: none;
+    }
+
+    .pc-notify__trigger.is-pulsing .pc-icon {
+        animation: none;
     }
 }
 </style>

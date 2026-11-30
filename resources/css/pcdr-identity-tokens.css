@@ -116,6 +116,28 @@
     --pcdr-id-icon-color: var(--pcdr-id-text);
     --pcdr-id-icon-color-muted: var(--pcdr-id-text-muted);
     --pcdr-id-icon-color-accent: var(--pcdr-id-action);
+
+    /* Notifications centre — semantic aliases. No component hard-codes these
+       colours; light/dark overrides live only in this theme file. */
+    --pcdr-id-notify-surface: var(--pcdr-id-surface);
+    --pcdr-id-notify-surface-hover: var(--pcdr-id-surface-canvas);
+    --pcdr-id-topbar-surface: var(--pcdr-id-surface-topbar);
+    --pcdr-id-notify-border: var(--pcdr-id-border);
+    --pcdr-id-notify-ink: var(--pcdr-id-text);
+    --pcdr-id-notify-ink-soft: var(--pcdr-id-text-muted);
+    --pcdr-id-notify-accent: var(--pcdr-id-action);
+    --pcdr-id-notify-accent-tint: color-mix(in srgb, var(--pcdr-id-action) 7%, var(--pcdr-id-surface));
+    --pcdr-id-notify-accent-soft: color-mix(in srgb, var(--pcdr-id-action) 12%, var(--pcdr-id-surface));
+    --pcdr-id-notify-accent-border: color-mix(in srgb, var(--pcdr-id-action) 40%, transparent);
+    --pcdr-id-notify-danger: var(--pcdr-id-state-danger);
+    --pcdr-id-notify-on-danger: var(--pcdr-white);
+    --pcdr-id-notify-danger-tint: color-mix(in srgb, var(--pcdr-id-state-danger) 10%, var(--pcdr-id-surface));
+    --pcdr-id-notify-sand-ink: var(--pcdr-id-text-on-accent);
+    --pcdr-id-notify-sand-tint: var(--pcdr-id-surface-accent);
+    --pcdr-id-notify-scrim: color-mix(in srgb, var(--pcdr-navy-900) 38%, transparent);
+    --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, var(--pcdr-navy-900) 14%, transparent);
+    --pcdr-id-notify-scrollbar: color-mix(in srgb, var(--pcdr-id-action) 45%, var(--pcdr-id-border));
+
 }
 
 /* Explicit dark preference plus legacy html.dark compatibility. */
@@ -174,6 +196,11 @@ html.dark {
     --pcdr-id-icon-color: var(--pcdr-id-text);
     --pcdr-id-icon-color-muted: var(--pcdr-id-text-muted);
     --pcdr-id-icon-color-accent: var(--pcdr-id-action);
+
+    --pcdr-id-notify-danger: color-mix(in srgb, var(--pcdr-danger) 80%, var(--pcdr-white));
+    --pcdr-id-notify-scrim: color-mix(in srgb, black 42%, transparent);
+    --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, black 42%, transparent);
+
 }
 
 /* System preference applies only when the visitor has not chosen an explicit
@@ -233,6 +260,11 @@ html.dark {
         --pcdr-id-icon-color: var(--pcdr-id-text);
         --pcdr-id-icon-color-muted: var(--pcdr-id-text-muted);
         --pcdr-id-icon-color-accent: var(--pcdr-id-action);
+
+        --pcdr-id-notify-danger: color-mix(in srgb, var(--pcdr-danger) 80%, var(--pcdr-white));
+        --pcdr-id-notify-scrim: color-mix(in srgb, black 42%, transparent);
+        --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, black 42%, transparent);
+
     }
 }
 
@@ -295,4 +327,9 @@ html.light {
     --pcdr-id-icon-color: var(--pcdr-id-text);
     --pcdr-id-icon-color-muted: var(--pcdr-id-text-muted);
     --pcdr-id-icon-color-accent: var(--pcdr-id-action);
+
+    --pcdr-id-notify-danger: var(--pcdr-id-state-danger);
+    --pcdr-id-notify-scrim: color-mix(in srgb, var(--pcdr-navy-900) 38%, transparent);
+    --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, var(--pcdr-navy-900) 14%, transparent);
+
 }

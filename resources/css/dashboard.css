@@ -69,6 +69,23 @@
     --pc-radius: 14px;
     --pc-radius-sm: 9px;
     --topbar-h: 72px;
+    --pc-topbar-surface: var(--pcdr-id-topbar-surface);
+    --pc-notify-surface: var(--pcdr-id-notify-surface);
+    --pc-notify-surface-hover: var(--pcdr-id-notify-surface-hover);
+    --pc-notify-border: var(--pcdr-id-notify-border);
+    --pc-notify-ink: var(--pcdr-id-notify-ink);
+    --pc-notify-ink-soft: var(--pcdr-id-notify-ink-soft);
+    --pc-notify-accent: var(--pcdr-id-notify-accent);
+    --pc-notify-accent-tint: var(--pcdr-id-notify-accent-tint);
+    --pc-notify-accent-soft: var(--pcdr-id-notify-accent-soft);
+    --pc-notify-accent-border: var(--pcdr-id-notify-accent-border);
+    --pc-notify-danger: var(--pcdr-id-notify-danger);
+    --pc-notify-danger-tint: var(--pcdr-id-notify-danger-tint);
+    --pc-notify-sand-ink: var(--pcdr-id-notify-sand-ink);
+    --pc-notify-sand-tint: var(--pcdr-id-notify-sand-tint);
+    --pc-notify-scrim: var(--pcdr-id-notify-scrim);
+    --pc-notify-shadow: var(--pcdr-id-notify-shadow);
+    --pc-notify-scrollbar: var(--pcdr-id-notify-scrollbar);
     --pc-shadow: var(--pcdr-shadow);
     --pc-shadow-sm: var(--pcdr-shadow-sm);
     color: var(--pc-text);
@@ -390,6 +407,12 @@
     color: var(--pc-teal);
 }
 
+.pc-topbar .pc-icon-button {
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 12px;
+}
+
 .pc-topbar__context {
     flex: 0 1 auto;
     min-inline-size: 0;
@@ -437,6 +460,11 @@
     background: var(--pc-surface);
 }
 
+.pc-topbar .lang-switcher {
+    block-size: 44px;
+    min-block-size: 44px;
+}
+
 .pc-topbar .lang-switcher__thumb,
 .pc-auth .lang-switcher__thumb {
     inset-block: 2px;
@@ -450,6 +478,10 @@
     min-block-size: 28px;
     padding-inline: 0.55rem;
     font-size: 13px;
+}
+
+.pc-topbar .lang-switcher__btn {
+    min-block-size: 40px;
 }
 
 .pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn {
@@ -486,6 +518,22 @@
 .pc-user__trigger:hover {
     background: var(--pc-surface-2);
     border-color: var(--pc-border);
+}
+
+.pc-topbar .pc-user__trigger {
+    inline-size: 44px;
+    block-size: 44px;
+    min-inline-size: 44px;
+    padding: 0;
+    justify-content: center;
+    border: 1px solid var(--pc-border);
+    border-radius: 12px;
+    background: var(--pc-surface);
+}
+
+.pc-topbar .pc-user__meta,
+.pc-topbar .pc-user__chevron {
+    display: none;
 }
 
 .pc-avatar {

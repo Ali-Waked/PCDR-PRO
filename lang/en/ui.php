@@ -739,6 +739,7 @@ return [
     'notifications_center' => [
         'title' => 'Notifications',
         'bell_label' => 'Notifications',
+        'bell_unread_label' => 'Notifications, :count unread',
         'category_contact' => 'Contact',
         'category_complaint' => 'Complaints',
         'category_content' => 'Content',
@@ -746,7 +747,7 @@ return [
         'mark_all_read' => 'Mark all as read',
         'mark_read' => 'Mark as read',
         'view_all' => 'View all notifications',
-        'empty' => 'You have no notifications yet.',
+        'empty' => 'No new notifications',
         'empty_hint' => 'Important updates about inquiries, complaints, content review and system health will appear here.',
         'loading' => 'Loading notifications…',
         'error' => 'Notifications could not be loaded. Please try again.',
