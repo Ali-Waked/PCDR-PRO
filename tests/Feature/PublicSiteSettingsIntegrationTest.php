@@ -69,7 +69,7 @@ final class PublicSiteSettingsIntegrationTest extends TestCase
             ]],
         ]);
 
-        foreach (['/en', '/en/about', '/en/contact', '/en/programs', '/en/media', '/en/partners', '/en/complaints'] as $url) {
+        foreach (['/en', '/en/about', '/en/contact', '/en/projects', '/en/media', '/en/partners', '/en/complaints'] as $url) {
             $response = $this->get($url)->assertOk();
             $site = $this->props($response)['site'];
             $html = (string) $response->getContent();

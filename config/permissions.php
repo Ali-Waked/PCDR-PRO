@@ -25,7 +25,6 @@ $supported = [
     'permissions.view',
     'settings.view', 'settings.update', 'audit_logs.view', 'audit_logs.export',
     'news.view', 'news.create', 'news.update', 'news.delete', 'news.publish', 'news.unpublish',
-    'programs.view', 'programs.create', 'programs.update', 'programs.delete', 'programs.publish', 'programs.unpublish',
     'projects.view', 'projects.create', 'projects.update', 'projects.delete', 'projects.publish', 'projects.unpublish',
     'pillars.view', 'pillars.create', 'pillars.update', 'pillars.delete', 'pillars.publish', 'pillars.unpublish',
     'media.view', 'media.upload', 'media.update', 'media.delete',
@@ -57,7 +56,7 @@ $moduleFor = static function (string $key): string {
     return match ($prefix) {
         'users', 'roles', 'permissions' => 'iam',
         'settings', 'audit_logs', 'audit_archives' => 'platform',
-        'news', 'programs', 'projects', 'pillars', 'media',
+        'news', 'projects', 'pillars', 'media',
         'homepage', 'board', 'website_structure', 'directory_partners', 'inquiries', 'complaints', 'email_templates' => 'website',
         'content' => 'content',
         'locations', 'interventions', 'activities', 'distributions', 'inventory',
@@ -146,7 +145,6 @@ $arabicResources = [
     'audit_archives' => 'أرشيف سجلات التدقيق',
     'content' => 'المحتوى',
     'news' => 'الأخبار',
-    'programs' => 'البرامج',
     'projects' => 'المشاريع',
     'pillars' => 'الأهداف الاستراتيجية',
     'media' => 'الوسائط',
@@ -273,13 +271,6 @@ $definitions = [
     'news.delete' => ['Delete news', false],
     'news.publish' => ['Publish news', false],
     'news.unpublish' => ['Unpublish news', false],
-
-    'programs.view' => ['View programs', false],
-    'programs.create' => ['Create programs', false],
-    'programs.update' => ['Edit programs', false],
-    'programs.delete' => ['Delete programs', false],
-    'programs.publish' => ['Publish programs', false],
-    'programs.unpublish' => ['Unpublish programs', false],
 
     'projects.view' => ['View projects', false],
     'projects.create' => ['Create projects', false],

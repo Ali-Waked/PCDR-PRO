@@ -55,7 +55,6 @@ final class DeleteMedia
 
         $columns = [
             'strategic_pillars' => ['featured_image_id'],
-            'programs' => ['featured_image_id'],
             'projects' => ['featured_image_id'],
             'articles' => ['cover_media_id'],
             'domain_transitions' => ['evidence_media_id'],

@@ -1,5 +1,7 @@
 # Homepage Backend Integration
 
+> **Programs module removed (2026-11-30):** the `programs` section contract below is historical. Pillar/axis items now live in the neutral `areas` section; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 Date: 2026-11-26
 Worktree: `/root/PCDR/pcdr-pro-homepage-integration`
 Baseline commit: `c1dadf6` (detached HEAD)

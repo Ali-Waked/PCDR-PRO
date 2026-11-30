@@ -220,7 +220,7 @@ final class PublicFooterIntegrationTest extends TestCase
     private function primaryNavigationIsValid(array $items, string $locale): bool
     {
         $keys = collect($items)->pluck('key');
-        $expected = ['home', 'about', 'programs', 'media', 'partners', 'contact', 'complaints'];
+        $expected = ['home', 'about', 'projects', 'media', 'partners', 'contact', 'complaints'];
         if (count($items) !== count($expected) || ! collect($expected)->diff($keys)->isEmpty()) {
             return false;
         }
@@ -238,7 +238,7 @@ final class PublicFooterIntegrationTest extends TestCase
             && $mediaChildren->pluck('key')->all() === ['media_news', 'media_albums', 'media_stories']
             && $mediaChildren->pluck('url')->every(fn (string $url): bool => ! str_contains($url, '#'))
             && collect($items)->pluck('url')->contains(url("/{$locale}/media"))
-            && collect($items)->pluck('url')->contains(url("/{$locale}/programs"));
+            && collect($items)->pluck('url')->contains(url("/{$locale}/projects"));
     }
 
     /** @return array<string, mixed> */

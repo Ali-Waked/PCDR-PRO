@@ -27,7 +27,7 @@ final class HomepageBackendIntegrationTest extends TestCase
 
     /** @var list<string> */
     private const SECTION_KEYS = [
-        'hero', 'intro', 'areas', 'framework', 'programs',
+        'hero', 'intro', 'areas', 'framework',
         'targets', 'community', 'partners', 'knowledge', 'cta',
     ];
 
@@ -49,7 +49,7 @@ final class HomepageBackendIntegrationTest extends TestCase
             self::SECTION_KEYS,
             HomepageSection::query()->orderBy('display_order')->pluck('key')->all(),
         );
-        $this->assertSame(31, HomepageSectionItem::query()->count());
+        $this->assertSame(23, HomepageSectionItem::query()->count());
 
         $targets = $this->section('targets');
         $labels = $targets->items->map(fn (HomepageSectionItem $item): ?string => $item->t('title', 'ar'))->all();
@@ -62,10 +62,11 @@ final class HomepageBackendIntegrationTest extends TestCase
         $this->assertSame('3,000', $families->t('display_value', 'ar'));
         $this->assertSame('3,000', $families->t('display_value', 'en'));
 
+        $this->assertDatabaseMissing('homepage_sections', ['key' => 'programs']);
         $this->assertSame(
-            8,
-            $this->section('programs')->items()->count(),
-            'The authoritative homepage program list has eight inline areas.',
+            '/en/projects',
+            $this->section('areas')->t('cta_link', 'en'),
+            'Areas content points to the projects surface instead of Programs.',
         );
     }
 
@@ -153,19 +154,19 @@ final class HomepageBackendIntegrationTest extends TestCase
             ->missing('publications')
             ->where('sections.0.key', 'hero')
             ->where('sections.1.key', 'intro')
-            ->where('sections.5.key', 'targets')
-            ->where('sections.5.title', 'ما نستهدف الوصول إليه بنهاية 2027')
-            ->where('sections.5.items.0.key', 'families')
-            ->where('sections.5.items.0.display', '3,000')
-            ->where('sections.5.items.0.title', 'الأسر المستهدفة بالتدخلات الإنسانية')
-            ->where('sections.9.key', 'cta')
+            ->where('sections.4.key', 'targets')
+            ->where('sections.4.title', 'ما نستهدف الوصول إليه بنهاية 2027')
+            ->where('sections.4.items.0.key', 'families')
+            ->where('sections.4.items.0.display', '3,000')
+            ->where('sections.4.items.0.title', 'الأسر المستهدفة بالتدخلات الإنسانية')
+            ->where('sections.8.key', 'cta')
             ->where('meta.locale', 'ar'));
 
         $this->get('/en')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Public/Home')
             ->missing('mission')
-            ->where('sections.5.title', 'Where we aim to be by the end of 2027')
-            ->where('sections.5.items.0.title', 'Families targeted for humanitarian interventions')
+            ->where('sections.4.title', 'Where we aim to be by the end of 2027')
+            ->where('sections.4.items.0.title', 'Families targeted for humanitarian interventions')
             ->where('meta.locale', 'en')
             ->where('meta.og.image', null));
     }
@@ -281,8 +282,8 @@ final class HomepageBackendIntegrationTest extends TestCase
         $this->assertContains('food-security', $itemKeys);
 
         $this->get('/ar')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('sections.5.items.0.key', 'food-security')
-            ->missing('sections.5.items.0.families'));
+            ->where('sections.4.items.0.key', 'food-security')
+            ->missing('sections.4.items.0.families'));
     }
 
     public function test_strategic_figures_remain_explicit_planning_targets(): void

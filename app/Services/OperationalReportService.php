@@ -82,7 +82,6 @@ final class OperationalReportService
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
             'filters' => [
-                'program_id' => $input['program_id'] ?? null,
                 'project_id' => $input['project_id'] ?? null,
                 'location_id' => $input['location_id'] ?? null,
                 'status' => $input['status_filter'] ?? null,
@@ -97,7 +96,6 @@ final class OperationalReportService
             'category' => $category,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
-            'program_id' => $input['program_id'] ?? null,
             'project_id' => $input['project_id'] ?? null,
             'location_id' => $input['location_id'] ?? null,
             'status_filter' => $input['status_filter'] ?? null,

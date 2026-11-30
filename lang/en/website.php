@@ -14,7 +14,7 @@ return [
         'descriptions' => [
             'about' => 'Who we are and what we work on',
             'pillars' => 'Our strategic focus areas',
-            'programs' => 'Programmes and projects',
+            'projects' => 'Projects',
             'news' => 'Latest news and activities',
             'transparency' => 'Transparency and accountability',
         ],
@@ -412,7 +412,7 @@ return [
             'subject' => 'Subject',
             'description' => 'Description',
             'description_hint' => 'Describe what happened clearly. Include dates and people involved only when relevant.',
-            'related_project' => 'Related programme or project',
+            'related_project' => 'Related project',
             'location' => 'Location',
             'anonymous' => 'Submit anonymously',
             'anonymous_hint' => 'Your name and contact details will not be recorded with the complaint.',
@@ -501,7 +501,6 @@ return [
         'target_groups' => 'Target groups',
         'approach' => 'Institutional approach',
         'strategic_statement' => 'Through partnership and community participation, we coordinate humanitarian response, empower the most vulnerable families and groups, and contribute to a Palestinian society better able to withstand crises and recover, guided by our strategic slogan: from humanitarian response to recovery and sustainable development.',
-        'strategic_programs_intro' => 'Our areas of work draw on the strategic pillars of the 2027–2029 plan, guiding humanitarian response, recovery and development.',
         'strategic_targets_intro' => 'These targets form part of the strategic plan’s path forward, and we work toward them within available resources and capacities.',
         'strategic_partnerships_intro' => 'We strengthen local and international partnerships on the basis of transparency and accountability, in line with our mission and strategic vision.',
         'name' => 'Name',
@@ -538,7 +537,6 @@ return [
         'cms_footer_video_preview_busy' => 'Checking the video…',
         'cms_footer_video_preview_empty' => 'No preview available yet.',
         'cms_footer_video_preview_failed' => 'This URL is not a supported YouTube or Facebook video.',
-        'cms_programs' => 'Programs & projects',
         'cms_news' => 'News',
         'cms_media' => 'Media library',
         'cms_settings' => 'Site settings',
@@ -583,7 +581,7 @@ return [
 
         'home_hero_eyebrow' => 'Institutional platform',
         'home_hero_title' => 'Participatory humanitarian and development work',
-        'home_hero_body' => 'A clear view of our vision, strategic areas, planned programmes and institutional content.',
+        'home_hero_body' => 'A clear view of our vision, strategic areas, projects and institutional content.',
         'our_approach' => 'How we work',
         'articles' => 'Articles',
         'documents' => 'Documents',
@@ -747,7 +745,7 @@ return [
         'cms_complaint_resolution_details' => 'Resolution details',
         'cms_complaint_details' => 'Complaint details',
         'cms_complaint_confidential_note' => 'Complaint details are confidential. Share them only with authorised staff.',
-        'cms_complaint_related_project' => 'Related programme or project',
+        'cms_complaint_related_project' => 'Related project',
         'cms_complaint_location' => 'Location',
         'cms_complaint_anonymous' => 'Submitted anonymously',
         'cms_yes' => 'Yes',
@@ -1101,7 +1099,6 @@ return [
             'validation_title' => 'Review highlighted fields',
             'filters' => [
                 'pillar' => 'Strategic pillar',
-                'program' => 'Program',
                 'project_status' => 'Project stage',
                 'publication_date' => 'Publication date',
                 'category' => 'Category',
@@ -1126,10 +1123,6 @@ return [
                 'archived' => 'Archive and remove from the public website.',
             ],
         ],
-        'cms_programs_page' => [
-            'title' => 'Programs',
-            'description' => 'Manage programs, their strategic alignment, dates and featured media.',
-        ],
         'cms_projects_page' => [
             'title' => 'Projects',
             'description' => 'Manage project stages, publication workflow, relationships and featured media.',
@@ -1144,5 +1137,5 @@ return [
         ],
     ],
     'our_values' => 'Our values',
-    'strategic_areas_intro' => 'The strategic areas that structure the association\'s work and programmes.',
+    'strategic_areas_intro' => 'The strategic areas that structure the association\'s work.',
 ];

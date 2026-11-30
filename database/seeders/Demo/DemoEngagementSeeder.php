@@ -68,10 +68,10 @@ final class DemoEngagementSeeder extends Seeder
         $messages = [
             [
                 'seed' => 'contact-1',
-                'category' => 'programs',
+                'category' => 'projects',
                 'name' => 'ليلى منصور',
                 'email' => 'layla.mansour@northstar.test',
-                'subject' => 'استفسار عن برنامج التدريب الميداني',
+                'subject' => 'استفسار عن مشروع التدريب الميداني',
                 'message' => 'أود معرفة موعد الدفعة القادمة من التدريب الميداني، وهل التسجيل مفتوح للمشاركين من المناطق الريفية؟',
                 'locale' => 'ar',
                 'status' => 'in_progress',
@@ -82,8 +82,8 @@ final class DemoEngagementSeeder extends Seeder
                 'category' => 'general',
                 'name' => 'Daniel Reyes',
                 'email' => 'daniel.reyes@bayview.test',
-                'subject' => 'Request for programme overview',
-                'message' => 'Could you share an overview of the current community programmes and the criteria for participation?',
+                'subject' => 'Request for project overview',
+                'message' => 'Could you share an overview of the current community projects and the criteria for participation?',
                 'locale' => 'en',
                 'status' => 'new',
                 'at' => '2026-08-06 11:05:00',
@@ -112,7 +112,7 @@ final class DemoEngagementSeeder extends Seeder
             ],
             [
                 'seed' => 'contact-5',
-                'category' => 'programs',
+                'category' => 'projects',
                 'name' => 'مريم العبدالله',
                 'email' => 'maryam.abdullah@greenfield.test',
                 'subject' => 'تنسيق زيارة ميدانية',
@@ -127,7 +127,7 @@ final class DemoEngagementSeeder extends Seeder
                 'name' => 'Thomas Berger',
                 'email' => 'thomas.berger@westport.invalid',
                 'subject' => 'Clarification on field training requirements',
-                'message' => 'Please clarify whether previous experience is required for the field training programme and how places are allocated.',
+                'message' => 'Please clarify whether previous experience is required for the field training project and how places are allocated.',
                 'locale' => 'en',
                 'status' => 'new',
                 'at' => '2026-08-21 16:30:00',
@@ -196,7 +196,7 @@ final class DemoEngagementSeeder extends Seeder
                 'email' => 'martin.cole@riverbend.test',
                 'website' => 'https://research.riverbend.test',
                 'interest' => 'research',
-                'message' => 'We are preparing a study on recovery programmes and would welcome an institutional contribution.',
+                'message' => 'We are preparing a study on recovery projects and would welcome an institutional contribution.',
                 'locale' => 'en',
                 'status' => 'new',
                 'at' => '2026-08-15 11:50:00',
@@ -246,8 +246,8 @@ final class DemoEngagementSeeder extends Seeder
     private function seedInquiryNotes(DemoSeedManifest $manifest, array $inquiries, array $users): void
     {
         $notes = [
-            ['kind' => 'contact', 'index' => 0, 'user' => 2, 'at' => '2026-08-04 10:05:00', 'body' => 'Checked the training calendar; the next cohort starts next month. Sending the schedule to the programmes team for confirmation.'],
-            ['kind' => 'contact', 'index' => 1, 'user' => 2, 'at' => '2026-08-06 12:20:00', 'body' => 'Requested clarification on which programme areas the sender is most interested in before preparing the overview.'],
+            ['kind' => 'contact', 'index' => 0, 'user' => 2, 'at' => '2026-08-04 10:05:00', 'body' => 'Checked the training calendar; the next cohort starts next month. Sending the schedule to the projects team for confirmation.'],
+            ['kind' => 'contact', 'index' => 1, 'user' => 2, 'at' => '2026-08-06 12:20:00', 'body' => 'Requested clarification on which project areas the sender is most interested in before preparing the overview.'],
             ['kind' => 'contact', 'index' => 2, 'user' => 3, 'at' => '2026-08-09 15:10:00', 'body' => 'تم إحالة الملاحظة إلى فريق المحتوى لمراجعة ترتيب العناوين في صفحات التقارير.'],
             ['kind' => 'contact', 'index' => 3, 'user' => 3, 'at' => '2026-08-12 09:15:00', 'body' => 'Confirmed that the English report is available and approved sharing the published summary. Reply sent.'],
             ['kind' => 'contact', 'index' => 4, 'user' => 2, 'at' => '2026-08-17 11:00:00', 'body' => 'Awaiting the preferred visit date and the name of the coordinating team before arranging the field visit.'],
@@ -285,7 +285,7 @@ final class DemoEngagementSeeder extends Seeder
         $replies = [
             ['kind' => 'contact', 'index' => 0, 'recipient' => 'layla.mansour@northstar.test', 'locale' => 'ar', 'status' => 'sent', 'at' => '2026-08-04 11:30:00', 'subject' => 'رد على استفسارك حول التدريب الميداني', 'body' => 'مرحبًا ليلى، نود إبلاغك بأن الدفعة القادمة تبدأ في شهر أكتوبر، والتسجيل مفتوح للمشاركين من جميع المناطق. سنرسل تفاصيل التقديم قريبًا.'],
             ['kind' => 'contact', 'index' => 3, 'recipient' => 'amara.okafor@harborlight.test', 'locale' => 'en', 'status' => 'sent', 'at' => '2026-08-12 10:45:00', 'subject' => 'Re: Media enquiry about the annual report', 'body' => 'Dear Amara, the annual report is available in English. You are welcome to quote the published summary with attribution.'],
-            ['kind' => 'contact', 'index' => 1, 'recipient' => 'daniel.reyes@bayview.test', 'locale' => 'en', 'status' => 'pending', 'at' => '2026-08-07 09:10:00', 'subject' => 'Additional information about your programme enquiry', 'body' => 'Dear Daniel, could you let us know which programme areas you would like us to cover in the overview?'],
+            ['kind' => 'contact', 'index' => 1, 'recipient' => 'daniel.reyes@bayview.test', 'locale' => 'en', 'status' => 'pending', 'at' => '2026-08-07 09:10:00', 'subject' => 'Additional information about your project enquiry', 'body' => 'Dear Daniel, could you let us know which project areas you would like us to cover in the overview?'],
             ['kind' => 'contact', 'index' => 5, 'recipient' => 'thomas.berger@westport.invalid', 'locale' => 'en', 'status' => 'failed', 'at' => '2026-08-21 17:00:00', 'subject' => 'Re: Clarification on field training requirements', 'body' => 'Dear Thomas, previous experience is not required; places are allocated according to the published criteria and training is arranged before the first field activity.', 'error' => 'Temporary delivery failure; queued for retry.'],
             ['kind' => 'partnership', 'index' => 0, 'recipient' => 'hanan.farouk@northstar.test', 'locale' => 'en', 'status' => 'sent', 'at' => '2026-08-04 16:00:00', 'subject' => 'Re: Joint assessment proposal', 'body' => 'Dear Hanan, thank you for the proposal. Please share a short concept note so we can schedule an introductory meeting.'],
             ['kind' => 'partnership', 'index' => 2, 'recipient' => 'martin.cole@riverbend.test', 'locale' => 'en', 'status' => 'queued', 'at' => '2026-08-16 10:20:00', 'subject' => 'Regarding your research enquiry', 'body' => 'Dear Martin, we are reviewing your request and will confirm the available material for your study shortly.'],

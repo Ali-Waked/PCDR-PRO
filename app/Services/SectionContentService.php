@@ -10,7 +10,6 @@ use App\Models\DirectoryPartner;
 use App\Models\HomepageSection;
 use App\Models\HomepageSectionItem;
 use App\Models\Media;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
 use App\Models\WebsiteOrganization;
@@ -493,7 +492,6 @@ final class SectionContentService
             'article' => Article::class,
             'project' => Project::class,
             'pillar' => StrategicPillar::class,
-            'program' => Program::class,
             'partner' => DirectoryPartner::class,
             default => null,
         };

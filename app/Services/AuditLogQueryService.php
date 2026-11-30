@@ -19,7 +19,7 @@ final class AuditLogQueryService
     /** @var array<string, list<string>> */
     private const CLASS_PATTERNS = [
         'security' => ['auth.%', 'login%', 'logout%', 'password%', 'security.%', 'permission.%', 'role.%', 'audit_logs.%', 'audit_archives.%'],
-        'content' => ['content.%', 'news.%', 'program%', 'project%', 'media.%', 'pillar%', 'homepage%', 'navigation%', 'page.%'],
+        'content' => ['content.%', 'news.%', 'project%', 'media.%', 'pillar%', 'homepage%', 'navigation%', 'page.%'],
         'people' => ['user.%', 'users.%', 'inquiry%', 'contact%'],
         'system' => ['settings.%', 'platform.%', 'system.%', 'phase5.%'],
     ];

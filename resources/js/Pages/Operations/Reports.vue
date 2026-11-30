@@ -20,7 +20,6 @@ const reportForm = reactive({
     category: '',
     date_from: '',
     date_to: '',
-    program_id: '',
     project_id: '',
     location_id: '',
     status_filter: '',
@@ -121,10 +120,6 @@ function errorText(error) {
                             :error="errorText(errors.format)"
                         />
                     </div>
-                    <label class="pc-field">
-                        <span class="font-medium">{{ humanize('program_id') }}</span>
-                        <input v-model="reportForm.program_id" type="number" min="1" step="1" name="program_id" class="pc-input" />
-                    </label>
                     <label class="pc-field">
                         <span class="font-medium">{{ humanize('project_id') }}</span>
                         <input v-model="reportForm.project_id" type="number" min="1" step="1" name="project_id" class="pc-input" />

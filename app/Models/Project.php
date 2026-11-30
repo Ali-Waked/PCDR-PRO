@@ -21,7 +21,7 @@ class Project extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'program_id', 'strategic_pillar_id', 'status', 'workflow_status',
+        'strategic_pillar_id', 'status', 'workflow_status',
         'published_at', 'start_date', 'end_date', 'featured_image_id', 'display_order',
     ];
 
@@ -64,11 +64,6 @@ class Project extends Model
     public function translationForeignKey(): string
     {
         return 'project_id';
-    }
-
-    public function program(): BelongsTo
-    {
-        return $this->belongsTo(Program::class);
     }
 
     public function pillar(): BelongsTo

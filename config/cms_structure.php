@@ -3,7 +3,6 @@
 declare(strict_types=1);
 use App\Models\Article;
 use App\Models\DirectoryPartner;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
 
@@ -57,17 +56,11 @@ return [
             'label' => ['ar' => 'مجلس الإدارة', 'en' => 'Board of directors'],
             'order' => 5,
         ],
-        'areas_of_work' => [
-            'path' => '/programs',
-            'route' => 'public.programs',
-            'label' => ['ar' => 'مجالات العمل', 'en' => 'Areas of work'],
-            'order' => 6,
-        ],
         'projects' => [
-            'path' => '/programs',
-            'route' => null,
+            'path' => '/projects',
+            'route' => 'public.projects.index',
             'label' => ['ar' => 'المشاريع', 'en' => 'Projects'],
-            'order' => 7,
+            'order' => 6,
         ],
         'partners' => [
             'path' => '/partners',
@@ -181,18 +174,10 @@ return [
         'program_areas' => [
             'page' => 'home',
             'order' => 9,
-            'label' => ['ar' => 'مجالات البرامج المقترحة', 'en' => 'Suggested program areas'],
+            'label' => ['ar' => 'مجالات العمل المقترحة', 'en' => 'Suggested areas of work'],
             'content' => 'links',
             'source' => 'pillar',
-            'presentation' => 'programs',
-        ],
-        'interventions' => [
-            'page' => 'home',
-            'order' => 10,
-            'label' => ['ar' => 'البرامج والتدخلات', 'en' => 'Programs and interventions'],
-            'content' => 'links',
-            'source' => 'program',
-            'presentation' => 'programs',
+            'presentation' => 'areas',
         ],
 
         'about_intro' => [
@@ -208,15 +193,15 @@ return [
             'content' => 'organization',
         ],
         'areas_intro' => [
-            'page' => 'areas_of_work',
+            'page' => 'projects',
             'order' => 13,
             'label' => ['ar' => 'مقدمة مجالات العمل', 'en' => 'Areas of work introduction'],
             'content' => 'organization',
         ],
         'areas_list' => [
-            'page' => 'areas_of_work',
+            'page' => 'projects',
             'order' => 14,
-            'label' => ['ar' => 'قائمة البرامج والمشاريع', 'en' => 'Programs and projects'],
+            'label' => ['ar' => 'قائمة مجالات العمل', 'en' => 'Areas of work listing'],
             'content' => 'links',
             'source' => 'pillar',
         ],
@@ -291,12 +276,6 @@ return [
             'label' => ['ar' => 'الإطار الاستراتيجي', 'en' => 'Strategic framework'],
             'content' => 'inline',
         ],
-        'programs' => [
-            'page' => 'home',
-            'order' => 3,
-            'label' => ['ar' => 'البرامج', 'en' => 'Programs'],
-            'content' => 'inline',
-        ],
         'targets' => [
             'page' => 'home',
             'order' => 5,
@@ -354,7 +333,6 @@ return [
         'article' => [Article::class],
         'project' => [Project::class],
         'pillar' => [StrategicPillar::class],
-        'program' => [Program::class],
         'partner' => [DirectoryPartner::class],
     ],
 
@@ -392,13 +370,11 @@ return [
         'program_areas' => ['source' => 'pillar', 'limit' => 24],
         'areas_list' => ['source' => 'pillar', 'limit' => 24],
         'objectives' => ['source' => 'pillar', 'limit' => 24],
-        'interventions' => ['source' => 'program', 'limit' => 12],
         'partners_list' => ['source' => 'partner', 'limit' => 24],
     ],
 
     'presentation_merges' => [
         'about' => ['vision_mission', 'objectives'],
         'news' => ['latest_projects'],
-        'programs' => ['program_areas', 'interventions'],
     ],
 ];

@@ -51,7 +51,6 @@ const richFields = ['body', 'description', 'objectives', 'content']
 
 const segments = {
     'cms.pillars': 'pillars',
-    'cms.programs': 'programs',
     'cms.projects': 'projects',
     'cms.news': 'news',
     'cms.success-stories': 'success-stories',
@@ -107,13 +106,6 @@ function initialExtras() {
     const attrs = props.record?.attributes || {}
 
     switch (props.resource) {
-        case 'programs':
-            return {
-                strategic_pillar_id: attrs.strategic_pillar_id ?? '',
-                start_date: attrs.start_date ?? '',
-                end_date: attrs.end_date ?? '',
-                featured_image_id: attrs.featured_image_id ?? '',
-            }
         case 'projects':
             return {
                 strategic_goal_id: attrs.strategic_goal_id ?? attrs.strategic_pillar_id ?? '',
@@ -225,10 +217,6 @@ const mediaFields = computed(() => {
     if (['news', 'projects', 'success-stories'].includes(props.resource)) {
         return ['cover_media_id']
     }
-    if (props.resource === 'programs') {
-        return ['featured_image_id']
-    }
-
     return []
 })
 
@@ -242,7 +230,6 @@ function mediaFieldAccept() {
 
 const relationOptions = computed(() => ({
     pillars: (props.options?.pillars ?? []).map((item) => ({ value: item.id, label: item.label })),
-    programs: (props.options?.programs ?? []).map((item) => ({ value: item.id, label: item.label })),
     newsCategories: (props.options?.categories ?? []).map((item) => ({ value: item.id, label: item.label })),
     projectStatuses: props.options?.projectStatuses ?? [],
     tags: (props.options?.tags ?? []).map((item) => ({ value: item.id, label: item.label })),
@@ -702,28 +689,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                             :description="t('ui.dashboard_editorial')"
                         >
                             <div class="pc-form-grid">
-                                <template v-if="resource === 'programs'">
-                                    <div class="pc-field">
-                                        <SelectionControl
-                                            v-model="form.strategic_pillar_id"
-                                            :label="t('nav.pillars')"
-                                            :options="relationOptions.pillars"
-                                            :placeholder="t('cms_optional')"
-                                            :error="form.errors.strategic_pillar_id || ''"
-                                            clearable
-                                            :searchable="relationOptions.pillars.length > 6"
-                                        />
-                                    </div>
-                                    <label class="pc-field">
-                                        <span class="pc-label">{{ t('start') }}</span>
-                                        <input v-model="form.start_date" class="pc-input" type="date" dir="ltr">
-                                    </label>
-                                    <label class="pc-field">
-                                        <span class="pc-label">{{ t('end') }}</span>
-                                        <input v-model="form.end_date" class="pc-input" type="date" dir="ltr">
-                                    </label>
-                                </template>
-
                                 <template v-if="resource === 'projects'">
                                     <div class="pc-field">
                                         <SelectionControl

@@ -4,6 +4,8 @@
 **الجمهور:** المطوّرون ومديرو الوصول التقني
 **الحالة:** وثيقة تقنية فقط؛ لا تمنح صلاحية اعتماد مؤسسي.
 
+> **إزالة وحدة البرامج (2026-11-30):** لم تعد صلاحيات `programs.*` معرّفة. المشاريع (`projects.*`) والمحور المحايد `areas` هما المرجع الحالي؛ راجع `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 ---
 
 ## 1. المبدأ الحاكم
@@ -43,7 +45,7 @@
 
 ## 4. صلاحيات CMS المستخدمة
 
-- عرض المحتوى: `news.view`, `programs.view`, `projects.view`, `pillars.view`, `publications.view`, `media.view`
+- عرض المحتوى: `news.view`, `projects.view`, `pillars.view`, `publications.view`, `media.view`
 - التحرير: `news.create/update/publish/unpublish` ونظائرها لوحدات المحتوى
 - الوسائط: `media.upload`, `media.update`, `media.delete`
 - الاستفسارات: `inquiries.view`, `inquiries.view_assigned`, `inquiries.update`, `inquiries.assign`, `inquiries.add_internal_note`, `inquiries.reply`

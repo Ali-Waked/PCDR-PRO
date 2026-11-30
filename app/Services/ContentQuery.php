@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\Page;
-use App\Models\Program;
 use App\Models\Project;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,21 +59,11 @@ final class ContentQuery
             ->get();
     }
 
-    public function publishedPrograms(int $limit = 12): Collection
-    {
-        return Program::query()
-            ->published()
-            ->with('translations', 'pillar.translations', 'featuredImage')
-            ->orderBy('display_order')
-            ->limit($limit)
-            ->get();
-    }
-
     public function publishedProjects(int $limit = 12): Collection
     {
         return Project::query()
             ->published()
-            ->with('translations', 'program.translations', 'pillar.translations', 'featuredImage')
+            ->with('translations', 'pillar.translations', 'featuredImage')
             ->orderBy('display_order')
             ->limit($limit)
             ->get();

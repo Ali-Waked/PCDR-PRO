@@ -1,5 +1,7 @@
 # PCDR PRO — Homepage Redesign Implementation Report
 
+> **Programs module removed (2026-11-30):** Programs records and section keys below are historical; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Date:** 2026-11-26
 **Workspace:** `/root/PCDR/pcdr-pro`
 **Contract:** `docs/redesign/ARCHITECTURE_INTEGRATION_PLAN.md`

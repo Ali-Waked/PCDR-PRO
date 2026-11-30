@@ -1,5 +1,7 @@
 # Editorial content rebuild
 
+> **Programs module removed (2026-11-30):** Projects now use `projects.*`; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 News, Projects and Success Stories now share one bilingual authoring contract while
 keeping the authoritative CMS tables as the only public source of truth.
 
@@ -34,7 +36,7 @@ identify the locale and field, for example
 | Module | Required module fields | Optional module fields | Permissions |
 | --- | --- | --- | --- |
 | News | publication date | authoritative strategic goal, cover image, featured flag | `news.*` |
-| Projects | start date, end date with valid range, lifecycle status | authoritative strategic goal, cover image | `programs.*` |
+| Projects | start date, end date with valid range, lifecycle status | authoritative strategic goal, cover image | `projects.*` |
 | Success Stories | none beyond the shared bilingual fields | cover image, featured flag | `homepage.view` for reads; `homepage.update` for every write |
 
 Projects have no featured field. Success Stories have no strategic goal. No new

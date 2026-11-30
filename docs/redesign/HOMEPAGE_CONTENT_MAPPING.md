@@ -1,5 +1,7 @@
 # PCDR PRO — Homepage Content Mapping
 
+> **Programs module removed (2026-11-30):** `Program` entities and `programs` items below are historical; pillar axes are now seeded into neutral `areas`. See `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Phase:** 2/5 — Design-to-backend content classification
 **Date:** 2026-11-26
 **Status:** Draft aligned to the supplied homepage and the existing data model

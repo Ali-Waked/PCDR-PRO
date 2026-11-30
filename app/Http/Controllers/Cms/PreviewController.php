@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Cms;
 
 use App\Http\Controllers\Controller;
 use App\Models\Article;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\SuccessStory;
 use App\Services\CmsAccess;
@@ -29,15 +28,9 @@ final class PreviewController extends Controller
             'shortDescription' => 'excerpt',
             'content' => 'body',
         ],
-        'programs' => [
-            'model' => Program::class,
-            'permission' => 'programs.view',
-            'shortDescription' => 'summary',
-            'content' => 'description',
-        ],
         'projects' => [
             'model' => Project::class,
-            'permission' => 'programs.view',
+            'permission' => 'projects.view',
             'shortDescription' => 'summary',
             'content' => 'description',
         ],

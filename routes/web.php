@@ -32,7 +32,6 @@ use App\Http\Controllers\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Cms\MediaPickerController;
 use App\Http\Controllers\Cms\PillarController as CmsPillarController;
 use App\Http\Controllers\Cms\PreviewController;
-use App\Http\Controllers\Cms\ProgramController as CmsProgramController;
 use App\Http\Controllers\Cms\ProjectController as CmsProjectController;
 use App\Http\Controllers\Cms\RichTextMediaController;
 use App\Http\Controllers\Cms\SectionContentController;
@@ -54,7 +53,6 @@ use App\Http\Controllers\Public\MediaCenterController;
 use App\Http\Controllers\Public\MediaChildController;
 use App\Http\Controllers\Public\MediaController;
 use App\Http\Controllers\Public\PartnersController;
-use App\Http\Controllers\Public\ProgramsController;
 use App\Http\Controllers\Public\PublicBoardController;
 use App\Http\Controllers\Public\RobotsController;
 use App\Http\Controllers\Public\SitemapController;
@@ -123,7 +121,6 @@ Route::prefix('{locale}')
         // generates the identical localized URL.
         Route::match(['HEAD'], '/about/board', [PublicBoardController::class, 'index'])
             ->name('public.about.board');
-        Route::get('/programs', [ProgramsController::class, 'index'])->name('public.programs');
         Route::get('/media', [MediaCenterController::class, 'index'])->name('public.media.center');
         Route::get('/media/news', [MediaChildController::class, 'news'])->name('public.media.news');
         Route::get('/media/albums', [PublicGalleryController::class, 'index'])->name('public.media.albums');
@@ -257,15 +254,7 @@ Route::prefix('{locale}')
                     Route::post('/pillars/{content}/status', [CmsPillarController::class, 'status'])->name('pillars.status');
                 });
 
-                Route::middleware('cms:programs.view')->group(function (): void {
-                    Route::get('/programs', [CmsProgramController::class, 'index'])->name('programs.index');
-                    Route::get('/programs/create', [CmsProgramController::class, 'create'])->name('programs.create');
-                    Route::post('/programs', [CmsProgramController::class, 'store'])->name('programs.store');
-                    Route::get('/programs/{content}/edit', [CmsProgramController::class, 'edit'])->name('programs.edit');
-                    Route::put('/programs/{content}', [CmsProgramController::class, 'update'])->name('programs.update');
-                    Route::delete('/programs/{content}', [CmsProgramController::class, 'destroy'])->name('programs.destroy');
-                    Route::post('/programs/{content}/status', [CmsProgramController::class, 'status'])->name('programs.status');
-
+                Route::middleware('cms:projects.view')->group(function (): void {
                     Route::get('/projects', [CmsProjectController::class, 'index'])->name('projects.index');
                     Route::get('/projects/create', [CmsProjectController::class, 'create'])->name('projects.create');
                     Route::post('/projects', [CmsProjectController::class, 'store'])->name('projects.store');

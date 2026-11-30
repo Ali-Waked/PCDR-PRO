@@ -8,7 +8,7 @@ use App\Enums\ProjectStatus;
 
 final class ProjectRequest extends EditorialContentRequest
 {
-    protected string $permission = 'programs.update';
+    protected string $permission = 'projects.update';
 
     /** @var list<string> */
     protected array $extraFields = [

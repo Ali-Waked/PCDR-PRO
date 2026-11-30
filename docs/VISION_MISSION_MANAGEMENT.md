@@ -28,11 +28,11 @@ These were the published values in `config/website.php` before integration. They
 
 ### Arabic Mission (`الرسالة`)
 
-`تنسيق الجهود الإنسانية وتعزيز الشراكات المحلية والدولية، وتقديم الاستجابات الإغاثية والتنموية المتكاملة، وتمكين الفئات الأكثر هشاشة، وتحسين الظروف المعيشية للأسر المتضررة والفقيرة، من خلال برامج مهنية ومستدامة تقوم على المشاركة المجتمعية والشفافية والمساءلة.`
+`تنسيق الجهود الإنسانية وتعزيز الشراكات المحلية والدولية، وتقديم الاستجابات الإغاثية والتنموية المتكاملة، وتمكين الفئات الأكثر هشاشة، وتحسين الظروف المعيشية للأسر المتضررة والفقيرة، من خلال مشاريع مهنية ومستدامة تقوم على المشاركة المجتمعية والشفافية والمساءلة.`
 
 ### English Mission (`Our mission`)
 
-`To coordinate humanitarian efforts, strengthen local and international partnerships, deliver integrated relief and development responses, empower the most vulnerable groups and improve the living conditions of affected and poor families through professional and sustainable programmes founded on community participation, transparency and accountability.`
+`To coordinate humanitarian efforts, strengthen local and international partnerships, deliver integrated relief and development responses, empower the most vulnerable groups and improve the living conditions of affected and poor families through professional and sustainable projects founded on community participation, transparency and accountability.`
 
 Supporting display copy discovered with the page:
 

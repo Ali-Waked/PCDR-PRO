@@ -1,5 +1,7 @@
 # PCDR PRO — Seed Data Register
 
+> **Programs module removed (2026-11-30):** `programs` section rows below are historical; `axis-*` items are now seeded into `areas`. See `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Date:** 2026-11-26
 **Scope:** Homepage seed content introduced or retained by the redesign.
 **Governance:** `NOT CLEARED`. Seeding technical capability is not institutional approval of the wording, targets or placeholders as published fact.

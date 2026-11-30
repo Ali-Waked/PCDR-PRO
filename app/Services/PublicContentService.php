@@ -6,8 +6,6 @@ namespace App\Services;
 
 use App\Models\Article;
 use App\Models\Media;
-use App\Models\Program;
-use App\Models\Project;
 use App\Models\StrategicPillar;
 use App\Models\WebsiteOrganization;
 use App\Support\MediaUrl;
@@ -195,51 +193,6 @@ final class PublicContentService
     /**
      * @return array<string, mixed>
      */
-    public function programs(string $locale, ?string $area = null): array
-    {
-        $goals = $this->publishedGoals($locale);
-        $filter = trim((string) $area);
-        $matched = $filter === '' ? null : collect($goals)->first(
-            static fn (array $goal): bool => (string) $goal['id'] === $filter,
-        );
-
-        $query = Program::query()
-            ->published()
-            ->whereHas('pillar', static fn (Builder $query): Builder => $query->published())
-            ->with([
-                'translations',
-                'pillar.translations',
-                'featuredImage',
-                'projects' => static fn (Builder|HasMany $query): Builder|HasMany => $query
-                    ->published()
-                    ->with(['translations', 'featuredImage'])
-                    ->orderBy('display_order')
-                    ->orderBy('id'),
-            ]);
-
-        if ($filter !== '') {
-            $query->whereHas('pillar', static function (Builder $query) use ($filter): void {
-                $query->published()->where('id', ctype_digit($filter) ? (int) $filter : 0);
-            });
-        }
-
-        $programs = $query
-            ->orderBy('display_order')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (Program $program): array => $this->serializeProgram($program, $locale))
-            ->all();
-
-        return [
-            'areas' => $goals,
-            'programs' => $programs,
-            'activeArea' => $matched['id'] ?? null,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     public function mediaCenter(string $locale): array
     {
         $articles = Article::query()
@@ -311,8 +264,7 @@ final class PublicContentService
 
     /**
      * Published strategic goals, ordered by their CMS display order. The
-     * returned array is the single source for the public goals cards and the
-     * programme area filters.
+     * returned array is the single source for the public goals cards.
      *
      * @return list<array{id: int, order: int, title: string, description: string}>
      */
@@ -348,45 +300,6 @@ final class PublicContentService
         foreach ($locales as $locale) {
             Cache::forget(self::goalsCacheKey($locale));
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function serializeProgram(Program $program, string $locale): array
-    {
-        $pillar = $program->pillar;
-        $pillarIsPublic = $pillar !== null && $pillar->isPublished();
-
-        return [
-            'id' => (int) $program->id,
-            'title' => $program->t('title', $locale),
-            'summary' => $program->t('summary', $locale) ?: $program->t('description', $locale),
-            'description' => RichText::render($program->t('description', $locale), $locale),
-            'readingTime' => ReadingTime::minutes($program->t('description', $locale), $locale),
-            'startDate' => $program->start_date?->toISOString(),
-            'endDate' => $program->end_date?->toISOString(),
-            'publishedAt' => $program->published_at?->toISOString(),
-            'area' => $pillarIsPublic ? [
-                'id' => (int) $pillar->id,
-                'title' => (string) $pillar->t('title', $locale),
-            ] : null,
-            'image' => $this->serializeMedia($program->featuredImage, $locale),
-            'projects' => $program->relationLoaded('projects')
-                ? $program->projects->map(fn (Project $project): array => [
-                    'id' => (int) $project->id,
-                    'title' => $project->t('title', $locale),
-                    'summary' => $project->t('summary', $locale) ?: $project->t('description', $locale),
-                    'readingTime' => ReadingTime::minutes($project->t('description', $locale), $locale),
-                    'status' => $project->status?->value,
-                    'statusLabel' => $project->status?->label($locale),
-                    'startDate' => $project->start_date?->toISOString(),
-                    'endDate' => $project->end_date?->toISOString(),
-                    'publishedAt' => $project->published_at?->toISOString(),
-                    'image' => $this->serializeMedia($project->featuredImage, $locale),
-                ])->all()
-                : [],
-        ];
     }
 
     /**

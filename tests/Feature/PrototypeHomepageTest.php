@@ -21,7 +21,7 @@ final class PrototypeHomepageTest extends TestCase
         'hero',
         'ticker',
         'impact',
-        'programs',
+        'areas',
         'news',
         'albums',
         'about',
@@ -59,7 +59,7 @@ final class PrototypeHomepageTest extends TestCase
                 ->where('sections.0.key', 'hero')
                 ->where('sections.1.key', 'ticker')
                 ->where('sections.2.key', 'impact')
-                ->where('sections.3.key', 'programs')
+                ->where('sections.3.key', 'areas')
                 ->where('sections.4.key', 'news')
                 ->where('sections.5.key', 'albums')
                 ->where('sections.6.key', 'about')

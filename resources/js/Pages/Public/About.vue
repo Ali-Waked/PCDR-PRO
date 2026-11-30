@@ -37,7 +37,7 @@ const COPY = {
         boardAnchor: 'المجلس',
         contact: 'تواصل معنا',
         partners: 'شركاؤنا',
-        programs: 'برامجنا',
+        projects: 'مشاريعنا',
     },
     en: {
         skip: 'Skip to content',
@@ -59,7 +59,7 @@ const COPY = {
         boardAnchor: 'Board',
         contact: 'Contact us',
         partners: 'Our partners',
-        programs: 'Our programmes',
+        projects: 'Our projects',
     },
 }
 
@@ -137,7 +137,7 @@ const anchors = computed(() => [
                         <h2 id="about-overview-title" class="about-section-title">{{ overview.title || copy.overview }}</h2>
                         <p class="about-prose">{{ overview.body || heroBody }}</p>
                         <div class="about-actions">
-                            <Link class="about-button" :href="localPath('programs')">{{ copy.programs }}</Link>
+                            <Link class="about-button" :href="localPath('projects')">{{ copy.projects }}</Link>
                             <Link class="about-button about-button--ghost" :href="localPath('partners')">{{ copy.partners }}</Link>
                         </div>
                     </div>

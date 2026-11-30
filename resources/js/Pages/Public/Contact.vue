@@ -45,7 +45,7 @@ const COPY = {
         successTitle: 'تم إرسال رسالتكم',
         successBody: 'شكراً لتواصلكم معنا. سنراجع رسالتكم ونردّ عليكم قريباً.',
         another: 'إرسال رسالة أخرى',
-        programs: 'برامجنا',
+        projects: 'مشاريعنا',
         complaints: 'تقديم شكوى',
         required: 'مطلوب',
     },
@@ -77,7 +77,7 @@ const COPY = {
         successTitle: 'Your message has been sent',
         successBody: 'Thank you for contacting us. We will review your message and reply soon.',
         another: 'Send another message',
-        programs: 'Our programmes',
+        projects: 'Our projects',
         complaints: 'Submit a complaint',
         required: 'Required',
     },
@@ -175,7 +175,7 @@ function submit() {
                 <template #description>{{ copy.lead }}</template>
                 <template #meta>
                     <nav class="contact-quick" :aria-label="copy.eyebrow">
-                        <Link :href="localPath('programs')">{{ copy.programs }}</Link>
+                        <Link :href="localPath('projects')">{{ copy.projects }}</Link>
                         <Link :href="localPath('complaints')">{{ copy.complaints }}</Link>
                     </nav>
                 </template>

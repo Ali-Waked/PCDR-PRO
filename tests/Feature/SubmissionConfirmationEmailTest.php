@@ -174,7 +174,7 @@ final class SubmissionConfirmationEmailTest extends TestCase
                 && str_contains($mail->emailSubject, 'We received your message')
                 && str_contains($mail->renderedBody, 'Contact Sender')
                 && ! str_contains($mail->renderedBody, $reference)
-                && ! str_contains($mail->renderedBody, 'Programme question');
+                && ! str_contains($mail->renderedBody, 'Project question');
         });
 
         $log = EmailDeliveryLog::query()->where('purpose', 'contact_confirmation')->firstOrFail();
@@ -321,8 +321,8 @@ final class SubmissionConfirmationEmailTest extends TestCase
         return array_merge([
             'name' => 'Contact Sender',
             'email' => 'contact@example.test',
-            'subject' => 'Programme question',
-            'message' => 'I would like to know more about your programmes.',
+            'subject' => 'Project question',
+            'message' => 'I would like to know more about your projects.',
             'locale' => self::LOCALE,
         ], $overrides);
     }

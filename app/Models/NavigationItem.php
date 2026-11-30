@@ -81,7 +81,7 @@ class NavigationItem extends Model
         // kept as aliases so existing database rows also resolve to the new
         // independent pages instead of aggregate-page fragments.
         $aliases = [
-            'programs' => 'areas_of_work',
+            'areas_of_work' => 'projects',
             'media' => 'media_center',
             'vision' => 'about_vision',
             'objectives' => 'about_objectives',

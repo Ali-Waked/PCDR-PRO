@@ -1,5 +1,7 @@
 # PCDR PRO — Route Inventory
 
+> **Programs module removed (2026-11-30):** `public.programs.*` rows below are historical; the active public destination is `/projects`. See `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Date:** 2026-11-26 (baseline); current-state notes added 2026-11-28
 **Source:** Baseline `php artisan route:list --json` (490 routes), `routes/web.php`, `routes/operations.php`, `routes/phase5.php`, `bootstrap/app.php`, controllers and policies. Current verification: `php artisan route:list --except-vendor --json` (457 application routes, zero publication-named routes).
 **Governance:** `NOT CLEARED`. This inventory is technical and does not approve ADRs, close open questions, or authorize Phase 6.

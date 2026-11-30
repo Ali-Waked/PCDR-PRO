@@ -682,7 +682,6 @@ return [
         'board' => 'مجلس الإدارة',
         'board_terms' => 'دورات المجلس',
         'board_members' => 'أعضاء المجلس',
-        'programs' => 'البرامج',
         'projects' => 'المشاريع',
         'news' => 'الأخبار',
         'success_stories' => 'قصص النجاح',
@@ -830,7 +829,6 @@ return [
         ],
         'kpis' => [
             'published_news' => 'الأخبار المنشورة',
-            'active_programs' => 'البرامج النشطة',
             'active_projects' => 'المشاريع النشطة',
             'public_media' => 'الوسائط العامة',
             'new_inquiries' => 'الطلبات الجديدة',
@@ -838,7 +836,6 @@ return [
         ],
         'content' => [
             'news' => 'الأخبار',
-            'programs' => 'البرامج',
             'projects' => 'المشاريع',
             'pillars' => 'الأهداف الاستراتيجية',
             'board' => 'مجلس الإدارة',

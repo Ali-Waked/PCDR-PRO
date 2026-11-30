@@ -1,5 +1,7 @@
 # PCDR PRO — Homepage Test Report
 
+> **Programs module removed (2026-11-30):** the `programs` section below is historical; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Date:** 2026-11-26  
 **Scope:** Approved homepage implementation, CMS integration, public API, content safety and pinned-file integrity.  
 **Governance:** `NOT CLEARED`. This report records verification only. It does not approve ADR-001–017, close OQ-24–29, mark OQ-49 resolved, authorize Phase 6, or deploy.

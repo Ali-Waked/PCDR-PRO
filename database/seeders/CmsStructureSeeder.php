@@ -91,7 +91,8 @@ final class CmsStructureSeeder extends Seeder
         $this->moveItems('about', 'vision_mission', fn (HomepageSectionItem $item): bool => in_array($item->item_key, ['mission', 'vision'], true)
             || str_starts_with((string) $item->item_key, 'value-'));
         $this->moveItems('about', 'objectives', fn (HomepageSectionItem $item): bool => str_starts_with((string) $item->item_key, 'objective-'));
-        $this->moveItems('programs', 'program_areas', fn (HomepageSectionItem $item): bool => str_starts_with((string) $item->item_key, 'axis-'));
+        // Axis items stay in the neutral "areas" homepage section: moving them
+        // to the removed Programs-owned section would strip pillar content.
         $this->moveItems('news', 'latest_projects', fn (HomepageSectionItem $item): bool => $item->tab === 'projects'
             || str_starts_with((string) $item->item_key, 'project-'));
     }

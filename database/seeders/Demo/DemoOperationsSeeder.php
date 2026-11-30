@@ -72,14 +72,14 @@ final class DemoOperationsSeeder extends Seeder
         ['code' => 'INV-010', 'category' => 'other', 'unit' => 'unit', 'sku' => 'SKU-INV-010', 'threshold' => '10.000', 'status' => 'inactive'],
     ];
 
-    /** @var list<array{code: string, category: string, program: int, project: int, location: int, planned_start: string, planned_end: string, actual_start: string|null, actual_end: string|null, planned_reach: int, verified_reach: int, status: string}> */
+    /** @var list<array{code: string, category: string, project: int, location: int, planned_start: string, planned_end: string, actual_start: string|null, actual_end: string|null, planned_reach: int, verified_reach: int, status: string}> */
     private const INTERVENTIONS = [
-        ['code' => 'INT-001', 'category' => 'relief', 'program' => 1, 'project' => 1, 'location' => 2, 'planned_start' => '2026-08-25', 'planned_end' => '2026-10-20', 'actual_start' => '2026-08-28', 'actual_end' => null, 'planned_reach' => 450, 'verified_reach' => 320, 'status' => 'active'],
-        ['code' => 'INT-002', 'category' => 'livelihood', 'program' => 2, 'project' => 2, 'location' => 3, 'planned_start' => '2026-08-26', 'planned_end' => '2026-11-15', 'actual_start' => '2026-08-30', 'actual_end' => null, 'planned_reach' => 180, 'verified_reach' => 120, 'status' => 'active'],
-        ['code' => 'INT-003', 'category' => 'protection', 'program' => 3, 'project' => 3, 'location' => 4, 'planned_start' => '2026-09-15', 'planned_end' => '2026-12-10', 'actual_start' => null, 'actual_end' => null, 'planned_reach' => 220, 'verified_reach' => 0, 'status' => 'on_hold'],
-        ['code' => 'INT-004', 'category' => 'water_sanitation', 'program' => 4, 'project' => 4, 'location' => 5, 'planned_start' => '2026-08-01', 'planned_end' => '2026-09-15', 'actual_start' => '2026-08-03', 'actual_end' => '2026-08-30', 'planned_reach' => 600, 'verified_reach' => 575, 'status' => 'completed'],
-        ['code' => 'INT-005', 'category' => 'education', 'program' => 5, 'project' => 5, 'location' => 6, 'planned_start' => '2026-07-01', 'planned_end' => '2026-08-30', 'actual_start' => '2026-07-05', 'actual_end' => '2026-08-28', 'planned_reach' => 300, 'verified_reach' => 290, 'status' => 'archived'],
-        ['code' => 'INT-006', 'category' => 'health', 'program' => 6, 'project' => 6, 'location' => 7, 'planned_start' => '2026-09-20', 'planned_end' => '2026-10-30', 'actual_start' => null, 'actual_end' => null, 'planned_reach' => 150, 'verified_reach' => 0, 'status' => 'cancelled'],
+        ['code' => 'INT-001', 'category' => 'relief', 'project' => 1, 'location' => 2, 'planned_start' => '2026-08-25', 'planned_end' => '2026-10-20', 'actual_start' => '2026-08-28', 'actual_end' => null, 'planned_reach' => 450, 'verified_reach' => 320, 'status' => 'active'],
+        ['code' => 'INT-002', 'category' => 'livelihood', 'project' => 2, 'location' => 3, 'planned_start' => '2026-08-26', 'planned_end' => '2026-11-15', 'actual_start' => '2026-08-30', 'actual_end' => null, 'planned_reach' => 180, 'verified_reach' => 120, 'status' => 'active'],
+        ['code' => 'INT-003', 'category' => 'protection', 'project' => 3, 'location' => 4, 'planned_start' => '2026-09-15', 'planned_end' => '2026-12-10', 'actual_start' => null, 'actual_end' => null, 'planned_reach' => 220, 'verified_reach' => 0, 'status' => 'on_hold'],
+        ['code' => 'INT-004', 'category' => 'water_sanitation', 'project' => 4, 'location' => 5, 'planned_start' => '2026-08-01', 'planned_end' => '2026-09-15', 'actual_start' => '2026-08-03', 'actual_end' => '2026-08-30', 'planned_reach' => 600, 'verified_reach' => 575, 'status' => 'completed'],
+        ['code' => 'INT-005', 'category' => 'education', 'project' => 5, 'location' => 6, 'planned_start' => '2026-07-01', 'planned_end' => '2026-08-30', 'actual_start' => '2026-07-05', 'actual_end' => '2026-08-28', 'planned_reach' => 300, 'verified_reach' => 290, 'status' => 'archived'],
+        ['code' => 'INT-006', 'category' => 'health', 'project' => 6, 'location' => 7, 'planned_start' => '2026-09-20', 'planned_end' => '2026-10-30', 'actual_start' => null, 'actual_end' => null, 'planned_reach' => 150, 'verified_reach' => 0, 'status' => 'cancelled'],
     ];
 
     /** @var list<array{code: string, project: int, intervention: int, location: int, activity_type: string, planned_start: string, planned_end: string, actual_start: string|null, actual_end: string|null, progress: int, status: string}> */
@@ -161,7 +161,7 @@ final class DemoOperationsSeeder extends Seeder
     /** @var list<array{code: string, partner_type: string, organization_type: string, relationship_status: string, internal_notes: string}> */
     private const PARTNERS = [
         ['code' => 'PART-001', 'partner_type' => 'partner', 'organization_type' => 'local_cooperative', 'relationship_status' => 'contacted', 'internal_notes' => 'جهة تعاون محلية تدعم التنسيق الميداني.'],
-        ['code' => 'PART-002', 'partner_type' => 'donor', 'organization_type' => 'donor_office', 'relationship_status' => 'contacted', 'internal_notes' => 'مكتب مانح متعاون مع برامج الأمن الغذائي.'],
+        ['code' => 'PART-002', 'partner_type' => 'donor', 'organization_type' => 'donor_office', 'relationship_status' => 'contacted', 'internal_notes' => 'مكتب مانح متعاون مع مشاريع الأمن الغذائي.'],
         ['code' => 'PART-003', 'partner_type' => 'partner', 'organization_type' => 'community_circle', 'relationship_status' => 'potential', 'internal_notes' => 'حلقة مجتمعية تشارك في مراجعة الجولات الميدانية.'],
         ['code' => 'PART-004', 'partner_type' => 'both', 'organization_type' => 'technical_circle', 'relationship_status' => 'in_discussion', 'internal_notes' => 'جهة متخصصة لتقديم الدعم التقني وبناء القدرات.'],
         ['code' => 'PART-005', 'partner_type' => 'partner', 'organization_type' => 'logistics_circle', 'relationship_status' => 'active', 'internal_notes' => 'شريك متعاون لنقل المواد بين المخازن ونقاط التوزيع.'],
@@ -188,14 +188,14 @@ final class DemoOperationsSeeder extends Seeder
         ['reference' => 'GO-005', 'partner' => 4, 'category' => 'education', 'min_amount' => '8000.00', 'max_amount' => '45000.00', 'opens_at' => '2026-09-15', 'closes_at' => '2026-11-20', 'status' => 'open'],
     ];
 
-    /** @var list<array{code: string, opportunity: int, program: int, project: int, budget_amount: string, deadline: string, status: string}> */
+    /** @var list<array{code: string, opportunity: int, project: int, budget_amount: string, deadline: string, status: string}> */
     private const GRANT_PROPOSALS = [
-        ['code' => 'GP-001', 'opportunity' => 1, 'program' => 1, 'project' => 1, 'budget_amount' => '72000.00', 'deadline' => '2026-10-10', 'status' => 'identified'],
-        ['code' => 'GP-002', 'opportunity' => 2, 'program' => 2, 'project' => 2, 'budget_amount' => '26000.00', 'deadline' => '2026-10-25', 'status' => 'under_assessment'],
-        ['code' => 'GP-003', 'opportunity' => 3, 'program' => 3, 'project' => 3, 'budget_amount' => '88000.00', 'deadline' => '2026-09-05', 'status' => 'drafting'],
-        ['code' => 'GP-004', 'opportunity' => 5, 'program' => 4, 'project' => 4, 'budget_amount' => '39000.00', 'deadline' => '2026-11-10', 'status' => 'internal_review'],
-        ['code' => 'GP-005', 'opportunity' => 1, 'program' => 5, 'project' => 5, 'budget_amount' => '54000.00', 'deadline' => '2026-10-12', 'status' => 'submitted'],
-        ['code' => 'GP-006', 'opportunity' => 2, 'program' => 6, 'project' => 6, 'budget_amount' => '21000.00', 'deadline' => '2026-10-20', 'status' => 'awarded'],
+        ['code' => 'GP-001', 'opportunity' => 1, 'project' => 1, 'budget_amount' => '72000.00', 'deadline' => '2026-10-10', 'status' => 'identified'],
+        ['code' => 'GP-002', 'opportunity' => 2, 'project' => 2, 'budget_amount' => '26000.00', 'deadline' => '2026-10-25', 'status' => 'under_assessment'],
+        ['code' => 'GP-003', 'opportunity' => 3, 'project' => 3, 'budget_amount' => '88000.00', 'deadline' => '2026-09-05', 'status' => 'drafting'],
+        ['code' => 'GP-004', 'opportunity' => 5, 'project' => 4, 'budget_amount' => '39000.00', 'deadline' => '2026-11-10', 'status' => 'internal_review'],
+        ['code' => 'GP-005', 'opportunity' => 1, 'project' => 5, 'budget_amount' => '54000.00', 'deadline' => '2026-10-12', 'status' => 'submitted'],
+        ['code' => 'GP-006', 'opportunity' => 2, 'project' => 6, 'budget_amount' => '21000.00', 'deadline' => '2026-10-20', 'status' => 'awarded'],
     ];
 
     /** @var list<array{reference: string, donor: int, proposal: int, project: int, amount: string, start_date: string, end_date: string, status: string}> */
@@ -206,12 +206,12 @@ final class DemoOperationsSeeder extends Seeder
         ['reference' => 'GA-004', 'donor' => 2, 'proposal' => 2, 'project' => 2, 'amount' => '24000.00', 'start_date' => '2026-11-01', 'end_date' => '2027-04-30', 'status' => 'draft'],
     ];
 
-    /** @var list<array{code: string, program: int, project: int, status: string, theory_of_change: string}> */
+    /** @var list<array{code: string, project: int, status: string, theory_of_change: string}> */
     private const RESULTS_FRAMEWORKS = [
-        ['code' => 'RF-001', 'program' => 1, 'project' => 1, 'status' => 'active', 'theory_of_change' => 'إذا توفرت مواد الإغاثة في الوقت المناسب فإن جودة التوزيع تتحسن.'],
-        ['code' => 'RF-002', 'program' => 2, 'project' => 2, 'status' => 'active', 'theory_of_change' => 'إذا تحسنت إجراءات التنسيق الميداني فإن تنفيذ الأنشطة يصبح أكثر انتظاما.'],
-        ['code' => 'RF-003', 'program' => 3, 'project' => 4, 'status' => 'draft', 'theory_of_change' => 'إذا تم توثيق الملاحظات غير المحددة الهوية فإن قرارات الجودة تصبح أكثر وضوحا.'],
-        ['code' => 'RF-004', 'program' => 5, 'project' => 5, 'status' => 'archived', 'theory_of_change' => 'إذا استخدمت مؤشرات موحدة فإن مقارنة الجولات تصبح ممكنة.'],
+        ['code' => 'RF-001', 'project' => 1, 'status' => 'active', 'theory_of_change' => 'إذا توفرت مواد الإغاثة في الوقت المناسب فإن جودة التوزيع تتحسن.'],
+        ['code' => 'RF-002', 'project' => 2, 'status' => 'active', 'theory_of_change' => 'إذا تحسنت إجراءات التنسيق الميداني فإن تنفيذ الأنشطة يصبح أكثر انتظاما.'],
+        ['code' => 'RF-003', 'project' => 4, 'status' => 'draft', 'theory_of_change' => 'إذا تم توثيق الملاحظات غير المحددة الهوية فإن قرارات الجودة تصبح أكثر وضوحا.'],
+        ['code' => 'RF-004', 'project' => 5, 'status' => 'archived', 'theory_of_change' => 'إذا استخدمت مؤشرات موحدة فإن مقارنة الجولات تصبح ممكنة.'],
     ];
 
     /** @var list<array{code: string, start_date: string, end_date: string, status: string}> */
@@ -251,12 +251,12 @@ final class DemoOperationsSeeder extends Seeder
         ['code' => 'EVAL-004', 'project' => 4, 'evaluation_type' => 'impact', 'status' => 'planned'],
     ];
 
-    /** @var list<array{code: string, assessment_type: string, need_category: string, methodology_type: string, target_population_definition: string, location: int, program: int, project: int, status: string}> */
+    /** @var list<array{code: string, assessment_type: string, need_category: string, methodology_type: string, target_population_definition: string, location: int, project: int, status: string}> */
     private const ASSESSMENTS = [
-        ['code' => 'ASM-001', 'assessment_type' => 'assessment', 'need_category' => 'food_security', 'methodology_type' => 'field_interviews', 'target_population_definition' => 'فئة المشاركين في الأنشطة الميدانية.', 'location' => 2, 'program' => 1, 'project' => 1, 'status' => 'draft'],
-        ['code' => 'ASM-002', 'assessment_type' => 'research', 'need_category' => 'service_quality', 'methodology_type' => 'desk_review', 'target_population_definition' => 'سجلات مجهولة الهوية ضمن نطاق المراجعة.', 'location' => 3, 'program' => 2, 'project' => 2, 'status' => 'under_review'],
-        ['code' => 'ASM-003', 'assessment_type' => 'assessment', 'need_category' => 'shelter', 'methodology_type' => 'site_observation', 'target_population_definition' => 'مواقع محددة للمراجعة الميدانية.', 'location' => 4, 'program' => 3, 'project' => 3, 'status' => 'published'],
-        ['code' => 'ASM-004', 'assessment_type' => 'research', 'need_category' => 'water_sanitation', 'methodology_type' => 'register_review', 'target_population_definition' => 'جولات توزيع المياه ضمن خطة التشغيل.', 'location' => 5, 'program' => 4, 'project' => 4, 'status' => 'archived'],
+        ['code' => 'ASM-001', 'assessment_type' => 'assessment', 'need_category' => 'food_security', 'methodology_type' => 'field_interviews', 'target_population_definition' => 'فئة المشاركين في الأنشطة الميدانية.', 'location' => 2, 'project' => 1, 'status' => 'draft'],
+        ['code' => 'ASM-002', 'assessment_type' => 'research', 'need_category' => 'service_quality', 'methodology_type' => 'desk_review', 'target_population_definition' => 'سجلات مجهولة الهوية ضمن نطاق المراجعة.', 'location' => 3, 'project' => 2, 'status' => 'under_review'],
+        ['code' => 'ASM-003', 'assessment_type' => 'assessment', 'need_category' => 'shelter', 'methodology_type' => 'site_observation', 'target_population_definition' => 'مواقع محددة للمراجعة الميدانية.', 'location' => 4, 'project' => 3, 'status' => 'published'],
+        ['code' => 'ASM-004', 'assessment_type' => 'research', 'need_category' => 'water_sanitation', 'methodology_type' => 'register_review', 'target_population_definition' => 'جولات توزيع المياه ضمن خطة التشغيل.', 'location' => 5, 'project' => 4, 'status' => 'archived'],
     ];
 
     /** @var list<array{code: string, instrument_type: string, version: string, status: string}> */
@@ -269,13 +269,13 @@ final class DemoOperationsSeeder extends Seeder
         ['code' => 'DCI-006', 'instrument_type' => 'key_informant_interview', 'version' => '1.0', 'status' => 'draft'],
     ];
 
-    /** @var list<array{code: string, category: string, program: int, project: int, location: int, status_filter: string, format: string, status: string}> */
+    /** @var list<array{code: string, category: string, project: int, location: int, status_filter: string, format: string, status: string}> */
     private const OPERATIONAL_REPORTS = [
-        ['code' => 'OREP-001', 'category' => 'programs', 'program' => 1, 'project' => 1, 'location' => 2, 'status_filter' => 'active', 'format' => 'html', 'status' => 'generated'],
-        ['code' => 'OREP-002', 'category' => 'distributions', 'program' => 1, 'project' => 2, 'location' => 3, 'status_filter' => 'reconciled', 'format' => 'csv', 'status' => 'generated'],
-        ['code' => 'OREP-003', 'category' => 'inventory', 'program' => 2, 'project' => 3, 'location' => 4, 'status_filter' => 'active', 'format' => 'html', 'status' => 'draft'],
-        ['code' => 'OREP-005', 'category' => 'grants', 'program' => 4, 'project' => 5, 'location' => 6, 'status_filter' => 'submitted', 'format' => 'csv', 'status' => 'archived'],
-        ['code' => 'OREP-006', 'category' => 'meal', 'program' => 5, 'project' => 6, 'location' => 7, 'status_filter' => 'verified', 'format' => 'html', 'status' => 'draft'],
+        ['code' => 'OREP-001', 'category' => 'projects', 'project' => 1, 'location' => 2, 'status_filter' => 'active', 'format' => 'html', 'status' => 'generated'],
+        ['code' => 'OREP-002', 'category' => 'distributions', 'project' => 2, 'location' => 3, 'status_filter' => 'reconciled', 'format' => 'csv', 'status' => 'generated'],
+        ['code' => 'OREP-003', 'category' => 'inventory', 'project' => 3, 'location' => 4, 'status_filter' => 'active', 'format' => 'html', 'status' => 'draft'],
+        ['code' => 'OREP-005', 'category' => 'grants', 'project' => 5, 'location' => 6, 'status_filter' => 'submitted', 'format' => 'csv', 'status' => 'archived'],
+        ['code' => 'OREP-006', 'category' => 'meal', 'project' => 6, 'location' => 7, 'status_filter' => 'verified', 'format' => 'html', 'status' => 'draft'],
     ];
 
     /**
@@ -346,23 +346,22 @@ final class DemoOperationsSeeder extends Seeder
     {
         $userIds = $this->userIds($manifest);
         $mediaIds = $this->mediaIds($manifest);
-        $programIds = $this->relatedIds($manifest, 'program', 'PRG', 'programs', 6);
         $projectIds = $this->relatedIds($manifest, 'project', 'PRJ', 'projects', 8);
 
         $locationIds = $this->seedLocations($manifest);
         $inventoryItemIds = $this->seedInventoryItems($manifest);
-        $interventionIds = $this->seedInterventions($manifest, $programIds, $projectIds, $locationIds, $userIds);
+        $interventionIds = $this->seedInterventions($manifest, $projectIds, $locationIds, $userIds);
         $activityIds = $this->seedActivities($manifest, $projectIds, $interventionIds, $locationIds, $userIds);
         $distribution = $this->seedDistributions($manifest, $projectIds, $interventionIds, $locationIds, $userIds, $inventoryItemIds, $mediaIds);
         $warehouseIds = $this->seedWarehousesAndInventory($manifest, $locationIds, $userIds, $inventoryItemIds, $mediaIds);
 
         $committeeIds = $this->seedCommittees($manifest, $locationIds, $mediaIds);
         $partnerIds = $this->seedPartners($manifest, $locationIds, $projectIds, $mediaIds);
-        $grant = $this->seedGrants($manifest, $programIds, $projectIds, $partnerIds, $userIds, $mediaIds);
-        $meal = $this->seedMeal($manifest, $programIds, $projectIds, $interventionIds, $userIds, $mediaIds);
-        $assessment = $this->seedAssessments($manifest, $locationIds, $programIds, $projectIds, $mediaIds);
+        $grant = $this->seedGrants($manifest, $projectIds, $partnerIds, $userIds, $mediaIds);
+        $meal = $this->seedMeal($manifest, $projectIds, $interventionIds, $userIds, $mediaIds);
+        $assessment = $this->seedAssessments($manifest, $locationIds, $projectIds, $mediaIds);
 
-        $this->seedReports($manifest, $programIds, $projectIds, $locationIds, $userIds);
+        $this->seedReports($manifest, $projectIds, $locationIds, $userIds);
 
         $this->seedTranslations($manifest, [
             'inventory_items' => array_slice($inventoryItemIds, 0, 2),
@@ -448,7 +447,6 @@ final class DemoOperationsSeeder extends Seeder
     }
 
     /**
-     * @param  list<int>  $programIds
      * @param  list<int>  $projectIds
      * @param  list<int>  $locationIds
      * @param  list<int>  $userIds
@@ -456,7 +454,6 @@ final class DemoOperationsSeeder extends Seeder
      */
     private function seedInterventions(
         DemoSeedManifest $manifest,
-        array $programIds,
         array $projectIds,
         array $locationIds,
         array $userIds,
@@ -470,7 +467,6 @@ final class DemoOperationsSeeder extends Seeder
                 $definition['code'],
                 [
                     'code' => $definition['code'],
-                    'program_id' => $this->pick($programIds, $definition['program'] - 1),
                     'project_id' => $this->pick($projectIds, $definition['project'] - 1),
                     'location_id' => $this->pick($locationIds, $definition['location'] - 1),
                     'category' => $definition['category'],
@@ -892,7 +888,7 @@ final class DemoOperationsSeeder extends Seeder
                     'website' => sprintf('https://partner-%03d.example.test', $index + 1),
                     'public_contact' => null,
                     'internal_notes' => $definition['internal_notes'],
-                    'strategic_alignment' => 'مرتبط بمحاور التشغيل الميداني وتنسيق البرامج.',
+                    'strategic_alignment' => 'مرتبط بمحاور التشغيل الميداني وتنسيق المشاريع.',
                     'relationship_status' => $definition['relationship_status'],
                 ] + $this->stampsAt(360 + $index),
                 ['code' => $definition['code']],
@@ -955,7 +951,6 @@ final class DemoOperationsSeeder extends Seeder
     }
 
     /**
-     * @param  list<int>  $programIds
      * @param  list<int>  $projectIds
      * @param  list<int>  $partnerIds
      * @param  list<int>  $userIds
@@ -964,7 +959,6 @@ final class DemoOperationsSeeder extends Seeder
      */
     private function seedGrants(
         DemoSeedManifest $manifest,
-        array $programIds,
         array $projectIds,
         array $partnerIds,
         array $userIds,
@@ -982,7 +976,7 @@ final class DemoOperationsSeeder extends Seeder
                     'funder_partner_id' => $this->pick($partnerIds, $definition['partner'] - 1),
                     'category' => $definition['category'],
                     'geographic_eligibility' => 'داخل نطاق العمليات المعتمد فقط.',
-                    'sector_eligibility' => 'البرامج والمشاريع المسجلة في الخطة التشغيلية.',
+                    'sector_eligibility' => 'المشاريع والمبادرات المسجلة في الخطة التشغيلية.',
                     'min_amount' => $definition['min_amount'],
                     'max_amount' => $definition['max_amount'],
                     'currency' => 'USD',
@@ -1008,7 +1002,6 @@ final class DemoOperationsSeeder extends Seeder
                 [
                     'code' => $definition['code'],
                     'opportunity_id' => $this->pick($opportunityIds, $definition['opportunity'] - 1),
-                    'program_id' => $this->pick($programIds, $definition['program'] - 1),
                     'project_id' => $this->pick($projectIds, $definition['project'] - 1),
                     'budget_amount' => $definition['budget_amount'],
                     'currency' => 'USD',
@@ -1055,7 +1048,6 @@ final class DemoOperationsSeeder extends Seeder
     }
 
     /**
-     * @param  list<int>  $programIds
      * @param  list<int>  $projectIds
      * @param  list<int>  $interventionIds
      * @param  list<int>  $userIds
@@ -1064,7 +1056,6 @@ final class DemoOperationsSeeder extends Seeder
      */
     private function seedMeal(
         DemoSeedManifest $manifest,
-        array $programIds,
         array $projectIds,
         array $interventionIds,
         array $userIds,
@@ -1079,7 +1070,6 @@ final class DemoOperationsSeeder extends Seeder
                 $definition['code'],
                 [
                     'code' => $definition['code'],
-                    'program_id' => $this->pick($programIds, $definition['program'] - 1),
                     'project_id' => $this->pick($projectIds, $definition['project'] - 1),
                     'theory_of_change' => $definition['theory_of_change'],
                     'status' => $definition['status'],
@@ -1119,7 +1109,6 @@ final class DemoOperationsSeeder extends Seeder
                 [
                     'code' => $definition['code'],
                     'framework_id' => $this->pick($frameworkIds, $index % 4),
-                    'program_id' => $this->pick($programIds, $index % 6),
                     'project_id' => $this->pick($projectIds, $index % 10),
                     'intervention_id' => $index % 3 === 0 ? $this->pick($interventionIds, $index % 6) : null,
                     'indicator_type' => $definition['indicator_type'],
@@ -1219,7 +1208,6 @@ final class DemoOperationsSeeder extends Seeder
 
     /**
      * @param  list<int>  $locationIds
-     * @param  list<int>  $programIds
      * @param  list<int>  $projectIds
      * @param  list<int>  $mediaIds
      * @return array{assessmentIds: list<int>, instrumentIds: list<int>}
@@ -1227,7 +1215,6 @@ final class DemoOperationsSeeder extends Seeder
     private function seedAssessments(
         DemoSeedManifest $manifest,
         array $locationIds,
-        array $programIds,
         array $projectIds,
         array $mediaIds,
     ): array {
@@ -1246,7 +1233,6 @@ final class DemoOperationsSeeder extends Seeder
                     'methodology_type' => $definition['methodology_type'],
                     'target_population_definition' => $definition['target_population_definition'],
                     'location_id' => $this->pick($locationIds, $definition['location'] - 1),
-                    'program_id' => $this->pick($programIds, $definition['program'] - 1),
                     'project_id' => $this->pick($projectIds, $definition['project'] - 1),
                     'strategic_pillar_id' => $pillarId,
                     'evidence_media_id' => $this->pick($mediaIds, $index + 2),
@@ -1292,14 +1278,12 @@ final class DemoOperationsSeeder extends Seeder
     }
 
     /**
-     * @param  list<int>  $programIds
      * @param  list<int>  $projectIds
      * @param  list<int>  $locationIds
      * @param  list<int>  $userIds
      */
     private function seedReports(
         DemoSeedManifest $manifest,
-        array $programIds,
         array $projectIds,
         array $locationIds,
         array $userIds,
@@ -1314,7 +1298,6 @@ final class DemoOperationsSeeder extends Seeder
                     'category' => $definition['category'],
                     'date_from' => '2026-07-01',
                     'date_to' => '2026-09-30',
-                    'program_id' => $this->pick($programIds, $definition['program'] - 1),
                     'project_id' => $this->pick($projectIds, $definition['project'] - 1),
                     'location_id' => $this->pick($locationIds, $definition['location'] - 1),
                     'status_filter' => $definition['status_filter'],

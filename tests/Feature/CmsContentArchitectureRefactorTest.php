@@ -10,7 +10,6 @@ use App\Models\Article;
 use App\Models\HomepageSection;
 use App\Models\Media;
 use App\Models\Permission;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\StrategicPillar;
@@ -24,6 +23,7 @@ use App\Support\MediaUrl;
 use App\Support\ReadingTime;
 use App\Support\RichText;
 use Database\Seeders\CmsStructureSeeder;
+use Database\Seeders\HomepagePrototypeContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -77,7 +77,7 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         $this->assertFalse($this->section('hero')->fresh()->is_enabled);
         $this->assertFalse($this->section('impact')->fresh()->is_enabled);
         $this->assertTrue($this->section('news')->fresh()->is_enabled);
-        $this->assertTrue($this->section('programs')->fresh()->is_enabled);
+        $this->assertTrue($this->section('areas')->fresh()->is_enabled);
 
         $this->actingAs(User::factory()->create())
             ->get(route('cms.homepage-settings.index', ['locale' => 'en']))
@@ -306,64 +306,26 @@ final class CmsContentArchitectureRefactorTest extends TestCase
                 ->has('album.images', 1));
     }
 
-    public function test_homepage_program_axes_use_authoritative_program_records_when_linked(): void
+    public function test_homepage_areas_keep_pillar_axis_items_without_program_links(): void
     {
-        $pillar = StrategicPillar::query()->create([
-            'status' => 'published',
-            'published_at' => now(),
-            'display_order' => 1,
-        ]);
-        $pillar->translations()->create([
-            'locale' => 'en',
-            'title' => 'Strategic goal one',
-            'slug' => 'strategic-goal-one',
-        ]);
-
-        $program = Program::query()->create([
-            'strategic_pillar_id' => $pillar->id,
-            'status' => 'published',
-            'published_at' => now(),
-            'display_order' => 1,
-        ]);
-        $program->translations()->create([
-            'locale' => 'en',
-            'slug' => 'authoritative-program',
-            'title' => 'Authoritative programme title',
-            'summary' => 'Published programme summary from the CMS.',
-        ]);
-
-        $programs = $this->section('programs');
-        $programs->items()->create([
-            'item_type' => 'inline',
-            'item_key' => 'axis-stale',
-            'is_published' => true,
-            'sort_order' => 1,
-        ])->translations()->create([
-            'locale' => 'en',
-            'title' => 'Stale inline axis',
-        ]);
-
-        $this->section('interventions')->items()->create([
-            'item_type' => 'program',
-            'item_id' => $program->id,
-            'is_published' => true,
-            'sort_order' => 2,
-        ]);
-
+        $this->seed(HomepagePrototypeContentSeeder::class);
         app(HomepageService::class)->flush();
 
-        $section = collect(app(HomepageService::class)->sections('en'))
-            ->first(static fn (array $record): bool => ($record['key'] ?? '') === 'programs');
-        $records = collect(is_array($section['items'] ?? null) ? $section['items'] : []);
+        $areas = $this->section('areas');
+        $this->assertSame(11, $areas->items()->where('item_key', 'like', 'axis-%')->count());
+        $this->assertSame(0, $areas->items()->where('item_type', 'program')->count());
+        $this->assertArrayNotHasKey('program', (array) config('cms_structure.link_sources', []));
+
+        $sections = app(HomepageService::class)->sections('en');
+        $records = collect($this->sectionItems($sections, 'areas'));
 
         $this->assertTrue($records->contains(
-            static fn (array $item): bool => ($item['type'] ?? '') === 'program'
-                && ($item['title'] ?? '') === 'Authoritative programme title',
+            static fn (array $item): bool => ($item['type'] ?? '') === 'inline'
+                && str_starts_with((string) ($item['key'] ?? ''), 'axis-'),
         ));
-        $this->assertSame(
-            'Published programme summary from the CMS.',
-            $records->firstWhere('type', 'program')['body'] ?? null,
-        );
+        $this->assertFalse($records->contains(
+            static fn (array $item): bool => ($item['type'] ?? '') === 'program',
+        ));
     }
 
     public function test_stories_share_editorial_fields_and_keep_stable_media_markers(): void
@@ -463,7 +425,7 @@ final class CmsContentArchitectureRefactorTest extends TestCase
     {
         $editor = $this->editor([
             'news.view', 'news.update', 'news.publish',
-            'projects.view', 'programs.view', 'programs.publish',
+            'projects.view', 'projects.publish',
         ]);
         $article = $this->article('Authoritative news headline');
         $project = $this->project('Authoritative project headline');
@@ -511,7 +473,7 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         $this->assertSame(route('cms.news.index', ['locale' => 'en']), $sections['news']['manageUrl']);
         $this->assertSame(route('cms.projects.index', ['locale' => 'en']), $sections['latest_projects']['manageUrl']);
         $this->assertSame(route('cms.pillars.index', ['locale' => 'en']), $sections['program_areas']['manageUrl']);
-        $this->assertSame(route('cms.programs.index', ['locale' => 'en']), $sections['interventions']['manageUrl']);
+        $this->assertArrayNotHasKey('interventions', $sections->all());
         $this->assertSame(
             route('cms.success-stories.index', ['locale' => 'en']),
             $sections['stories']['manageUrl'],
@@ -522,27 +484,14 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         );
     }
 
-    public function test_strategic_goals_and_programs_use_authoritative_records_and_invalidate_caches(): void
+    public function test_strategic_goals_are_hydrated_into_areas_and_invalidate_caches(): void
     {
-        $editor = $this->editor(['pillars.view', 'pillars.unpublish', 'programs.view']);
+        $editor = $this->editor(['pillars.view', 'pillars.unpublish']);
         $goal = $this->strategicGoal('Food security goal');
-        $program = Program::query()->create([
-            'strategic_pillar_id' => $goal->id,
-            'status' => 'published',
-            'published_at' => now(),
-            'display_order' => 2,
-        ]);
-        $program->translations()->create([
-            'locale' => 'en',
-            'slug' => 'food-security-program',
-            'title' => 'Food security programme',
-            'summary' => 'A published programme summary.',
-        ]);
 
         $before = app(HomepageService::class)->sections('en');
-        $programItems = collect($this->sectionItems($before, 'programs'));
-        $this->assertNotNull($programItems->firstWhere('title', 'Food security programme'));
-        $this->assertNotNull($programItems->firstWhere('title', 'Food security goal'));
+        $areaItems = collect($this->sectionItems($before, 'program_areas'));
+        $this->assertNotNull($areaItems->firstWhere('title', 'Food security goal'));
         $this->assertContains(
             'Food security goal',
             array_column(app(PublicContentService::class)->aboutObjectives('en')['goals'], 'title'),
@@ -553,9 +502,8 @@ final class CmsContentArchitectureRefactorTest extends TestCase
             ->assertRedirect();
 
         $after = app(HomepageService::class)->sections('en');
-        $programItems = collect($this->sectionItems($after, 'programs'));
-        $this->assertNull($programItems->firstWhere('title', 'Food security goal'));
-        $this->assertNotNull($programItems->firstWhere('title', 'Food security programme'));
+        $areaItems = collect($this->sectionItems($after, 'program_areas'));
+        $this->assertNull($areaItems->firstWhere('title', 'Food security goal'));
         $this->assertNotContains(
             'Food security goal',
             array_column(app(PublicContentService::class)->aboutObjectives('en')['goals'], 'title'),

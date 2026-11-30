@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AccessManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -62,10 +63,10 @@ final class CmsPagesModuleRemovalAndStrategicContentTest extends TestCase
     public function test_other_cms_modules_remain_accessible_without_pages_navigation(): void
     {
         $user = $this->userWith([
-            'pillars.view', 'news.view', 'programs.view', 'media.view',
+            'pillars.view', 'news.view', 'projects.view', 'media.view',
         ]);
 
-        foreach (['cms.dashboard', 'cms.pillars.index', 'cms.news.index', 'cms.programs.index'] as $route) {
+        foreach (['cms.dashboard', 'cms.pillars.index', 'cms.news.index', 'cms.projects.index'] as $route) {
             $response = $this->actingAs($user)->get(route($route, ['locale' => 'ar']));
             $response->assertOk();
             $response->assertInertia(fn (Assert $page) => $page
@@ -91,7 +92,7 @@ final class CmsPagesModuleRemovalAndStrategicContentTest extends TestCase
                 ->assertViewIs('app');
         }
 
-        foreach (['about', 'programs', 'projects', 'news', 'success-stories', 'media', 'partners', 'contact', 'complaints'] as $path) {
+        foreach (['about', 'projects', 'news', 'success-stories', 'media', 'partners', 'contact', 'complaints'] as $path) {
             foreach (['ar', 'en'] as $locale) {
                 $this->get('/'.$locale.'/'.$path)
                     ->assertOk()
@@ -117,9 +118,12 @@ final class CmsPagesModuleRemovalAndStrategicContentTest extends TestCase
             $this->assertStringNotContainsString(self::OLD_ENGLISH_NOTICE, $html);
             $this->assertStringNotContainsString('planning_targets_notice', $html);
 
+            $this->assertTrue(Lang::has('website.strategic_areas_intro', $locale));
+
             $response->assertInertia(fn (Assert $page) => $page
                 ->where('ui.strategic_statement', self::STRATEGIC_STATEMENT[$locale])
-                ->where('ui.strategic_programs_intro', fn ($value): bool => is_string($value) && $value !== '')
+                ->missing('ui.strategic_programs_intro')
+                ->missing('ui.strategic_areas_intro')
                 ->where('ui.strategic_targets_intro', fn ($value): bool => is_string($value) && $value !== '')
                 ->where('ui.strategic_partnerships_intro', fn ($value): bool => is_string($value) && $value !== ''));
         }

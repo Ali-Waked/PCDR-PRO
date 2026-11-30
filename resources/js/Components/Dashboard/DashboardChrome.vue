@@ -75,7 +75,6 @@ const iconFor = {
     board: 'board',
     board_terms: 'board',
     board_members: 'board',
-    programs: 'folder',
     news: 'newspaper',
     media: 'image',
     navigation: 'link',

@@ -33,14 +33,14 @@ final class DemoSettingsSeeder extends Seeder
     /** @var array<string, array{base: string, ar: string, en: string}> */
     private const REHEARSAL_SETTINGS = [
         'dataset.label' => [
-            'base' => 'Programme reference dataset',
-            'ar' => 'مجموعة مرجعية للبرامج',
-            'en' => 'Programme reference dataset',
+            'base' => 'Project reference dataset',
+            'ar' => 'مجموعة مرجعية للمشاريع',
+            'en' => 'Project reference dataset',
         ],
         'dataset.owner' => [
-            'base' => 'Programme coordination unit',
-            'ar' => 'وحدة تنسيق البرامج',
-            'en' => 'Programme coordination unit',
+            'base' => 'Project coordination unit',
+            'ar' => 'وحدة تنسيق المشاريع',
+            'en' => 'Project coordination unit',
         ],
         'dataset.scope' => [
             'base' => 'CMS, complaints and engagement records',

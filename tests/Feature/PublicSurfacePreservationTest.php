@@ -27,7 +27,7 @@ final class PublicSurfacePreservationTest extends TestCase
     {
         foreach ([
             'public.home', 'public.about', 'public.about.achievements', 'public.about.board',
-            'public.about.objectives', 'public.about.vision', 'public.programs',
+            'public.about.objectives', 'public.about.vision',
             'public.media.center', 'public.media.albums', 'public.album.show',
             'public.media.news', 'public.media.stories',
             'public.partners', 'public.contact', 'public.contact.store',
@@ -55,7 +55,7 @@ final class PublicSurfacePreservationTest extends TestCase
             'public.home', 'public.media.albums', 'public.media.center',
             'public.media.download', 'public.media.news', 'public.media.stories',
             'public.news.index', 'public.news.show',
-            'public.operational-documents.download', 'public.partners', 'public.programs',
+            'public.operational-documents.download', 'public.partners',
             'public.projects.index', 'public.projects.show',
             'public.success-stories.index', 'public.success-stories.show',
         ], $publicRoutes);
@@ -121,7 +121,7 @@ final class PublicSurfacePreservationTest extends TestCase
     {
         foreach ([
             'dashboard', 'admin.users.index', 'admin.permissions.index',
-            'cms.dashboard', 'cms.programs.index',
+            'cms.dashboard', 'cms.projects.index',
             'operations.dashboard', 'phase5.dashboard',
         ] as $name) {
             $this->assertTrue(Route::has($name), $name.' is missing.');
@@ -129,7 +129,7 @@ final class PublicSurfacePreservationTest extends TestCase
 
         $this->get('/ar/dashboard')->assertRedirectContains('login');
         $this->get('/ar/admin/users')->assertRedirectContains('login');
-        $this->get('/ar/cms/programs')->assertRedirectContains('login');
+        $this->get('/ar/cms/projects')->assertRedirectContains('login');
     }
 
     public function test_media_download_route_keeps_its_signature_gate(): void

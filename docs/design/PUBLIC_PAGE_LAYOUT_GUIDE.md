@@ -1,5 +1,7 @@
 # PCDR — Public Page Layout Guide
 
+> **Programs module removed (2026-11-30):** Programs page compositions and components below are historical. Use `/projects` and the neutral `areas` section; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Status:** Implementation guide for all public inner pages. Follow the approved homepage only for visual reference; do not import or modify its stylesheet.
 
 ---
@@ -68,9 +70,9 @@ Rules:
 | `RelatedContent` | `title`, `items` | `eyebrow` | Related pages/articles/publications |
 | `Breadcrumbs` | `items` | — | Rendered by `PublicPageHero`; last item is current page |
 | `EmptyState` | `title` | `body`, `action` | Published-but-empty states |
-| `ArticleCard`, `PillarTile`, `ProgramCard`, `PublicationRow` | page-specific model props | — | Archive and relationship lists |
+| `ArticleCard`, `PillarTile`, `PublicationRow` | page-specific model props | — | Archive and relationship lists |
 
-`PublicPageHero` variants are `navy`, `sand`, and `paper`; use `navy` for institutional overviews, `sand` for strategy and programs, and `paper` for publication/article detail pages.
+`PublicPageHero` variants are `navy`, `sand`, and `paper`; use `navy` for institutional overviews, `sand` for strategic areas and projects, and `paper` for publication/article detail pages.
 
 ---
 
@@ -81,10 +83,9 @@ Rules:
 | `Public/Home` | Approved `.pcdr-home` composition | Exception: only anchor-to-route href changes; never wrap in `PublicLayout` |
 | About overview / vision / mission / values / direction / groups / approach | Hero + `AboutSubnav` + focus narrative + value/path/timeline/ledger + related content + CTA | Seven whitelisted focus values; all share `Public/About` component but have unique SEO and props |
 | Strategic areas index | Hero + pillar rows/tiles + direction link | Uses published pillars only |
-| Strategic area detail | Hero + statement + programs/projects + publications + related articles + other pillars | Distinguish lifecycle `status` from workflow `workflow_status` for projects |
-| Programs index | Hero + grouped program panels + project links | No invented targets |
-| Program detail | Hero + overview + projects + timeline/notice + related content | Program data comes from published records |
-| Project detail | Hero + metadata + program relationship + dates + related content | Use `start` / `end` translation keys |
+| Strategic area detail | Hero + statement + projects + publications + related articles + other pillars | Distinguish lifecycle `status` from workflow `workflow_status` for projects |
+| Projects index | Hero + project cards filtered by strategic goal | No invented targets |
+| Project detail | Hero + metadata + strategic goal relationship + dates + related content | Use `start` / `end` translation keys |
 | News index | Hero + toolbar/search + featured article + article grid + pagination | Filters use existing `categories` and `filters` props |
 | News detail | Paper hero + article body + share/meta + related content | `shareUrl` is controller-provided |
 | Publications index | Hero + filters + publication rows + empty state + pagination | Restricted rows expose no download URL |
@@ -100,7 +101,7 @@ Rules:
 ## 4. Content and translation rules
 
 - Use `useI18n()` in Vue. `t('ui.key')` reads `website.ui`, `t('nav.key')` reads `website.navigation`, and bare keys read `website.ui`.
-- Do **not** use the legacy `navigation.*` namespace in Vue; it has no matching shared prop. Use `nav.involve`, `nav.pillars`, `nav.programs`, and so on.
+- Do **not** use the legacy `navigation.*` namespace in Vue; it has no matching shared prop. Use `nav.involve`, `nav.pillars`, `nav.projects`, and so on.
 - Do **not** request a `dates` key; use existing `start` and `end` keys.
 - Do not use `LocaleSwitcher.vue` or `Composables/useLocale.js` on public pages; the approved `LanguageSwitcher.vue` is hash-locked.
 - Controller copy uses `__('website.*', [], $locale)` with explicit locale.

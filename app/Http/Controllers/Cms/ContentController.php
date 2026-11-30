@@ -131,15 +131,12 @@ abstract class ContentController extends Controller
 
     protected string $routeBase;
 
-    /**
-     * Translation group for the page heading. Projects share the Programs
-     * permission namespace but keep their own localized page copy.
-     */
+    /** Translation group for the page heading. */
     protected string $pageTranslationKey = '';
 
     /**
-     * Frontend resource key. Modules that share a permission namespace can
-     * override this without changing the authorization contract.
+     * Frontend resource key. A module may override this without changing its
+     * authorization namespace.
      */
     protected string $uiResource = '';
 

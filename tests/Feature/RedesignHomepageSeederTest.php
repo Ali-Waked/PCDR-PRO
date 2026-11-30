@@ -31,7 +31,7 @@ final class RedesignHomepageSeederTest extends TestCase
     public function test_canonical_sections_are_preserved_and_source_items_are_added(): void
     {
         $this->assertSame([
-            'hero', 'intro', 'areas', 'framework', 'programs',
+            'hero', 'intro', 'areas', 'framework',
             'targets', 'community', 'partners', 'knowledge', 'cta',
         ], HomepageSection::query()->orderBy('display_order')->pluck('key')->all());
 
@@ -45,7 +45,7 @@ final class RedesignHomepageSeederTest extends TestCase
         $this->assertSame(9, HomepageSection::query()->where('key', 'targets')->firstOrFail()->items()->count());
         $this->assertSame(11, $this->itemKeys('intro', 'objective-')->count());
         $this->assertSame(10, $this->itemKeys('intro', 'value-')->count());
-        $this->assertSame(11, $this->itemKeys('programs', 'axis-')->count());
+        $this->assertSame(11, $this->itemKeys('areas', 'axis-')->count());
         $this->assertSame(5, $this->itemKeys('community', 'album-')->count());
         $this->assertSame(3, $this->itemKeys('community', 'story-')->count());
     }

@@ -191,10 +191,12 @@ test.describe('desktop horizontal navigation', () => {
         await expect(desktopPanel(page, 'about').locator('[data-nav-key="about_vision"]'))
             .toHaveAttribute('aria-current', 'page')
 
-        await gotoPage(page, 'en', '/programs')
-        await expect(page.locator('.pcdr-prototype .desktop-nav a[data-nav-key="programs"]'))
+        await gotoPage(page, 'en', '/projects')
+        await expect(page.locator('.pcdr-prototype .desktop-nav a[data-nav-key="projects"]'))
             .toHaveAttribute('aria-current', 'page')
-        await expect(page.locator('.pcdr-prototype .desktop-nav li[data-nav-key="programs"]'))
+        await expect(page.locator('.pcdr-prototype .desktop-nav a[data-nav-key="projects"]'))
+            .toContainText('Projects')
+        await expect(page.locator('.pcdr-prototype .desktop-nav li[data-nav-key="projects"]'))
             .toHaveClass(/is-active/)
 
         await gotoPage(page, 'ar', '/media/news')

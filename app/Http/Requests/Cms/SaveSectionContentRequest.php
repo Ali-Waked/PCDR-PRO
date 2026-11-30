@@ -9,7 +9,6 @@ use App\Models\DirectoryPartner;
 use App\Models\HomepageSection;
 use App\Models\HomepageSectionItem;
 use App\Models\Media;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
 use App\Services\CmsAccess;
@@ -70,7 +69,7 @@ final class SaveSectionContentRequest extends FormRequest
     {
         return [
             'item_key' => ['nullable', 'string', 'max:64'],
-            'item_type' => ['required', 'string', 'in:inline,article,project,pillar,program,partner'],
+            'item_type' => ['required', 'string', 'in:inline,article,project,pillar,partner'],
             'item_id' => ['nullable', 'integer', 'min:1'],
             'parent_item_id' => ['nullable', 'integer', 'exists:homepage_section_items,id'],
             'media_id' => ['nullable', 'integer', 'exists:media,id'],
@@ -228,7 +227,6 @@ final class SaveSectionContentRequest extends FormRequest
             'article' => Article::class,
             'project' => Project::class,
             'pillar' => StrategicPillar::class,
-            'program' => Program::class,
             'partner' => DirectoryPartner::class,
             default => null,
         };

@@ -14,15 +14,15 @@ use Illuminate\Database\Seeder;
  * Arabic copy is transcribed from docs/redesign/source-homepage/index.html.
  * English copy is a faithful translation of that Arabic source, not a separate
  * institutional claim. Placeholder links and photographs are never invented:
- * source anchors written as "#" are stored as null. Legacy section keys are
- * disabled, never deleted.
+ * source anchors written as "#" are stored as null. Pillar axes live in the
+ * neutral "areas" section; other legacy section keys are disabled, not deleted.
  */
 final class HomepagePrototypeContentSeeder extends Seeder
 {
     private const LOCALES = ['ar', 'en'];
 
     private const SECTION_KEYS = [
-        'hero', 'ticker', 'impact', 'programs', 'news',
+        'hero', 'ticker', 'impact', 'areas', 'news',
         'albums', 'about', 'stories', 'footer',
     ];
 
@@ -50,8 +50,8 @@ final class HomepagePrototypeContentSeeder extends Seeder
             $this->seedItem('impact', (string) $itemKey, $definition);
         }
 
-        foreach ($this->programAxes() as $itemKey => $definition) {
-            $this->seedItem('programs', (string) $itemKey, $definition);
+        foreach ($this->areaAxes() as $itemKey => $definition) {
+            $this->seedItem('areas', (string) $itemKey, $definition);
         }
 
         foreach ($this->newsItems() as $itemKey => $definition) {
@@ -178,8 +178,8 @@ final class HomepagePrototypeContentSeeder extends Seeder
         return [
             'hero' => [
                 'order' => 0,
-                'ar' => ['title' => 'أبرز برامج الجمعية'],
-                'en' => ['title' => 'Featured programmes of the association'],
+                'ar' => ['title' => 'أبرز مشاريع الجمعية'],
+                'en' => ['title' => 'Featured projects of the association'],
             ],
             'ticker' => [
                 'order' => 1,
@@ -197,10 +197,10 @@ final class HomepagePrototypeContentSeeder extends Seeder
                     'body' => 'Initial planning targets for 2027, subject to review once available funding and implementation capacity are determined.',
                 ],
             ],
-            'programs' => [
+            'areas' => [
                 'order' => 3,
-                'ar' => ['eyebrow' => '01', 'title' => 'برامجنا', 'body' => 'محاور عملنا'],
-                'en' => ['eyebrow' => '01', 'title' => 'Our programmes', 'body' => 'Our areas of work'],
+                'ar' => ['eyebrow' => '01', 'title' => 'مجالات عملنا', 'body' => 'محاور عملنا'],
+                'en' => ['eyebrow' => '01', 'title' => 'Our areas of work', 'body' => 'Our areas of work'],
             ],
             'news' => [
                 'order' => 4,
@@ -277,12 +277,12 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'ar' => [
                     'label' => 'الشعار الاستراتيجي 2027 – 2029',
                     'title' => 'من الاستجابة الإنسانية إلى التعافي والتنمية المستدامة',
-                    'body' => 'نحوّل الاحتياجات الميدانية في قطاع غزة إلى برامج ومشاريع قابلة للتنفيذ والقياس والاستدامة، بالشراكة مع المجتمع.',
+                    'body' => 'نحوّل الاحتياجات الميدانية في قطاع غزة إلى مشاريع ومبادرات قابلة للتنفيذ والقياس والاستدامة، بالشراكة مع المجتمع.',
                 ],
                 'en' => [
                     'label' => 'Strategic slogan 2027–2029',
                     'title' => 'From humanitarian response to recovery and sustainable development',
-                    'body' => 'Turning field needs in Gaza into implementable, measurable and sustainable programmes and projects, in partnership with the community.',
+                    'body' => 'Turning field needs in Gaza into implementable, measurable and sustainable projects and initiatives, in partnership with the community.',
                 ],
             ],
             'slide-2' => [
@@ -376,12 +376,12 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'order' => 2,
                 'ar' => [
                     'label' => 'أهم الأخبار',
-                    'title' => 'إطلاق البرامج الميدانية: المساعدات الغذائية والدعم النفسي والاجتماعي',
+                    'title' => 'إطلاق المشاريع الميدانية: المساعدات الغذائية والدعم النفسي والاجتماعي',
                     'url' => '/media/news',
                 ],
                 'en' => [
                     'label' => 'Latest news',
-                    'title' => 'Launch of field programmes: food assistance and psychosocial support',
+                    'title' => 'Launch of field projects: food assistance and psychosocial support',
                     'url' => '/media/news',
                 ],
             ],
@@ -414,14 +414,14 @@ final class HomepagePrototypeContentSeeder extends Seeder
                     'body' => 'حسب أهدافنا الاستراتيجية',
                     'display_value' => '11',
                     'unit' => 'محوراً',
-                    'url' => '#programs',
+                    'url' => '#areas',
                 ],
                 'en' => [
                     'title' => 'Our areas of work',
                     'body' => 'According to our strategic goals',
                     'display_value' => '11',
                     'unit' => 'axes',
-                    'url' => '#programs',
+                    'url' => '#areas',
                 ],
             ],
             'stat-families' => [
@@ -443,8 +443,8 @@ final class HomepagePrototypeContentSeeder extends Seeder
             ],
             'target-food' => [
                 'order' => 2, 'value' => 1500,
-                'ar' => ['title' => 'أسرة من برامج الأمن الغذائي', 'body' => 'أسرة من برامج الأمن الغذائي', 'display_value' => '1,500'],
-                'en' => ['title' => 'families from food security programmes', 'body' => 'families from food security programmes', 'display_value' => '1,500'],
+                'ar' => ['title' => 'أسرة من مشاريع الأمن الغذائي', 'body' => 'أسرة من مشاريع الأمن الغذائي', 'display_value' => '1,500'],
+                'en' => ['title' => 'families from food security projects', 'body' => 'families from food security projects', 'display_value' => '1,500'],
             ],
             'target-projects' => [
                 'order' => 3, 'value' => 50,
@@ -453,8 +453,8 @@ final class HomepagePrototypeContentSeeder extends Seeder
             ],
             'target-orphans' => [
                 'order' => 4, 'value' => 100,
-                'ar' => ['title' => 'يتيم من برامج الرعاية', 'body' => 'يتيم من برامج الرعاية', 'display_value' => '100'],
-                'en' => ['title' => 'orphans in care programmes', 'body' => 'orphans in care programmes', 'display_value' => '100'],
+                'ar' => ['title' => 'يتيم من مشاريع الرعاية', 'body' => 'يتيم من مشاريع الرعاية', 'display_value' => '100'],
+                'en' => ['title' => 'orphans in care projects', 'body' => 'orphans in care projects', 'display_value' => '100'],
             ],
             'target-disabilities' => [
                 'order' => 5, 'value' => 100,
@@ -480,9 +480,11 @@ final class HomepagePrototypeContentSeeder extends Seeder
     }
 
     /**
+     * Strategic pillar axes rendered in the neutral areas section.
+     *
      * @return array<string, array{order: int, ar: array<string, string>, en: array<string, string>}>
      */
-    private function programAxes(): array
+    private function areaAxes(): array
     {
         $arabic = [
             ['الاستجابة الإنسانية والإغاثية وإدارة الكوارث', 'منظومة استجابة سريعة ومنظمة للأزمات، وتلبية الاحتياجات الأساسية للأسر المتضررة.'],
@@ -552,15 +554,15 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'ar' => ['title' => 'المرحلة الأولى: التأسيس المؤسسي وبناء الجاهزية الإدارية والفنية', 'date_label' => 'يناير – مارس 2027'],
                 'en' => ['title' => 'Phase one: institutional foundation and administrative and technical readiness', 'date_label' => 'January – March 2027'],
             ],
-            'news-field-programmes' => [
+            'news-field-projects' => [
                 'order' => 2, 'tab' => 'news', 'featured' => false, 'motif' => 'm-wheat',
-                'ar' => ['title' => 'إطلاق البرامج الميدانية: المساعدات الغذائية والدعم النفسي والاجتماعي', 'date_label' => 'أبريل – يونيو 2027'],
-                'en' => ['title' => 'Launch of field programmes: food assistance and psychosocial support', 'date_label' => 'April – June 2027'],
+                'ar' => ['title' => 'إطلاق المشاريع الميدانية: المساعدات الغذائية والدعم النفسي والاجتماعي', 'date_label' => 'أبريل – يونيو 2027'],
+                'en' => ['title' => 'Launch of field projects: food assistance and psychosocial support', 'date_label' => 'April – June 2027'],
             ],
             'news-partnerships' => [
                 'order' => 3, 'tab' => 'news', 'featured' => false, 'motif' => 'm-home',
-                'ar' => ['title' => 'التوسع في الشراكات وبرامج رعاية الأيتام والأشخاص ذوي الإعاقة', 'date_label' => 'يوليو – سبتمبر 2027'],
-                'en' => ['title' => 'Expansion of partnerships and programmes for the care of orphans and people with disabilities', 'date_label' => 'July – September 2027'],
+                'ar' => ['title' => 'التوسع في الشراكات ومشاريع رعاية الأيتام والأشخاص ذوي الإعاقة', 'date_label' => 'يوليو – سبتمبر 2027'],
+                'en' => ['title' => 'Expansion of partnerships and projects for the care of orphans and people with disabilities', 'date_label' => 'July – September 2027'],
             ],
             'project-feature' => [
                 'order' => 8, 'tab' => 'projects', 'featured' => true, 'motif' => 'm-wheat',
@@ -579,8 +581,8 @@ final class HomepagePrototypeContentSeeder extends Seeder
             ],
             'project-orphans' => [
                 'order' => 9, 'tab' => 'projects', 'featured' => false, 'motif' => 'm-people',
-                'ar' => ['title' => 'برنامج متكامل لرعاية الأيتام والأسر الأكثر هشاشة', 'date_label' => 'أولوية تنفيذية عاجلة'],
-                'en' => ['title' => 'An integrated programme for the care of orphans and the most vulnerable families', 'date_label' => 'Urgent implementation priority'],
+                'ar' => ['title' => 'مشروع متكامل لرعاية الأيتام والأسر الأكثر هشاشة', 'date_label' => 'أولوية تنفيذية عاجلة'],
+                'en' => ['title' => 'An integrated project for the care of orphans and the most vulnerable families', 'date_label' => 'Urgent implementation priority'],
             ],
             'project-economic' => [
                 'order' => 10, 'tab' => 'projects', 'featured' => false, 'motif' => 'm-bars',
@@ -632,11 +634,11 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'tab' => 'mission',
                 'ar' => [
                     'title' => 'رسالتنا',
-                    'body' => 'تنسيق الجهود الإنسانية وتعزيز الشراكات المحلية والدولية، وتقديم استجابات إغاثية وتنموية متكاملة، وتمكين الفئات الأكثر هشاشة، وتحسين الظروف المعيشية للأسر المتضررة والفقيرة، من خلال برامج مهنية ومستدامة تقوم على المشاركة المجتمعية والشفافية والمساءلة.',
+                    'body' => 'تنسيق الجهود الإنسانية وتعزيز الشراكات المحلية والدولية، وتقديم استجابات إغاثية وتنموية متكاملة، وتمكين الفئات الأكثر هشاشة، وتحسين الظروف المعيشية للأسر المتضررة والفقيرة، من خلال مشاريع مهنية ومستدامة تقوم على المشاركة المجتمعية والشفافية والمساءلة.',
                 ],
                 'en' => [
                     'title' => 'Our mission',
-                    'body' => 'Coordinating humanitarian efforts, strengthening local and international partnerships, providing integrated relief and development responses, empowering the most vulnerable groups, and improving living conditions for affected and poor families through professional and sustainable programmes grounded in community participation, transparency and accountability.',
+                    'body' => 'Coordinating humanitarian efforts, strengthening local and international partnerships, providing integrated relief and development responses, empowering the most vulnerable groups, and improving living conditions for affected and poor families through professional and sustainable projects grounded in community participation, transparency and accountability.',
                 ],
             ],
         ];
@@ -725,33 +727,33 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'order' => 0, 'motif' => 'm-bars', 'featured' => true,
                 'ar' => [
                     'title' => 'مشروع منزلي يعيد الدخل لأسرة',
-                    'body' => 'برنامج التمكين الاقتصادي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.',
+                    'body' => 'مشروع التمكين الاقتصادي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.',
                 ],
                 'en' => [
                     'title' => 'A home-based project restoring a family’s income',
-                    'body' => 'Economic empowerment programme. The story will be published only with the beneficiary’s consent and in a way that protects privacy.',
+                    'body' => 'Economic empowerment project. The story will be published only with the beneficiary’s consent and in a way that protects privacy.',
                 ],
             ],
             'story-2' => [
                 'order' => 1, 'motif' => 'm-wheat', 'featured' => true,
                 'ar' => [
                     'title' => 'مطبخ مجتمعي يخدم الحي',
-                    'body' => 'برنامج الأمن الغذائي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.',
+                    'body' => 'مشروع الأمن الغذائي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.',
                 ],
                 'en' => [
                     'title' => 'A community kitchen serving the neighbourhood',
-                    'body' => 'Food security programme. The story will be published only with the beneficiary’s consent and in a way that protects privacy.',
+                    'body' => 'Food security project. The story will be published only with the beneficiary’s consent and in a way that protects privacy.',
                 ],
             ],
             'story-3' => [
                 'order' => 2, 'motif' => 'm-home', 'featured' => true,
                 'ar' => [
                     'title' => 'دعم نفسي واجتماعي للأطفال',
-                    'body' => 'برنامج الحماية والرعاية. تُنشر القصة بعد موافقة ولي الأمر وبما يحمي خصوصية الطفل.',
+                    'body' => 'مشروع الحماية والرعاية. تُنشر القصة بعد موافقة ولي الأمر وبما يحمي خصوصية الطفل.',
                 ],
                 'en' => [
                     'title' => 'Psychosocial support for children',
-                    'body' => 'Protection and care programme. The story will be published only with the guardian’s consent and in a way that protects the child’s privacy.',
+                    'body' => 'Protection and care project. The story will be published only with the guardian’s consent and in a way that protects the child’s privacy.',
                 ],
             ],
         ];

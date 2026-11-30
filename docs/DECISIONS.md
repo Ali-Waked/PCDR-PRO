@@ -100,3 +100,11 @@ The numbered eyebrow is rendered by each local hero or by `Components/RedesignHo
 5. Source-of-truth CSS stays next to `PageHero.vue`; only one small global sibling rule removes the duplicated top padding from the first section under the wave.
 
 ---
+
+## Programs module removal — supersession
+
+The `Programs.vue` and `public.programs` rows above are historical inventory from
+the inner-page hero migration. The Programs module has since been removed.
+`projects` is the public and CMS destination, and the 11 pillar/axis items live
+in the neutral `areas` homepage section. See `docs/PROGRAMS_MODULE_REMOVAL.md`
+for the current contract and forward-only migration notes.

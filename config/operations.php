@@ -92,11 +92,10 @@ return [
             'translatable' => true,
             'translation_fields' => $translationFields(['lessons_learned']),
             'search' => ['code', 'category', 'status'],
-            'filters' => ['status', 'category', 'program_id', 'project_id', 'location_id'],
+            'filters' => ['status', 'category', 'project_id', 'location_id'],
             'sort' => ['id', 'code', 'created_at', 'updated_at'],
             'fields' => [
                 'code' => $string(64, true),
-                'program_id' => $exists('programs'),
                 'project_id' => $exists('projects'),
                 'location_id' => $exists('locations'),
                 'category' => ['required', 'string', 'max:64'],
@@ -113,7 +112,7 @@ return [
         'activities' => [
             'table' => 'activities',
             'label' => 'Project activities and milestones',
-            'module' => 'programs',
+            'module' => 'projects',
             'permission' => 'activities',
             'translatable' => true,
             'translation_fields' => $translationFields([]),
@@ -387,12 +386,11 @@ return [
             'translatable' => true,
             'translation_fields' => $translationFields(['objectives', 'target_groups']),
             'search' => ['code', 'status'],
-            'filters' => ['status', 'opportunity_id', 'program_id', 'project_id'],
+            'filters' => ['status', 'opportunity_id', 'project_id'],
             'sort' => ['id', 'deadline', 'created_at'],
             'fields' => [
                 'code' => $string(64, true),
                 'opportunity_id' => $exists('grant_opportunities'),
-                'program_id' => $exists('programs'),
                 'project_id' => $exists('projects'),
                 'budget_amount' => $decimal(),
                 'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
@@ -436,11 +434,10 @@ return [
             'translatable' => true,
             'translation_fields' => $translationFields(['objectives']),
             'search' => ['code', 'status'],
-            'filters' => ['status', 'program_id', 'project_id'],
+            'filters' => ['status', 'project_id'],
             'sort' => ['id', 'code', 'created_at'],
             'fields' => [
                 'code' => $string(64, true),
-                'program_id' => $exists('programs'),
                 'project_id' => $exists('projects'),
                 'theory_of_change' => $string(10000),
                 'status' => ['required', 'string', 'in:draft,active,archived'],
@@ -471,12 +468,11 @@ return [
             'translatable' => true,
             'translation_fields' => $translationFields([]),
             'search' => ['code', 'indicator_type', 'status'],
-            'filters' => ['status', 'indicator_type', 'framework_id', 'program_id', 'project_id', 'intervention_id'],
+            'filters' => ['status', 'indicator_type', 'framework_id', 'project_id', 'intervention_id'],
             'sort' => ['id', 'code', 'created_at'],
             'fields' => [
                 'code' => $string(64, true),
                 'framework_id' => $exists('results_frameworks'),
-                'program_id' => $exists('programs'),
                 'project_id' => $exists('projects'),
                 'intervention_id' => $exists('interventions'),
                 'indicator_type' => ['required', 'string', 'in:output,outcome,impact'],
@@ -556,7 +552,7 @@ return [
             'translatable' => true,
             'translation_fields' => $translationFields(['methodology', 'findings', 'recommendations']),
             'search' => ['code', 'assessment_type', 'status'],
-            'filters' => ['status', 'assessment_type', 'location_id', 'program_id', 'project_id'],
+            'filters' => ['status', 'assessment_type', 'location_id', 'project_id'],
             'sort' => ['id', 'code', 'created_at'],
             'fields' => [
                 'code' => $string(64, true),
@@ -565,7 +561,6 @@ return [
                 'methodology_type' => $string(64, true),
                 'target_population_definition' => $string(4000, true),
                 'location_id' => $exists('locations'),
-                'program_id' => $exists('programs'),
                 'project_id' => $exists('projects'),
                 'strategic_pillar_id' => $exists('strategic_pillars'),
                 'evidence_media_id' => $exists('media'),
@@ -598,14 +593,13 @@ return [
             'translatable' => true,
             'translation_fields' => $translationFields([]),
             'search' => ['code', 'category', 'status'],
-            'filters' => ['status', 'category', 'program_id', 'project_id', 'location_id'],
+            'filters' => ['status', 'category', 'project_id', 'location_id'],
             'sort' => ['id', 'generated_at', 'created_at'],
             'fields' => [
                 'code' => $string(64, true),
                 'category' => ['required', 'string', 'max:64'],
                 'date_from' => $date(),
                 'date_to' => $date(),
-                'program_id' => $exists('programs'),
                 'project_id' => $exists('projects'),
                 'location_id' => $exists('locations'),
                 'status_filter' => $string(64),
@@ -774,7 +768,7 @@ return [
     'sensitive_resources' => ['committees', 'committee_meetings', 'community_feedback', 'partner_contacts'],
 
     'report_categories' => [
-        'programs', 'projects', 'interventions', 'distributions', 'inventory',
+        'projects', 'interventions', 'distributions', 'inventory',
         'partners', 'grants', 'meal', 'assessments', 'geographic', 'periodic',
     ],
 
@@ -784,7 +778,6 @@ return [
      * details through an aggregate export.
      */
     'report_sources' => [
-        'programs' => ['programs'],
         'projects' => ['projects'],
         'interventions' => ['interventions'],
         'distributions' => ['distribution_plans', 'distribution_rounds', 'distribution_records'],

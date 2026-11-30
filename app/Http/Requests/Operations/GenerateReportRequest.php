@@ -20,7 +20,6 @@ final class GenerateReportRequest extends OperationalRequest
             'category' => ['required', 'string', Rule::in($this->catalog()->reportCategories())],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
-            'program_id' => ['nullable', 'integer', 'exists:programs,id'],
             'project_id' => ['nullable', 'integer', 'exists:projects,id'],
             'location_id' => ['nullable', 'integer', 'exists:locations,id'],
             'status_filter' => ['nullable', 'string', 'max:64'],
@@ -32,7 +31,7 @@ final class GenerateReportRequest extends OperationalRequest
     public function reportInput(): array
     {
         return $this->safe()->only([
-            'category', 'date_from', 'date_to', 'program_id', 'project_id',
+            'category', 'date_from', 'date_to', 'project_id',
             'location_id', 'status_filter', 'format',
         ]);
     }

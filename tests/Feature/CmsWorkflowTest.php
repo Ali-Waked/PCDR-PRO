@@ -142,7 +142,6 @@ final class CmsWorkflowTest extends TestCase
         return [
             'cms.dashboard',
             'cms.pillars.index', 'cms.pillars.create',
-            'cms.programs.index', 'cms.programs.create',
             'cms.projects.index', 'cms.projects.create',
             'cms.news.index', 'cms.news.create',
             'cms.media.index',
@@ -173,7 +172,6 @@ final class CmsWorkflowTest extends TestCase
         $guestUris = [
             '/ar/cms',
             '/ar/cms/pillars',
-            '/ar/cms/programs',
             '/ar/cms/projects',
             '/ar/cms/news',
             '/ar/cms/media',
@@ -212,7 +210,6 @@ final class CmsWorkflowTest extends TestCase
         $requests = [
             ['get', 'cms.dashboard', []],
             ['get', 'cms.pillars.index', []],
-            ['get', 'cms.programs.index', []],
             ['get', 'cms.projects.index', []],
             ['get', 'cms.news.index', []],
             ['post', 'cms.news.store', []],

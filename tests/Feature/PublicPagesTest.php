@@ -19,8 +19,6 @@ use App\Models\HomepageSectionItem;
 use App\Models\HomepageSectionItemTranslation;
 use App\Models\HomepageSectionTranslation;
 use App\Models\Media;
-use App\Models\Program;
-use App\Models\ProgramTranslation;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Models\StrategicPillar;
@@ -51,7 +49,7 @@ final class PublicPagesTest extends TestCase
     {
         $expected = [
             '/en/about' => 'Public/About',
-            '/en/programs' => 'Public/Programs',
+            '/en/projects' => 'Public/Editorial/Index',
             '/en/media' => 'Public/MediaCenter',
             '/en/contact' => 'Public/Contact',
             '/en/partners' => 'Public/Partners',
@@ -66,6 +64,63 @@ final class PublicPagesTest extends TestCase
             $this->assertNotEmpty((string) ($page['props']['meta']['title'] ?? ''), $url);
             $this->assertStringContainsString('/en', (string) ($page['props']['meta']['canonical'] ?? ''), $url);
         }
+    }
+
+    public function test_removed_program_pages_return_not_found(): void
+    {
+        $this->get('/en/programs')->assertNotFound();
+        $this->get('/ar/programs')->assertNotFound();
+    }
+
+    public function test_projects_page_lists_published_projects_and_hides_drafts_and_restricted_media(): void
+    {
+        $area = $this->pillar('A1', 'en', 'Humanitarian response', 1);
+        $publicImage = $this->media('project-cover.jpg');
+        $restrictedImage = $this->media('restricted-project.jpg', true);
+
+        $first = Project::query()->create([
+            'strategic_pillar_id' => $area->id,
+            'status' => 'ongoing',
+            'workflow_status' => ContentStatus::Published->value,
+            'published_at' => now()->subDay(),
+            'start_date' => '2026-02-01',
+            'featured_image_id' => $publicImage->id,
+            'display_order' => 1,
+        ]);
+        $this->projectTranslation($first, 'en', 'Mobile clinics', 'Field medical teams');
+
+        $second = Project::query()->create([
+            'strategic_pillar_id' => $area->id,
+            'status' => 'completed',
+            'workflow_status' => ContentStatus::Published->value,
+            'published_at' => now()->subDay(),
+            'featured_image_id' => $restrictedImage->id,
+            'display_order' => 2,
+        ]);
+        $this->projectTranslation($second, 'en', 'Clinic renovation', 'Restricted cover');
+
+        $draft = Project::query()->create([
+            'strategic_pillar_id' => $area->id,
+            'status' => 'planned',
+            'workflow_status' => ContentStatus::Draft->value,
+            'display_order' => 3,
+        ]);
+        $this->projectTranslation($draft, 'en', 'Hidden project', 'Do not publish');
+
+        $page = $this->inertiaPage($this->get('/en/projects')->assertOk());
+        $items = $page['props']['page']['blocks'][0]['items'] ?? null;
+
+        $this->assertSame('Public/Editorial/Index', $page['component'] ?? null);
+        $this->assertIsArray($items);
+        $this->assertSame(['Mobile clinics', 'Clinic renovation'], array_column($items, 'title'));
+        $this->assertSame('Humanitarian response', $items[0]['strategicGoal']['title'] ?? null);
+        $this->assertStringContainsString('project-cover.jpg', (string) ($items[0]['image']['url'] ?? ''));
+        $this->assertStringStartsWith('2026-02-01', (string) ($items[0]['startDate'] ?? ''));
+        $this->assertArrayHasKey('image', $items[1]);
+        $this->assertNull($items[1]['image']);
+
+        $serialized = json_encode($items, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('Hidden project', $serialized);
     }
 
     public function test_about_page_only_publishes_cms_content_with_locale_fallback(): void
@@ -114,90 +169,6 @@ final class PublicPagesTest extends TestCase
         $serialized = json_encode($about, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString('Hidden draft item', $serialized);
         $this->assertStringNotContainsString('Draft pillar', $serialized);
-    }
-
-    public function test_programs_page_only_lists_published_programmes_and_supports_area_filters(): void
-    {
-        $first = $this->pillar('A1', 'en', 'Humanitarian response', 1);
-        $second = $this->pillar('B2', 'en', 'Food security', 2);
-        $draftArea = $this->pillar('C3', 'en', 'Draft area', 3, false);
-
-        $publicImage = $this->media('program-cover.jpg');
-        $restrictedImage = $this->media('restricted-project.jpg', true);
-
-        $program = Program::query()->create([
-            'strategic_pillar_id' => $first->id,
-            'status' => ContentStatus::Published->value,
-            'published_at' => now()->subDay(),
-            'start_date' => '2026-01-01',
-            'end_date' => '2026-12-31',
-            'featured_image_id' => $publicImage->id,
-            'display_order' => 1,
-        ]);
-        $this->programTranslation($program, 'en', 'Emergency response', 'Rapid assistance');
-        $this->programTranslation($program, 'ar', 'الاستجابة الطارئة', 'مساعدة سريعة');
-
-        $project = Project::query()->create([
-            'program_id' => $program->id,
-            'strategic_pillar_id' => $first->id,
-            'status' => 'ongoing',
-            'workflow_status' => ContentStatus::Published->value,
-            'published_at' => now()->subDay(),
-            'start_date' => '2026-02-01',
-            'featured_image_id' => $restrictedImage->id,
-            'display_order' => 1,
-        ]);
-        $this->projectTranslation($project, 'en', 'Mobile clinics', 'Field medical teams');
-
-        $draftProject = Project::query()->create([
-            'program_id' => $program->id,
-            'strategic_pillar_id' => $first->id,
-            'status' => 'planned',
-            'workflow_status' => ContentStatus::Draft->value,
-        ]);
-        $this->projectTranslation($draftProject, 'en', 'Hidden project', 'Do not publish');
-
-        $draftProgram = Program::query()->create([
-            'strategic_pillar_id' => $first->id,
-            'status' => ContentStatus::Draft->value,
-        ]);
-        $this->programTranslation($draftProgram, 'en', 'Hidden programme', 'Draft');
-
-        $unpublishedAreaProgram = Program::query()->create([
-            'strategic_pillar_id' => $draftArea->id,
-            'status' => ContentStatus::Published->value,
-            'published_at' => now()->subDay(),
-        ]);
-        $this->programTranslation($unpublishedAreaProgram, 'en', 'Hidden area programme', 'Draft area');
-
-        $payload = $this->props($this->get('/en/programs'))['programs'];
-
-        $this->assertSame(['Humanitarian response', 'Food security'], array_column($payload['areas'], 'title'));
-        $this->assertNull($payload['activeArea']);
-        $this->assertCount(1, $payload['programs']);
-        $this->assertSame('Emergency response', $payload['programs'][0]['title']);
-        $this->assertSame('Humanitarian response', $payload['programs'][0]['area']['title']);
-        $this->assertStringStartsWith('2026-01-01T', (string) $payload['programs'][0]['startDate']);
-        $this->assertStringContainsString('program-cover.jpg', (string) $payload['programs'][0]['image']['url']);
-        $this->assertSame('Mobile clinics', $payload['programs'][0]['projects'][0]['title']);
-        $this->assertNull($payload['programs'][0]['projects'][0]['image']);
-
-        $filtered = $this->props($this->get('/en/programs?area='.$first->getKey()))['programs'];
-        $this->assertSame($first->getKey(), $filtered['activeArea']);
-        $this->assertSame(['Emergency response'], array_column($filtered['programs'], 'title'));
-
-        $other = $this->props($this->get('/en/programs?area='.$second->getKey()))['programs'];
-        $this->assertSame($second->getKey(), $other['activeArea']);
-        $this->assertSame([], $other['programs']);
-
-        $invalid = $this->props($this->get('/en/programs?area=not-an-area'))['programs'];
-        $this->assertNull($invalid['activeArea']);
-        $this->assertSame([], $invalid['programs']);
-
-        $serialized = json_encode($payload, JSON_THROW_ON_ERROR);
-        $this->assertStringNotContainsString('Hidden programme', $serialized);
-        $this->assertStringNotContainsString('Hidden project', $serialized);
-        $this->assertStringNotContainsString('Hidden area programme', $serialized);
     }
 
     public function test_media_center_has_no_publications_and_only_publishes_approved_items(): void
@@ -340,8 +311,8 @@ final class PublicPagesTest extends TestCase
         $response = $this->post('/en/contact', [
             'name' => 'Jane Doe',
             'email' => 'jane@example.test',
-            'subject' => 'Programme question',
-            'message' => 'I would like to know more about your programmes.',
+            'subject' => 'Project question',
+            'message' => 'I would like to know more about your projects.',
         ])->assertRedirect();
 
         $response->assertSessionHas('flash.success');
@@ -351,8 +322,8 @@ final class PublicPagesTest extends TestCase
         $this->assertSame('general', $message->category);
         $this->assertSame('Jane Doe', $message->name);
         $this->assertSame('jane@example.test', $message->email);
-        $this->assertSame('Programme question', $message->subject);
-        $this->assertSame('I would like to know more about your programmes.', $message->message);
+        $this->assertSame('Project question', $message->subject);
+        $this->assertSame('I would like to know more about your projects.', $message->message);
         $this->assertSame('en', $message->locale);
         $this->assertTrue($message->consent);
         $this->assertSame('new', $message->status);
@@ -528,18 +499,6 @@ final class PublicPagesTest extends TestCase
         ]);
 
         return $pillar;
-    }
-
-    private function programTranslation(Program $program, string $locale, string $title, string $summary): void
-    {
-        ProgramTranslation::query()->create([
-            'program_id' => $program->id,
-            'locale' => $locale,
-            'slug' => 'program-'.$program->id.'-'.$locale,
-            'title' => $title,
-            'summary' => $summary,
-            'description' => $summary.' description',
-        ]);
     }
 
     private function projectTranslation(Project $project, string $locale, string $title, string $summary): void

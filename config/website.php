@@ -48,8 +48,8 @@ return [
     ],
 
     'description' => [
-        'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والأهداف الاستراتيجية والبرامج المخططة والمحتوى المؤسسي لجمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
-        'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic goals, planned programmes and institutional content.',
+        'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والأهداف الاستراتيجية والمشاريع والمحتوى المؤسسي لجمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
+        'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic goals, projects and institutional content.',
     ],
 
     /*
@@ -99,8 +99,8 @@ return [
     ],
 
     'mission' => [
-        'ar' => 'تنسيق الجهود الإنسانية وتعزيز الشراكات المحلية والدولية، وتقديم الاستجابات الإغاثية والتنموية المتكاملة، وتمكين الفئات الأكثر هشاشة، وتحسين الظروف المعيشية للأسر المتضررة والفقيرة، من خلال برامج مهنية ومستدامة تقوم على المشاركة المجتمعية والشفافية والمساءلة.',
-        'en' => 'To coordinate humanitarian efforts, strengthen local and international partnerships, deliver integrated relief and development responses, empower the most vulnerable groups and improve the living conditions of affected and poor families through professional and sustainable programmes founded on community participation, transparency and accountability.',
+        'ar' => 'تنسيق الجهود الإنسانية وتعزيز الشراكات المحلية والدولية، وتقديم الاستجابات الإغاثية والتنموية المتكاملة، وتمكين الفئات الأكثر هشاشة، وتحسين الظروف المعيشية للأسر المتضررة والفقيرة، من خلال مشاريع مهنية ومستدامة تقوم على المشاركة المجتمعية والشفافية والمساءلة.',
+        'en' => 'To coordinate humanitarian efforts, strengthen local and international partnerships, deliver integrated relief and development responses, empower the most vulnerable groups and improve the living conditions of affected and poor families through professional and sustainable projects founded on community participation, transparency and accountability.',
     ],
 
     'about' => [
@@ -116,7 +116,7 @@ return [
         'approach' => [
             ['ar' => 'تقييم الاحتياجات وتحديد الأولويات وفق معايير معلنة وغير تمييزية', 'en' => 'Needs assessment and prioritisation against published, non-discriminatory criteria'],
             ['ar' => 'تنسيق الجهود مع الفاعلين المحليين والدوليين لتجنب الازدواجية', 'en' => 'Coordination with local and international actors to avoid duplication'],
-            ['ar' => 'تصميم برامج مهنية قابلة للاستدامة وقابلة للقياس', 'en' => 'Designing professional, sustainable and measurable programmes'],
+            ['ar' => 'تصميم مشاريع مهنية قابلة للاستدامة وقابلة للقياس', 'en' => 'Designing professional, sustainable and measurable projects'],
             ['ar' => 'إشراك المجتمع في التخطيط والتنفيذ والتقييم', 'en' => 'Engaging communities in planning, implementation and evaluation'],
             ['ar' => 'الشفافية والمساءلة وحماية البيانات الشخصية', 'en' => 'Transparency, accountability and protection of personal data'],
         ],

@@ -8,7 +8,7 @@ use App\Models\HomepageSection;
 use Illuminate\Database\Seeder;
 
 /**
- * Adds only source-derived homepage items to the canonical ten sections.
+ * Adds only source-derived homepage items to the canonical home sections.
  *
  * Every value below is transcribed from the supplied homepage or translated
  * from verified Arabic source copy. Placeholder items carry no media reference
@@ -42,8 +42,8 @@ final class RedesignHomepageContentSeeder extends Seeder
             $this->seedItem('intro', $itemKey, $definition);
         }
 
-        foreach ($this->programAxes() as $itemKey => $definition) {
-            $this->seedItem('programs', $itemKey, $definition);
+        foreach ($this->areaAxes() as $itemKey => $definition) {
+            $this->seedItem('areas', $itemKey, $definition);
         }
 
         foreach ($this->albumPlaceholders() as $itemKey => $definition) {
@@ -57,7 +57,7 @@ final class RedesignHomepageContentSeeder extends Seeder
 
     private function ensureCanonicalSections(): void
     {
-        foreach (['hero', 'targets', 'intro', 'programs', 'community'] as $order => $key) {
+        foreach (['hero', 'targets', 'intro', 'areas', 'community'] as $order => $key) {
             HomepageSection::query()->firstOrCreate(
                 ['key' => $key],
                 [
@@ -118,12 +118,12 @@ final class RedesignHomepageContentSeeder extends Seeder
                 'ar' => [
                     'label' => 'الشعار الاستراتيجي 2027 – 2029',
                     'title' => 'من الاستجابة الإنسانية إلى التعافي والتنمية المستدامة',
-                    'body' => 'نحوّل الاحتياجات الميدانية في قطاع غزة إلى برامج ومشاريع قابلة للتنفيذ والقياس والاستدامة، بالشراكة مع المجتمع.',
+                    'body' => 'نحوّل الاحتياجات الميدانية في قطاع غزة إلى مشاريع ومبادرات قابلة للتنفيذ والقياس والاستدامة، بالشراكة مع المجتمع.',
                 ],
                 'en' => [
                     'label' => 'Strategic slogan 2027–2029',
                     'title' => 'From humanitarian response to recovery and sustainable development',
-                    'body' => 'Turning field needs in Gaza into implementable, measurable and sustainable programmes and projects, in partnership with the community.',
+                    'body' => 'Turning field needs in Gaza into implementable, measurable and sustainable projects and initiatives, in partnership with the community.',
                 ],
             ],
             'slide-2' => [
@@ -199,8 +199,8 @@ final class RedesignHomepageContentSeeder extends Seeder
             ],
             'ticker-3' => [
                 'order' => 22,
-                'ar' => ['label' => 'أهم الأخبار', 'title' => 'إطلاق البرامج الميدانية: المساعدات الغذائية والدعم النفسي والاجتماعي'],
-                'en' => ['label' => 'Latest news', 'title' => 'Launch of field programmes: food assistance and psychosocial support'],
+                'ar' => ['label' => 'أهم الأخبار', 'title' => 'إطلاق المشاريع الميدانية: المساعدات الغذائية والدعم النفسي والاجتماعي'],
+                'en' => ['label' => 'Latest news', 'title' => 'Launch of field projects: food assistance and psychosocial support'],
             ],
             'ticker-4' => [
                 'order' => 23,
@@ -218,8 +218,8 @@ final class RedesignHomepageContentSeeder extends Seeder
         return [
             'target-orphans' => [
                 'order' => 10, 'value' => 100,
-                'ar' => ['title' => 'يتيم من برامج الرعاية', 'body' => 'يتيم من برامج الرعاية', 'display_value' => '100'],
-                'en' => ['title' => 'Orphans in care programmes', 'body' => 'Orphans in care programmes', 'display_value' => '100'],
+                'ar' => ['title' => 'يتيم من مشاريع الرعاية', 'body' => 'يتيم من مشاريع الرعاية', 'display_value' => '100'],
+                'en' => ['title' => 'Orphans in care projects', 'body' => 'Orphans in care projects', 'display_value' => '100'],
             ],
             'target-disabilities' => [
                 'order' => 11, 'value' => 100,
@@ -316,9 +316,11 @@ final class RedesignHomepageContentSeeder extends Seeder
     }
 
     /**
+     * Strategic pillar axes rendered in the neutral areas section.
+     *
      * @return array<string, array{order: int, ar: array<string, string>, en: array<string, string>}>
      */
-    private function programAxes(): array
+    private function areaAxes(): array
     {
         $arabic = [
             ['الاستجابة الإنسانية والإغاثية وإدارة الكوارث', 'منظومة استجابة سريعة ومنظمة للأزمات، وتلبية الاحتياجات الأساسية للأسر المتضررة.'],
@@ -392,18 +394,18 @@ final class RedesignHomepageContentSeeder extends Seeder
         return [
             'story-1' => [
                 'order' => 80, 'featured' => true,
-                'ar' => ['title' => 'مشروع منزلي يعيد الدخل لأسرة', 'label' => 'مشروع منزلي يعيد الدخل لأسرة', 'body' => 'برنامج التمكين الاقتصادي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.'],
-                'en' => ['title' => 'A home-based project restoring a family’s income', 'label' => 'A home-based project restoring a family’s income', 'body' => 'Economic empowerment programme. The story will be published only with the beneficiary’s consent and in a way that protects privacy.'],
+                'ar' => ['title' => 'مشروع منزلي يعيد الدخل لأسرة', 'label' => 'مشروع منزلي يعيد الدخل لأسرة', 'body' => 'مشروع التمكين الاقتصادي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.'],
+                'en' => ['title' => 'A home-based project restoring a family’s income', 'label' => 'A home-based project restoring a family’s income', 'body' => 'Economic empowerment project. The story will be published only with the beneficiary’s consent and in a way that protects privacy.'],
             ],
             'story-2' => [
                 'order' => 81, 'featured' => true,
-                'ar' => ['title' => 'مطبخ مجتمعي يخدم الحي', 'label' => 'مطبخ مجتمعي يخدم الحي', 'body' => 'برنامج الأمن الغذائي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.'],
-                'en' => ['title' => 'A community kitchen serving the neighbourhood', 'label' => 'A community kitchen serving the neighbourhood', 'body' => 'Food security programme. The story will be published only with the beneficiary’s consent and in a way that protects privacy.'],
+                'ar' => ['title' => 'مطبخ مجتمعي يخدم الحي', 'label' => 'مطبخ مجتمعي يخدم الحي', 'body' => 'مشروع الأمن الغذائي. تُنشر القصة بعد موافقة المستفيد وبما يحمي خصوصيته.'],
+                'en' => ['title' => 'A community kitchen serving the neighbourhood', 'label' => 'A community kitchen serving the neighbourhood', 'body' => 'Food security project. The story will be published only with the beneficiary’s consent and in a way that protects privacy.'],
             ],
             'story-3' => [
                 'order' => 82, 'featured' => true,
-                'ar' => ['title' => 'دعم نفسي واجتماعي للأطفال', 'label' => 'دعم نفسي واجتماعي للأطفال', 'body' => 'برنامج الحماية والرعاية. تُنشر القصة بعد موافقة ولي الأمر وبما يحمي خصوصية الطفل.'],
-                'en' => ['title' => 'Psychosocial support for children', 'label' => 'Psychosocial support for children', 'body' => 'Protection and care programme. The story will be published only with the guardian’s consent and in a way that protects the child’s privacy.'],
+                'ar' => ['title' => 'دعم نفسي واجتماعي للأطفال', 'label' => 'دعم نفسي واجتماعي للأطفال', 'body' => 'مشروع الحماية والرعاية. تُنشر القصة بعد موافقة ولي الأمر وبما يحمي خصوصية الطفل.'],
+                'en' => ['title' => 'Psychosocial support for children', 'label' => 'Psychosocial support for children', 'body' => 'Protection and care project. The story will be published only with the guardian’s consent and in a way that protects the child’s privacy.'],
             ],
         ];
     }

@@ -20,20 +20,20 @@ final class CmsRolesSeeder extends Seeder
     private function definitions(): array
     {
         $view = [
-            'news.view', 'programs.view', 'projects.view',
+            'news.view', 'projects.view',
             'pillars.view', 'media.view',
             'homepage.view', 'directory_partners.view',
         ];
         $editContent = [
             'news.create', 'news.update',
-            'programs.create', 'programs.update', 'projects.create', 'projects.update',
+            'projects.create', 'projects.update',
             'pillars.create', 'pillars.update',
             'media.upload', 'media.update', 'homepage.update',
             'directory_partners.create', 'directory_partners.update',
         ];
         $publish = [
             'news.publish', 'news.unpublish',
-            'programs.publish', 'programs.unpublish', 'projects.publish', 'projects.unpublish',
+            'projects.publish', 'projects.unpublish',
             'pillars.publish', 'pillars.unpublish',
             'directory_partners.publish', 'directory_partners.unpublish',
         ];

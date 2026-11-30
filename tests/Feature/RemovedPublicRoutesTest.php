@@ -17,7 +17,7 @@ final class RemovedPublicRoutesTest extends TestCase
 
     private const REMOVED_GET_PATHS = [
         'strategic-areas', 'strategic-areas/health',
-        'programs/relief',
+        'programs', 'programs/relief',
         'publications', 'publications/report', 'publications/report/download',
         'transparency', 'partnerships', 'get-involved', 'pages/institutional',
     ];
@@ -105,8 +105,7 @@ final class RemovedPublicRoutesTest extends TestCase
 
         foreach ([
             'resources/css/public-site.css', 'resources/css/complaints-box.css',
-            'resources/js/Layouts/PublicLayout.vue', 'resources/js/Components/Public/SiteHeader.vue',
-            'resources/js/Components/Public/SiteFooter.vue',
+            'resources/js/Layouts/PublicLayout.vue', 'resources/js/Components/Public/SiteFooter.vue',
             'resources/js/Pages/Public/News/Index.vue', 'resources/js/Pages/Public/Programs/Index.vue',
             'resources/js/Pages/Public/Pillars/Index.vue', 'resources/js/Pages/Public/Publications/Index.vue',
             'resources/js/composables/usePublicNavigation.js', 'resources/js/Support/complaintsEmail.js',
@@ -119,17 +118,19 @@ final class RemovedPublicRoutesTest extends TestCase
     {
         foreach ([
             'AboutController', 'ComplaintController', 'ContactController',
-            'MediaCenterController', 'PartnersController', 'ProgramsController',
+            'MediaCenterController', 'PartnersController',
         ] as $controller) {
             $this->assertTrue(File::exists(app_path('Http/Controllers/Public/'.$controller.'.php')));
         }
 
         foreach ([
             'About.vue', 'Complaints.vue', 'Contact.vue',
-            'Home.vue', 'MediaCenter.vue', 'Partners.vue', 'Programs.vue',
+            'Home.vue', 'MediaCenter.vue', 'Partners.vue',
         ] as $page) {
             $this->assertTrue(File::exists(resource_path('js/Pages/Public/'.$page)), $page.' is missing.');
         }
+
+        $this->assertFileExists(resource_path('js/Components/Public/SiteHeader.vue'));
 
         foreach ([
             'public.news.index', 'public.news.show',

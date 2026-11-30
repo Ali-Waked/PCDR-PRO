@@ -35,15 +35,13 @@ final class DemoContentSeeder extends Seeder
 
     /**
      * @param  array<string, int>  $pageIds
-     * @param  array<string, int>  $programIds
      * @param  array<string, int>  $projectIds
      * @param  array<string, int>  $articleIds
      */
     public function run(DemoSeedManifest $manifest): void
     {
         $pageIds = $this->seedPages($manifest);
-        $programIds = $this->seedPrograms($manifest);
-        $projectIds = $this->seedProjects($manifest, $programIds);
+        $projectIds = $this->seedProjects($manifest);
         $categoryIds = $this->seedArticleCategories($manifest);
         $tagIds = $this->seedTags($manifest);
         $articleIds = $this->seedArticles($manifest, $categoryIds);
@@ -52,7 +50,7 @@ final class DemoContentSeeder extends Seeder
         $this->seedArticleMedia($manifest, $articleIds);
         $this->seedProjectMedia($manifest, $projectIds);
         $this->seedPageMedia($manifest, $pageIds);
-        $this->seedContentRevisions($manifest, $pageIds, $programIds, $projectIds, $articleIds);
+        $this->seedContentRevisions($manifest, $pageIds, $projectIds, $articleIds);
         $this->seedHomepageItems($manifest, $projectIds, $articleIds);
     }
 
@@ -250,71 +248,7 @@ final class DemoContentSeeder extends Seeder
     }
 
     /** @return array<string, int> */
-    private function seedPrograms(DemoSeedManifest $manifest): array
-    {
-        $ids = [];
-
-        foreach ($this->programDefinitions() as $definition) {
-            $code = $definition['code'];
-
-            $ids[$code] = (int) $manifest->ensureRow(
-                'programs',
-                'program',
-                $code,
-                [
-                    'code' => $code,
-                    'strategic_pillar_id' => $this->pillarId($definition['pillar']),
-                    'program_manager_id' => $this->userId($manifest, $definition['manager']),
-                    'responsible_unit' => $definition['unit'],
-                    'category' => $definition['category'],
-                    'proposed_budget' => $definition['proposed_budget'],
-                    'approved_budget' => $definition['approved_budget'],
-                    'budget_currency' => 'USD',
-                    'status' => 'published',
-                    'published_at' => DemoSeedManifest::BASE_TIME,
-                    'start_date' => $definition['start_date'],
-                    'end_date' => $definition['end_date'],
-                    'featured_image_id' => $this->mediaId($manifest, $definition['media']),
-                    'display_order' => $definition['order'],
-                    ...DemoSeedManifest::stamps(),
-                ],
-                ['code' => $code],
-            );
-
-            foreach (self::LOCALES as $locale) {
-                $copy = $definition[$locale];
-
-                $this->ensureTranslation(
-                    $manifest,
-                    'program_translations',
-                    'program_translation',
-                    $code,
-                    'program_id',
-                    $ids[$code],
-                    $locale,
-                    [
-                        'slug' => $definition['slug'],
-                        'title' => $copy['title'],
-                        'summary' => $copy['summary'],
-                        'description' => $copy['description'],
-                        'objectives' => $copy['objectives'],
-                        'target_groups' => $copy['target_groups'],
-                        'geographic_coverage' => 'قطاع غزة',
-                        'seo_title' => $copy['seo_title'],
-                        'seo_description' => $copy['seo_description'],
-                    ],
-                );
-            }
-        }
-
-        return $ids;
-    }
-
-    /**
-     * @param  array<string, int>  $programIds
-     * @return array<string, int>
-     */
-    private function seedProjects(DemoSeedManifest $manifest, array $programIds): array
+    private function seedProjects(DemoSeedManifest $manifest): array
     {
         $ids = [];
 
@@ -327,7 +261,6 @@ final class DemoContentSeeder extends Seeder
                 $code,
                 [
                     'code' => $code,
-                    'program_id' => $programIds[$definition['program']] ?? null,
                     'strategic_pillar_id' => $this->pillarId($definition['pillar']),
                     'project_manager_id' => $this->userId($manifest, $definition['manager']),
                     'responsible_team' => $definition['team'],
@@ -584,14 +517,12 @@ final class DemoContentSeeder extends Seeder
 
     /**
      * @param  array<string, int>  $pageIds
-     * @param  array<string, int>  $programIds
      * @param  array<string, int>  $projectIds
      * @param  array<string, int>  $articleIds
      */
     private function seedContentRevisions(
         DemoSeedManifest $manifest,
         array $pageIds,
-        array $programIds,
         array $projectIds,
         array $articleIds,
     ): void {
@@ -604,11 +535,6 @@ final class DemoContentSeeder extends Seeder
             ['App\\Models\\Project', 'PRJ-006', $projectIds['PRJ-006'] ?? 0, 'en', 'Water source maintenance schedule', 'approved', '2026-04-22 13:15:00', 'Schedule reviewed against field priorities.', ['budget' => 100000, 'currency' => 'USD', 'status' => 'ongoing']],
             ['App\\Models\\Project', 'PRJ-007', $projectIds['PRJ-007'] ?? 0, 'en', 'Temporary learning space setup', 'pending_review', '2026-05-11 10:00:00', 'Draft layout and supply list.', ['budget' => 70000, 'currency' => 'USD', 'status' => 'planned']],
             ['App\\Models\\Project', 'PRJ-008', $projectIds['PRJ-008'] ?? 0, 'en', 'Neighbourhood volunteer committee plan', 'published', '2026-06-01 09:20:00', 'Final working plan for volunteer committees.', ['budget' => 56000, 'currency' => 'USD', 'status' => 'completed']],
-            ['App\\Models\\Program', 'PRG-001', $programIds['PRG-001'] ?? 0, 'ar', 'خطة برنامج الأمن الغذائي لعام 2026', 'approved', '2026-01-10 09:00:00', 'اعتماد المخصصات التخطيطية للبرنامج.', ['budget' => 420000, 'currency' => 'USD', 'pillar' => '02']],
-            ['App\\Models\\Program', 'PRG-002', $programIds['PRG-002'] ?? 0, 'ar', 'برنامج التمكين الاقتصادي وسبل العيش', 'approved', '2026-01-12 09:30:00', 'تأكيد الأولويات والمسارات المهنية.', ['budget' => 320000, 'currency' => 'USD', 'pillar' => '03']],
-            ['App\\Models\\Program', 'PRG-003', $programIds['PRG-003'] ?? 0, 'ar', 'إطار الحماية والدعم النفسي والاجتماعي', 'pending_review', '2026-02-03 11:00:00', 'مراجعة نطاق الخدمات المقترحة.', ['budget' => 270000, 'currency' => 'USD', 'pillar' => '04']],
-            ['App\\Models\\Program', 'PRG-004', $programIds['PRG-004'] ?? 0, 'ar', 'خطة الصحة والمياه والإصحاح البيئي', 'approved', '2026-02-19 10:45:00', 'تحديد أولويات الصيانة والتوعية.', ['budget' => 230000, 'currency' => 'USD', 'pillar' => '05']],
-            ['App\\Models\\Program', 'PRG-005', $programIds['PRG-005'] ?? 0, 'en', 'Education and youth capacity programme', 'draft', '2026-03-08 09:10:00', 'Draft programme framing for learning spaces.', ['budget' => 210000, 'currency' => 'USD', 'pillar' => '06']],
             ['App\\Models\\Page', 'about', $pageIds['about'] ?? 0, 'ar', 'تعريف مؤسسي محدث', 'published', '2026-04-02 08:50:00', 'توحيد الرسالة والرؤية في النص التعريفي.', ['locale' => 'ar', 'status' => 'published']],
             ['App\\Models\\Page', 'transparency', $pageIds['transparency'] ?? 0, 'en', 'Transparency and accountability note', 'approved', '2026-04-20 12:10:00', 'Reviewed disclosure and feedback sections.', ['locale' => 'en', 'status' => 'approved']],
             ['App\\Models\\Article', 'ART-001', $articleIds['ART-001'] ?? 0, 'ar', 'ملخص خطة توزيع الطرود', 'published', '2026-05-06 09:40:00', 'مراجعة نهائية قبل النشر.', ['locale' => 'ar', 'category' => 'field-updates']],
@@ -723,14 +649,14 @@ final class DemoContentSeeder extends Seeder
                 'ar' => [
                     'title' => 'عن الجمعية',
                     'summary' => 'تعريف بمسار العمل المؤسسي وأساليب التنسيق مع المجتمعات المحلية.',
-                    'body' => 'تعمل جمعية العمل التشاركي في الأزمات والكوارث الخيرية على دعم المجتمעות المتضررة من خلال برامج مخططة في الأمن الغذائي وسبل العيش والصحة والمياه والتعليم والحماية الاجتماعية. يعتمد العمل على تقييم الاحتياجات، وتنسيق الجهود مع الفاعلين المحليين، وتوثيق المراحل التنفيذية بما يعزز الشفافية ويحسن جودة الخدمات المقدمة.',
+                    'body' => 'تعمل جمعية العمل التشاركي في الأزمات والكوارث الخيرية على دعم المجتمעות المتضررة من خلال مشاريع مخططة في الأمن الغذائي وسبل العيش والصحة والمياه والتعليم والحماية الاجتماعية. يعتمد العمل على تقييم الاحتياجات، وتنسيق الجهود مع الفاعلين المحليين، وتوثيق المراحل التنفيذية بما يعزز الشفافية ويحسن جودة الخدمات المقدمة.',
                     'seo_title' => 'عن جمعية العمل التشاركي في الأزمات والكوارث',
                     'seo_description' => 'تعريف بالجمعية ومحاور عملها في الاستجابة الإنسانية والتعافي والتنمية المستدامة.',
                 ],
                 'en' => [
                     'title' => 'About PCDR',
                     'summary' => 'An overview of the institutional approach and coordination with local communities.',
-                    'body' => 'The Participatory Community for Disaster Response works with communities affected by crises through planned programmes in food security, livelihoods, health, water, education and social protection. The approach combines needs assessment, coordination with local actors and documentation of delivery stages to strengthen transparency and service quality.',
+                    'body' => 'The Participatory Community for Disaster Response works with communities affected by crises through planned projects in food security, livelihoods, health, water, education and social protection. The approach combines needs assessment, coordination with local actors and documentation of delivery stages to strengthen transparency and service quality.',
                     'seo_title' => 'About the Participatory Community for Disaster Response',
                     'seo_description' => 'An introduction to the organisation and its work across humanitarian response, recovery and sustainable development.',
                 ],
@@ -783,214 +709,12 @@ final class DemoContentSeeder extends Seeder
     /**
      * @return list<array<string, mixed>>
      */
-    private function programDefinitions(): array
-    {
-        return [
-            [
-                'code' => 'PRG-001',
-                'slug' => 'food-security-programme',
-                'pillar' => '02',
-                'manager' => 'sami.haddad@pcdr.test',
-                'unit' => 'وحدة الأمن الغذائي',
-                'category' => 'food_security',
-                'proposed_budget' => '420000.00',
-                'approved_budget' => '410000.00',
-                'start_date' => '2026-01-15',
-                'end_date' => '2026-12-20',
-                'media' => 'food-donations',
-                'order' => 10,
-                'ar' => [
-                    'title' => 'برنامج الأمن الغذائي وتحسين الظروف المعيشية',
-                    'summary' => 'برنامج مخطط لدعم وصول الأسر إلى الغذاء وتحسين ممارسات التخزين والتوزيع.',
-                    'description' => 'يرتكز البرنامج على تقييم احتياجات الأسر وتنسيق عمليات التوريد والتخزين والتوزيع وفق معايير معلنة، مع متابعة جودة الطرود وملاءمتها للظروف المحلية.',
-                    'objectives' => 'تحسين انتظام وصول المواد الغذائية الأساسية؛ تعزيز ممارسات التخزين الآمن؛ رفع جودة التوثيق في عمليات التوزيع.',
-                    'target_groups' => 'أسر محدودة الدخل، ومقدمو الرعاية في الأسر، والفرق المجتمعية المشاركة في التوزيع.',
-                    'seo_title' => 'برنامج الأمن الغذائي',
-                    'seo_description' => 'برنامج مخطط لدعم الأسر وتحسين عمليات التوريد والتخزين والتوزيع.',
-                ],
-                'en' => [
-                    'title' => 'Food security and improved living conditions programme',
-                    'summary' => 'A planned programme to support household food access and improve storage and distribution practices.',
-                    'description' => 'The programme centres on household needs assessment and coordinated procurement, storage and distribution against published criteria, with follow-up on parcel quality and local suitability.',
-                    'objectives' => 'Improve regular access to staple food; strengthen safe storage practices; improve documentation quality across distribution.',
-                    'target_groups' => 'Low-income households, caregivers and community teams involved in distribution.',
-                    'seo_title' => 'Food security programme',
-                    'seo_description' => 'A planned programme supporting households and improving procurement, storage and distribution.',
-                ],
-            ],
-            [
-                'code' => 'PRG-002',
-                'slug' => 'livelihoods-programme',
-                'pillar' => '03',
-                'manager' => 'layla.nasser@pcdr.test',
-                'unit' => 'وحدة سبل العيش',
-                'category' => 'livelihoods',
-                'proposed_budget' => '320000.00',
-                'approved_budget' => '305000.00',
-                'start_date' => '2026-02-01',
-                'end_date' => '2026-11-30',
-                'media' => 'farmer-harvest',
-                'order' => 20,
-                'ar' => [
-                    'title' => 'برنامج التنمية الاقتصادية وسبل العيش',
-                    'summary' => 'مسار تدريبي مخطط لدعم المهارات والأنشطة المدرة للدخل على المستوى الأسري.',
-                    'description' => 'يجمع البرنامج بين تقييم المهارات وورش العمل التطبيقية وبناء خطط عمل فردية، مع متابعة دورية لقياس أثر التدريب على انتظام الأنشطة الاقتصادية.',
-                    'objectives' => 'تطوير مهارات عملية قابلة للتطبيق؛ تحسين التخطيط الأسري للأنشطة المدرة للدخل؛ تعزيز الوصول إلى أدوات بسيطة ومواد خام.',
-                    'target_groups' => 'الأسر المنتجة، والخريجون غير العاملين، وأصحاب الحرف الصغيرة.',
-                    'seo_title' => 'برنامج سبل العيش',
-                    'seo_description' => 'مسار تدريبي مخطط لدعم المهارات والأنشطة المدرة للدخل.',
-                ],
-                'en' => [
-                    'title' => 'Economic development and livelihoods programme',
-                    'summary' => 'A planned training pathway supporting skills and household-level income activities.',
-                    'description' => 'The programme combines skills assessment, practical workshops and individual action plans, with periodic follow-up on how training affects the regularity of economic activities.',
-                    'objectives' => 'Develop practical and applicable skills; improve household planning for income activities; improve access to simple tools and inputs.',
-                    'target_groups' => 'Home-based producers, unemployed graduates and small-scale craftspeople.',
-                    'seo_title' => 'Livelihoods programme',
-                    'seo_description' => 'A planned training pathway supporting skills and income-generating activities.',
-                ],
-            ],
-            [
-                'code' => 'PRG-003',
-                'slug' => 'psychosocial-support-programme',
-                'pillar' => '04',
-                'manager' => 'karim.zuhair@pcdr.test',
-                'unit' => 'وحدة الحماية والدعم النفسي',
-                'category' => 'protection',
-                'proposed_budget' => '270000.00',
-                'approved_budget' => '260000.00',
-                'start_date' => '2026-03-01',
-                'end_date' => '2026-12-15',
-                'media' => 'adult-education',
-                'order' => 30,
-                'ar' => [
-                    'title' => 'برنامج الحماية الاجتماعية والدعم النفسي والاجتماعي',
-                    'summary' => 'برنامج مخطط لتنظيم جلسات الدعم والأنشطة الاجتماعية الآمنة للأطفال والبالغين.',
-                    'description' => 'يعتمد البرنامج على إرشادات حماية الطفل والخصوصية، ويشمل جلسات توعية وتجميع ملاحظات المشاركين في بيئة منظمة تحترم الخصوصية وتجنب التعريف بالأفراد.',
-                    'objectives' => 'توفير مساحات آمنة للأنشطة الاجتماعية؛ تحسين مهارات التعامل مع الضغوط؛ تعزيز آليات الإحالة المعتمدة.',
-                    'target_groups' => 'الأطفال والمراهقون ومقدمو الرعاية والفرق المجتمعية الماهرة بالدعم النفسي.',
-                    'seo_title' => 'برنامج الدعم النفسي والاجتماعي',
-                    'seo_description' => 'برنامج مخطط لجلسات الدعم والأنشطة الاجتماعية الآمنة.',
-                ],
-                'en' => [
-                    'title' => 'Social protection and psychosocial support programme',
-                    'summary' => 'A planned programme organising safe support sessions and social activities for children and adults.',
-                    'description' => 'The programme follows child-protection and privacy guidance and includes awareness sessions and structured feedback collection that respects privacy and avoids identifying individuals.',
-                    'objectives' => 'Provide safe spaces for social activities; improve coping skills; strengthen approved referral mechanisms.',
-                    'target_groups' => 'Children, adolescents, caregivers and trained community support teams.',
-                    'seo_title' => 'Psychosocial support programme',
-                    'seo_description' => 'A planned programme for safe support sessions and social activities.',
-                ],
-            ],
-            [
-                'code' => 'PRG-004',
-                'slug' => 'health-water-sanitation-programme',
-                'pillar' => '05',
-                'manager' => 'reem.adwan@pcdr.test',
-                'unit' => 'وحدة الصحة والمياه والإصحاح',
-                'category' => 'wash',
-                'proposed_budget' => '230000.00',
-                'approved_budget' => '225000.00',
-                'start_date' => '2026-04-01',
-                'end_date' => '2026-10-31',
-                'media' => 'handwashing',
-                'order' => 40,
-                'ar' => [
-                    'title' => 'برنامج الصحة العامة والمياه والإصحاح البيئي',
-                    'summary' => 'برنامج مخطط يركز على صيانة نقاط الماء وتحسين ممارسات النظافة اليومية.',
-                    'description' => 'يشمل البرنامج جرد نقاط الماء، وتحديد احتياجات الصيانة البسيطة، وتنظيم جلسات توعية حول غسل اليدين واستخدام المواد المنظفة بطريقة آمنة.',
-                    'objectives' => 'تحسين موثوقية نقاط الماء؛ نشر ممارسات النظافة؛ توثيق أعمال الصيانة والتوعية.',
-                    'target_groups' => 'الأسر في المناطق المخدمة، وفرق صيانة المياه، والمدارس المجتمعية.',
-                    'seo_title' => 'برنامج المياه والإصحاح',
-                    'seo_description' => 'برنامج مخطط لصيانة نقاط الماء وتحسين ممارسات النظافة.',
-                ],
-                'en' => [
-                    'title' => 'Public health, water and environmental sanitation programme',
-                    'summary' => 'A planned programme focused on water-point maintenance and everyday hygiene practices.',
-                    'description' => 'The programme includes water-point inventories, identification of simple maintenance needs and awareness sessions on handwashing and safe use of cleaning materials.',
-                    'objectives' => 'Improve water-point reliability; promote hygiene practices; document maintenance and awareness work.',
-                    'target_groups' => 'Households in served areas, water maintenance teams and community schools.',
-                    'seo_title' => 'Water and sanitation programme',
-                    'seo_description' => 'A planned programme for water-point maintenance and hygiene improvement.',
-                ],
-            ],
-            [
-                'code' => 'PRG-005',
-                'slug' => 'education-youth-programme',
-                'pillar' => '06',
-                'manager' => 'nadia.qamar@pcdr.test',
-                'unit' => 'وحدة التعليم والشباب',
-                'category' => 'education',
-                'proposed_budget' => '210000.00',
-                'approved_budget' => '200000.00',
-                'start_date' => '2026-05-01',
-                'end_date' => '2026-12-10',
-                'media' => 'classroom',
-                'order' => 50,
-                'ar' => [
-                    'title' => 'برنامج التعليم وتنمية قدرات الأطفال والشباب',
-                    'summary' => 'برنامج مخطط لتجهيز مساحات تعلم وتنظيم أنشطة تعليمية مكملة.',
-                    'description' => 'يعمل البرنامج على تجهيز مساحات التعلم بالمستلزمات الأساسية وتنظيم جلسات دعم تعليمي وأنشطة ثقافية، مع متابعة الحضور وقياس التغير في مهارات المشاركين.',
-                    'objectives' => 'تجهيز مساحات تعلم مناسبة؛ دعم المهارات الأساسية؛ تعزيز مشاركة الشباب في الأنشطة المجتمعية.',
-                    'target_groups' => 'الأطفال في سن المدرسة، والشباب، ومعلمو المجتمع.',
-                    'seo_title' => 'برنامج التعليم والشباب',
-                    'seo_description' => 'برنامج مخطط لتجهيز مساحات التعلم وتنظيم أنشطة تعليمية مكملة.',
-                ],
-                'en' => [
-                    'title' => 'Education and child and youth capacity programme',
-                    'summary' => 'A planned programme to prepare learning spaces and organise supplementary educational activities.',
-                    'description' => 'The programme equips learning spaces with essential supplies and organises educational support and cultural activities, tracking attendance and changes in participant skills.',
-                    'objectives' => 'Prepare suitable learning spaces; support foundational skills; increase youth participation in community activities.',
-                    'target_groups' => 'School-age children, young people and community educators.',
-                    'seo_title' => 'Education and youth programme',
-                    'seo_description' => 'A planned programme for learning spaces and supplementary education.',
-                ],
-            ],
-            [
-                'code' => 'PRG-006',
-                'slug' => 'community-participation-programme',
-                'pillar' => '08',
-                'manager' => 'omar.faisal@pcdr.test',
-                'unit' => 'وحدة المشاركة المجتمعية',
-                'category' => 'community_participation',
-                'proposed_budget' => '180000.00',
-                'approved_budget' => '172000.00',
-                'start_date' => '2026-06-01',
-                'end_date' => '2026-12-01',
-                'media' => 'tree-planting',
-                'order' => 60,
-                'ar' => [
-                    'title' => 'برنامج المشاركة المجتمعية والتطوع',
-                    'summary' => 'برنامج مخطط لتنظيم الفرق التطوعية وتحسين قنوات المشاركة المحلية.',
-                    'description' => 'يركز البرنامج على تشكيل فرق مجتمعية وتوزيع المهام وتوثيق الجداول الزمنية، مع استخدام ملاحظات المشاركين لتحسين التخطيط وتقليل الازدواج في الجهود.',
-                    'objectives' => 'تنظيم الفرق التطوعية؛ تحسين قنوات الملاحظات؛ تعزيز التخطيط التشاركي.',
-                    'target_groups' => 'المتطوعون، وممثلو الأحياء، واللجان المجتمعية.',
-                    'seo_title' => 'برنامج المشاركة المجتمعية',
-                    'seo_description' => 'برنامج مخطط لتنظيم الفرق التطوعية وتحسين المشاركة المحلية.',
-                ],
-                'en' => [
-                    'title' => 'Community participation and volunteering programme',
-                    'summary' => 'A planned programme organising volunteer teams and improving local participation channels.',
-                    'description' => 'The programme focuses on forming community teams, assigning tasks and documenting schedules, while using participant feedback to improve planning and reduce duplication.',
-                    'objectives' => 'Organise volunteer teams; improve feedback channels; strengthen participatory planning.',
-                    'target_groups' => 'Volunteers, neighbourhood representatives and community committees.',
-                    'seo_title' => 'Community participation programme',
-                    'seo_description' => 'A planned programme organising volunteer teams and local participation.',
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
     private function projectDefinitions(): array
     {
         return [
             [
                 'code' => 'PRJ-001',
                 'slug' => 'food-parcel-distribution-plan',
-                'program' => 'PRG-001',
                 'pillar' => '02',
                 'manager' => 'sami.haddad@pcdr.test',
                 'team' => 'وحدة الأمن الغذائي',
@@ -1025,7 +749,6 @@ final class DemoContentSeeder extends Seeder
             [
                 'code' => 'PRJ-002',
                 'slug' => 'community-kitchens',
-                'program' => 'PRG-001',
                 'pillar' => '02',
                 'manager' => 'nadia.qamar@pcdr.test',
                 'team' => 'وحدة التغذية المجتمعية',
@@ -1060,7 +783,6 @@ final class DemoContentSeeder extends Seeder
             [
                 'code' => 'PRJ-003',
                 'slug' => 'home-gardens',
-                'program' => 'PRG-002',
                 'pillar' => '03',
                 'manager' => 'layla.nasser@pcdr.test',
                 'team' => 'وحدة سبل العيش',
@@ -1095,7 +817,6 @@ final class DemoContentSeeder extends Seeder
             [
                 'code' => 'PRJ-004',
                 'slug' => 'vocational-training-pathway',
-                'program' => 'PRG-002',
                 'pillar' => '03',
                 'manager' => 'omar.faisal@pcdr.test',
                 'team' => 'وحدة التدريب المهني',
@@ -1130,7 +851,6 @@ final class DemoContentSeeder extends Seeder
             [
                 'code' => 'PRJ-005',
                 'slug' => 'psychosocial-support-groups',
-                'program' => 'PRG-003',
                 'pillar' => '04',
                 'manager' => 'karim.zuhair@pcdr.test',
                 'team' => 'وحدة الدعم النفسي',
@@ -1165,7 +885,6 @@ final class DemoContentSeeder extends Seeder
             [
                 'code' => 'PRJ-006',
                 'slug' => 'water-point-maintenance',
-                'program' => 'PRG-004',
                 'pillar' => '05',
                 'manager' => 'reem.adwan@pcdr.test',
                 'team' => 'وحدة المياه والإصحاح',
@@ -1200,7 +919,6 @@ final class DemoContentSeeder extends Seeder
             [
                 'code' => 'PRJ-007',
                 'slug' => 'temporary-learning-spaces',
-                'program' => 'PRG-005',
                 'pillar' => '06',
                 'manager' => 'hana.rafiq@pcdr.test',
                 'team' => 'وحدة التعليم والشباب',
@@ -1235,7 +953,6 @@ final class DemoContentSeeder extends Seeder
             [
                 'code' => 'PRJ-008',
                 'slug' => 'neighbourhood-volunteer-committees',
-                'program' => 'PRG-006',
                 'pillar' => '08',
                 'manager' => 'tareq.shukri@pcdr.test',
                 'team' => 'وحدة المشاركة المجتمعية',
@@ -1674,9 +1391,9 @@ final class DemoContentSeeder extends Seeder
             ['news', 'project-3', 'project', 'PRJ-003', 'community-garden', 'projects', false, 27, 'home-gardens'],
             ['news', 'article-4', 'article', 'ART-006', 'water-well', 'news', false, 28, 'water-point-inventory'],
             ['news', 'article-5', 'article', 'ART-009', 'tree-planting', 'news', false, 29, 'volunteer-team-schedules'],
-            ['programs', 'project-4', 'project', 'PRJ-004', 'lecture', 'projects', true, 30, 'vocational-training-pathway'],
-            ['programs', 'project-5', 'project', 'PRJ-005', 'adult-education', 'projects', false, 31, 'psychosocial-support-groups'],
-            ['programs', 'project-6', 'project', 'PRJ-006', 'water-well', 'projects', false, 32, 'water-point-maintenance'],
+            ['news', 'project-4', 'project', 'PRJ-004', 'lecture', 'projects', true, 30, 'vocational-training-pathway'],
+            ['news', 'project-5', 'project', 'PRJ-005', 'adult-education', 'projects', false, 31, 'psychosocial-support-groups'],
+            ['news', 'project-6', 'project', 'PRJ-006', 'water-well', 'projects', false, 32, 'water-point-maintenance'],
             ['impact', 'project-7', 'project', 'PRJ-007', 'classroom', 'projects', false, 33, 'temporary-learning-spaces'],
         ];
 

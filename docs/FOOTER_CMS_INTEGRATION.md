@@ -1,5 +1,7 @@
 # Public Footer CMS Integration
 
+> **Programs module removed (2026-11-30):** historical `programs` navigation entries are retargeted to `projects`; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 Status: implemented architecture record
 Audience: backend, frontend, CMS editors and QA
 Applies to: `resources/js/Components/RedesignHome/ProPrototypeFooter.vue` on public pages in Arabic and English
@@ -35,9 +37,9 @@ The complaints page is an explicit part of this model: both `GET /{locale}/compl
 
 `NavigationService::serialize()` includes the stable `key` of each menu item. The footer reads `navigation.primary`, finds `about`, and renders every filtered child as a footer link. Admin changes to labels, order, enabled state or visibility therefore appear in both the navbar and the footer after the navigation cache is flushed.
 
-`NavigationItem::resolvedUrl()` maps menu keys to predefined registry routes (`programs` → `areas_of_work`, `media` → `media_center`) and supports only an explicit allowlist of in-page fragments. Unknown keys fall back to the localized home page; they never become arbitrary URLs. External links accept HTTPS only.
+`NavigationItem::resolvedUrl()` maps menu keys to predefined registry routes (`projects` → projects surface, `media` → `media_center`) and supports only an explicit allowlist of in-page fragments. Unknown keys fall back to the localized home page; they never become arbitrary URLs. External links accept HTTPS only.
 
-Seeded primary/footer roots: `home`, `about`, `programs`, `media`, `partners`, `contact`, `complaints`. The `about` group currently contains `about`, `vision`, `objectives`, `achievements` and `board`.
+Seeded primary/footer roots: `home`, `about`, `projects`, `media`, `partners`, `contact`, `complaints`. The `about` group currently contains `about`, `vision`, `objectives`, `achievements` and `board`.
 
 ## 5. CMS editing
 

@@ -254,7 +254,7 @@
 .pcdr-prototype .tg span{font-size:15px;color:var(--ink-soft);line-height:1.5;display:block;margin-top:4px}
 .pcdr-prototype .fine{font-size:14px;color:var(--ink-soft);margin-top:12px}
 
-/* programs */
+/* areas */
 .pcdr-prototype .axes{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:34px}
 .pcdr-prototype .axis{background:var(--surface);border:1px solid var(--line);padding:22px 22px 24px;display:grid;gap:6px;align-content:start;transition:transform .2s,border-color .2s,box-shadow .2s}
 .pcdr-prototype .axis:hover{transform:translateY(-3px);border-color:var(--sand);box-shadow:var(--shadow)}

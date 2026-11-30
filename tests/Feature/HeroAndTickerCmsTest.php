@@ -87,14 +87,14 @@ final class HeroAndTickerCmsTest extends TestCase
                 'motif_key' => 'm-sun',
                 'translations' => [
                     'ar' => [
-                        'label' => 'البرامج',
+                        'label' => 'المشاريع',
                         'title' => 'عنوان البطل',
                         'body' => 'وصف البطل',
                         'alt_text' => 'نص بديل قديم',
                         'date_label' => '٢٠٢٦',
                     ],
                     'en' => [
-                        'label' => 'Programmes',
+                        'label' => 'Projects',
                         'title' => 'Hero title',
                         'body' => 'Hero body',
                         'alt_text' => 'Legacy alt text',

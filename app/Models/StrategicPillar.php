@@ -74,11 +74,6 @@ class StrategicPillar extends Model
         return 'strategic_pillar_id';
     }
 
-    public function programs(): HasMany
-    {
-        return $this->hasMany(Program::class);
-    }
-
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);

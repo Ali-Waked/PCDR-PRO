@@ -11,14 +11,14 @@ const { locale } = useI18n()
 const content = useHomepageContent(() => props.sections)
 
 const labels = computed(() => (locale.value === 'ar' ? {
-    carousel: 'أبرز برامج الجمعية',
+    carousel: 'أبرز مشاريع الجمعية',
     pause: 'إيقاف مؤقت للعرض',
     play: 'تشغيل العرض',
     selectSlide: 'اختيار الشريحة',
     slide: 'الشريحة',
     imageUnavailable: 'الصورة غير متاحة',
 } : {
-    carousel: 'Featured programmes',
+    carousel: 'Featured projects',
     pause: 'Pause slideshow',
     play: 'Play slideshow',
     selectSlide: 'Choose a slide',

@@ -30,7 +30,6 @@ const KEY_ROUTE_NAMES = [
   'cms.dashboard',
   'admin.users.index',
   'cms.pillars.index',
-  'cms.programs.index',
   'cms.projects.index',
   'cms.news.index',
 ]

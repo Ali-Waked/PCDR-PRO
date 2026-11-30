@@ -29,7 +29,6 @@ const kpiTones = ['teal', 'sand', 'navy']
 
 const quickIcons = {
     news: 'newspaper',
-    programs: 'layers',
     projects: 'panel',
     media: 'image',
     inquiries: 'mail',

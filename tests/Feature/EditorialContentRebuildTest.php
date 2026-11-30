@@ -72,7 +72,7 @@ final class EditorialContentRebuildTest extends TestCase
 
     public function test_project_validation_requires_a_lifecycle_and_a_valid_date_range(): void
     {
-        $editor = $this->editor(['programs.view', 'programs.create']);
+        $editor = $this->editor(['projects.view', 'projects.create']);
 
         $this->actingAs($editor)
             ->post(route('cms.projects.store', ['locale' => 'en']), [
@@ -154,13 +154,13 @@ final class EditorialContentRebuildTest extends TestCase
     public function test_projects_persist_lifecycle_dates_and_shared_editorial_fields_without_featured(): void
     {
         $editor = $this->editor([
-            'programs.view', 'programs.create', 'programs.update', 'programs.delete',
-            'programs.publish', 'programs.unpublish',
+            'projects.view', 'projects.create', 'projects.update', 'projects.delete',
+            'projects.publish', 'projects.unpublish',
         ]);
         $goal = $this->goal('Water access');
         $cover = Media::factory()->publicImage()->create();
 
-        $payload = array_merge(['translations' => $this->translations('Water programme')], [
+        $payload = array_merge(['translations' => $this->translations('Water project')], [
             'status' => 'published',
             'strategic_goal_id' => $goal->getKey(),
             'cover_media_id' => $cover->getKey(),

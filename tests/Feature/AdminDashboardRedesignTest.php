@@ -12,7 +12,6 @@ use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\Media;
 use App\Models\Permission;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
@@ -44,7 +43,6 @@ final class AdminDashboardRedesignTest extends TestCase
 
         Article::query()->create(['status' => ContentStatus::Published->value, 'published_at' => now()->subDay()]);
         Article::query()->create(['status' => ContentStatus::Draft->value]);
-        Program::query()->create(['status' => ContentStatus::Published->value, 'published_at' => now()->subDay()]);
         Project::query()->create([
             'status' => ProjectStatus::Ongoing->value,
             'workflow_status' => ContentStatus::Published->value,
@@ -86,7 +84,6 @@ final class AdminDashboardRedesignTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
                 ->where('overview.kpis', fn ($kpis): bool => $kpis->firstWhere('key', 'published_news')['value'] === 1
-                    && $kpis->firstWhere('key', 'active_programs')['value'] === 1
                     && $kpis->firstWhere('key', 'active_projects')['value'] === 1
                     && $kpis->firstWhere('key', 'new_inquiries')['value'] === 1)
                 ->where('overview.content', fn ($content): bool => $content->firstWhere('key', 'news')['metrics'][1]['value'] === 1

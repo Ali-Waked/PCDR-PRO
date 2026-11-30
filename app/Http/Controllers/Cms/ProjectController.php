@@ -16,7 +16,7 @@ final class ProjectController extends ContentController
 {
     protected string $modelClass = Project::class;
 
-    protected string $resource = 'programs';
+    protected string $resource = 'projects';
 
     protected string $uiResource = 'projects';
 

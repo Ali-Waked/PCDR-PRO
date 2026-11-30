@@ -43,7 +43,6 @@ const {
 
 const segments = {
     'cms.pillars': 'pillars',
-    'cms.programs': 'programs',
     'cms.projects': 'projects',
     'cms.news': 'news',
     'cms.success-stories': 'success-stories',
@@ -215,7 +214,7 @@ function statusOptionsFor(item) {
 }
 
 function itemMeta(item) {
-    const values = [item.strategicGoal, item.pillar, item.program, item.category, item.projectStatusLabel]
+    const values = [item.strategicGoal, item.pillar, item.category, item.projectStatusLabel]
         .filter((value) => value && String(value).trim() !== '')
 
     if (item.publicationDate) {

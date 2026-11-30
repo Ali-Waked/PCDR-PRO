@@ -1,5 +1,7 @@
 # CMS content architecture
 
+> **Programs module removed (2026-11-30):** Programs references below are historical. Projects and the neutral `areas` section are authoritative; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 ## Source of truth
 
 The predefined registry in `config/cms_structure.php` owns pages, sections,
@@ -15,12 +17,13 @@ Existing tables remain authoritative:
 - `homepage_section_items` and `homepage_section_item_translations` hold inline
   content, curated links, success stories, albums, and album images.
 - `media` and `media_translations` are the only image/document library.
-- News, projects, programmes, strategic goals, and partners stay in their
-  existing editorial tables.
+- News, projects, strategic goals, and partners stay in their existing
+  editorial tables.
 
 The only schema additions are `event_date`, `album_status`, and
-`strategic_pillar_id` on `homepage_section_items`. No column was removed, and
-no separate hero, story, album, gallery, or media table was introduced.
+`strategic_pillar_id` on `homepage_section_items`. Programs-owned columns and
+tables were removed by a forward migration; no separate hero, story, album,
+gallery, or media table was introduced.
 
 ## Homepage authoring boundary
 
@@ -35,7 +38,7 @@ Every other public section has only a centralized visibility switch. Its
 | News and media news | News (`Article`) |
 | Latest projects and project lists | Projects (`Project`) |
 | Programme areas, objectives, and area lists | Strategic goals (`StrategicPillar`) |
-| Programmes and interventions | Programmes (`Program`) |
+| Neutral `areas` section | Pillar-backed axis items in `homepage_section_items` |
 | Partners list | Partner directory (`DirectoryPartner`) |
 | Success stories | Stories editorial surface |
 | Albums and media albums | Albums editorial surface |
@@ -48,9 +51,9 @@ authoritative module has no published records, the public section is empty.
 Success stories are featured-only on the public homepage.
 
 Presentation merges are performed server-side: `about` combines vision/mission
-and objectives, `news` combines news and latest projects, and `programs`
-combines programme areas and interventions. Vision and mission bodies always
-follow `WebsiteOrganization`; config values are fallbacks only.
+and objectives, and `news` combines news and latest projects. The neutral
+`areas` section renders pillar-backed axis items directly. Vision and mission
+bodies always follow `WebsiteOrganization`; config values are fallbacks only.
 
 ## Editorial fields
 

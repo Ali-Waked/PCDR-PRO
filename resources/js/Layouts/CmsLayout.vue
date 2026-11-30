@@ -46,7 +46,6 @@ const iconFor = {
     platform_settings: 'settings',
     cms_dashboard: 'layout',
     pillars: 'layers',
-    programs: 'folder',
     projects: 'folder',
     news: 'newspaper',
     media: 'image',

@@ -37,7 +37,6 @@ final class Phase5Authorization
         'referral' => 'referrals.view',
         'operational_record' => 'reports.view',
         'project' => 'projects.view',
-        'program' => 'programs.view',
         'activity' => 'activities.view',
         'intervention' => 'interventions.view',
         'location' => 'locations.view',

@@ -682,7 +682,6 @@ return [
         'board' => 'Board of Directors',
         'board_terms' => 'Board terms',
         'board_members' => 'Board members',
-        'programs' => 'Programmes',
         'projects' => 'Projects',
         'news' => 'News',
         'success_stories' => 'Success stories',
@@ -830,7 +829,6 @@ return [
         ],
         'kpis' => [
             'published_news' => 'Published news',
-            'active_programs' => 'Active programs',
             'active_projects' => 'Active projects',
             'public_media' => 'Public media',
             'new_inquiries' => 'New inquiries',
@@ -838,7 +836,6 @@ return [
         ],
         'content' => [
             'news' => 'News',
-            'programs' => 'Programs',
             'projects' => 'Projects',
             'pillars' => 'Strategic Goals',
             'board' => 'Board of Directors',

@@ -1,5 +1,7 @@
 # PCDR — Public Website Design System
 
+> **Programs module removed (2026-11-30):** `.programs-page` and Programs copy below are historical; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Status:** Implemented in the isolated design-consistency worktree. This document specifies the inner-page shell only; the approved homepage design remains the source of truth and is hash-locked.
 
 ---
@@ -86,7 +88,7 @@ Do not use Latin letter-spacing on Arabic text. Do not replace the approved font
 | Archives | `.ps-toolbar`, `.ps-article`, `.ps-cover`, `.ps-mini-list`, `.pagination` | News, publications, and article pages |
 | Forms | `.ps-form-card`, `.field` | Contact, complaint, and partnership inquiries |
 | Closing | `.ps-cta`, `.ps-footer`, `.ps-footer__grid`, `.ps-footer__bottom` | Shared closing action and footer |
-| Page hooks | `.about-page`, `.pillars-page`, `.programs-page`, `.news-page`, `.publications-page`, `.transparency-page`, `.partnerships-page`, `.involve-page` | Page-specific variation inside the shared shell |
+| Page hooks | `.about-page`, `.pillars-page`, `.news-page`, `.publications-page`, `.transparency-page`, `.partnerships-page`, `.involve-page` | Page-specific variation inside the shared shell |
 
 Page classes such as `.vision-page` through `.approach-page` are applied by `About.vue` for focus-specific accents only.
 

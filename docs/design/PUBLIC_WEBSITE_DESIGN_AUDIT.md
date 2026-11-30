@@ -1,5 +1,7 @@
 # PCDR — Public Website Design Consistency Audit
 
+> **Programs module removed (2026-11-30):** `nav.programs` and Programs templates below are historical; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Status:** Audit complete for the isolated design-consistency worktree. The later controlled integration into `master` is recorded separately in the final integration checkpoint. No governance status, approval status, or institutional decision is changed by this audit or its integration.
 
 ---

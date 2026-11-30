@@ -1,5 +1,7 @@
 # CMS integrity and homepage Hero media
 
+> **Programs module removed (2026-11-30):** the `programs` and `interventions` sections below are historical; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 Date: 2026-11-28
 
 Scope: centralized Content Management, predefined section registry, Hero slide management, and public Hero images.

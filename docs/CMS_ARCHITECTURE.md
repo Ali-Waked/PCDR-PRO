@@ -1,5 +1,7 @@
 # Centralized CMS Architecture
 
+> **Programs module removed (2026-11-30):** Programs references below are historical. `Projects` and the neutral `areas` homepage section are authoritative; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 Status: implemented architecture record
 Audience: backend, frontend and QA contributors
 Related pages: `Content Management / إدارة محتوى الموقع`
@@ -34,15 +36,15 @@ There is no arbitrary page creation, no arbitrary section creation and no JSON p
 
 ### 2.1 Predefined pages
 
-`home`, `about`, `areas_of_work`, `projects`, `partners`, `media_center`, `contact`, `complaints`.
+`home`, `about`, `projects`, `partners`, `media_center`, `contact`, `complaints`.
 
 Each page has a stable key, a public route path, a visibility flag, a display order and localized SEO metadata in `website_page_translations`. The page registry is the single source for public route guarding and navigation visibility.
 
 ### 2.2 Predefined homepage sections
 
-`hero`, `ticker`, `stories`, `about`, `vision_mission`, `objectives`, `albums`, `news`, `latest_projects`, `program_areas`, `interventions`, plus the page-bound sections (`about_intro`, `about_identity`, `areas_intro`, `areas_list`, `projects_list`, `partners_list`, `media_news`, `media_albums`, `contact_form`) and the shared `footer`.
+`hero`, `ticker`, `stories`, `about`, `vision_mission`, `objectives`, `albums`, `news`, `latest_projects`, `program_areas`, plus the page-bound sections (`about_intro`, `about_identity`, `areas_intro`, `areas_list`, `projects_list`, `partners_list`, `media_news`, `media_albums`, `contact_form`) and the shared `footer`.
 
-Legacy keys (`impact`, `intro`, `areas`, `framework`, `targets`, `community`, `partners`, `knowledge`, `cta`) remain in the database as historical, disabled configurations. They are never deleted by a visibility change. The `footer` key is now an active typed section, not a disabled legacy section.
+The neutral `areas` section holds the 11 pillar/axis items; legacy keys (`impact`, `intro`, `framework`, `targets`, `community`, `partners`, `knowledge`, `cta`) remain in the database as historical, disabled configurations. They are never deleted by a visibility change. The `footer` key is now an active typed section, not a disabled legacy section.
 
 ### 2.3 Typed content sections
 
@@ -62,7 +64,7 @@ Organizational identity (About description, vision and mission, destination link
 
 ### 2.4 Selection-only sections
 
-`news`, `latest_projects`, `program_areas` and `interventions` do not own content. They own **selection relationships** to existing `Article`, `Project`, `StrategicPillar` and `Program` records through `homepage_section_items`. Editing a selection only adds, removes, orders or hides the relationship row. It never edits, publishes or deletes the underlying content record. The `ticker` is an announcement section: inline title/URL rows and optional published-article links, not a tabbed or image-based section.
+`news`, `latest_projects` and `program_areas` do not own content. They own **selection relationships** to existing `Article`, `Project` and `StrategicPillar` records through `homepage_section_items`. Editing a selection only adds, removes, orders or hides the relationship row. It never edits, publishes or deletes the underlying content record. The `ticker` is an announcement section: inline title/URL rows and optional published-article links, not a tabbed or image-based section.
 
 ### 2.5 Publication and date windows
 
@@ -104,14 +106,14 @@ Visitor
 3. Create `website_organizations` / translations and seed from the existing About section content and `config/website.php` values.
 4. Add `display_start_at`, `display_end_at` and `parent_item_id` to homepage section items; add `alt_text` and `summary` to item translations.
 5. Re-key/move existing inline items into the new predefined sections by `item_key` prefix using updates, not deletes. Legacy rows are retained but unpublished/disabled.
-6. Update the public services and Vue components to read the new sections. Old public routes are preserved.
+6. Update the public services and Vue components to read the new sections. Programs public routes are removed; Projects routes are preserved.
 7. Consolidate seeders so one seeder owns the canonical CMS structure; legacy seeders remain safe to run but no longer overwrite canonical content.
 
 No destructive `drop` or `delete` of historical content is used. Migration down methods only reverse schema additions where safe.
 
 ## 6. Decisions and non-goals
 
-- **Reuse over re-creation:** news, projects, partners, programs and media are existing modules; the CMS consumes them.
+- **Reuse over re-creation:** news, projects, partners, strategic goals and media are existing modules; the CMS consumes them.
 - **No second media library:** only `Media` IDs are stored.
 - **No generic builder:** the section registry is fixed in application code; the CMS cannot create pages or sections.
 - **No frontend publication logic:** the backend returns only eligible content; Vue components only render.

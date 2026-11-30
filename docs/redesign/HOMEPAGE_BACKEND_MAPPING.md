@@ -1,5 +1,7 @@
 # PCDR PRO — Homepage Backend Mapping
 
+> **Programs module removed (2026-11-30):** the `programs` presentation key below is historical; pillar/axis items now live in the neutral `areas` section. See `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Date:** 2026-11-26  
 **Status:** Implementation contract. Verification is recorded in `HOMEPAGE_TEST_REPORT.md`.  
 **Governance:** `NOT CLEARED`. This mapping is technical only; it does not resolve open decisions or authorize Phase 6.

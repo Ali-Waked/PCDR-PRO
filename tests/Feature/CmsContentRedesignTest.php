@@ -12,7 +12,6 @@ use App\Models\ArticleCategory;
 use App\Models\ContentRevision;
 use App\Models\Media;
 use App\Models\Permission;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\StrategicPillar;
@@ -97,42 +96,35 @@ final class CmsContentRedesignTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function programPayload(string $slug, array $extra = []): array
+    private function projectPayload(string $slug, array $extra = []): array
     {
         return array_merge([
             'status' => ContentStatus::Draft->value,
             'published_at' => null,
             'display_order' => 0,
+            'lifecycle_status' => ProjectStatus::Planned->value,
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
             'translations' => [
                 'ar' => [
-                    'title' => 'برنامج '.$slug,
+                    'title' => 'مشروع '.$slug,
                     'slug' => $slug.'-ar',
                     'summary' => 'ملخص عربي',
                     'description' => '<p>وصف عربي</p>',
-                    'objectives' => 'أهداف البرنامج',
+                    'objectives' => 'أهداف المشروع',
                     'seo_title' => 'SEO عربي',
                     'seo_description' => 'وصف سيو عربي',
                 ],
                 'en' => [
-                    'title' => 'Program '.$slug,
+                    'title' => 'Project '.$slug,
                     'slug' => $slug.'-en',
                     'summary' => 'English summary',
                     'description' => '<p>English description</p>',
-                    'objectives' => 'Program objectives',
+                    'objectives' => 'Project objectives',
                     'seo_title' => 'English SEO',
                     'seo_description' => 'English SEO description',
                 ],
             ],
-        ], $extra);
-    }
-
-    /** @return array<string, mixed> */
-    private function projectPayload(string $slug, array $extra = []): array
-    {
-        return array_merge($this->programPayload($slug), [
-            'lifecycle_status' => ProjectStatus::Planned->value,
-            'start_date' => '2026-01-01',
-            'end_date' => '2026-12-31',
         ], $extra);
     }
 
@@ -165,38 +157,16 @@ final class CmsContentRedesignTest extends TestCase
         ], $extra);
     }
 
-    private function createProgram(string $slug, ContentStatus $status, ?StrategicPillar $pillar = null): Program
-    {
-        $program = Program::create([
-            'status' => $status->value,
-            'strategic_pillar_id' => $pillar?->getKey(),
-            'published_at' => $status === ContentStatus::Published ? now()->subDay() : null,
-        ]);
-
-        foreach (['ar' => 'برنامج '.$slug, 'en' => 'Program '.$slug] as $locale => $title) {
-            $program->translations()->create([
-                'locale' => $locale,
-                'slug' => $slug.'-'.$locale,
-                'title' => $title,
-                'summary' => 'Summary '.$slug,
-            ]);
-        }
-
-        return $program;
-    }
-
     private function createProject(
         string $slug,
         ProjectStatus $stage,
         ContentStatus $workflow,
-        ?Program $program = null,
         ?StrategicPillar $pillar = null,
         ?Media $image = null,
     ): Project {
         $project = Project::create([
             'status' => $stage->value,
             'workflow_status' => $workflow->value,
-            'program_id' => $program?->getKey(),
             'strategic_pillar_id' => $pillar?->getKey(),
             'featured_image_id' => $image?->getKey(),
             'published_at' => $workflow === ContentStatus::Published ? now()->subDay() : null,
@@ -264,63 +234,13 @@ final class CmsContentRedesignTest extends TestCase
         return $tag;
     }
 
-    public function test_programs_index_exposes_localized_filters_counts_sorting_pagination_and_transitions(): void
-    {
-        $this->login();
-        $pillar = $this->createPillar('PH', 'الصحة العامة');
-        $this->createProgram('health', ContentStatus::Published, $pillar);
-        $this->createProgram('relief', ContentStatus::Draft, $pillar);
-        $this->createProgram('recovery', ContentStatus::Draft);
-
-        $this->get(route('cms.programs.index', [
-            'locale' => self::LOCALE,
-            'search' => 'health',
-            'status' => 'published',
-            'pillar' => $pillar->getKey(),
-            'sort' => 'title_asc',
-        ]))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('Cms/Content/Index')
-            ->where('pageTitle', __('website.ui.cms_programs_page.title', [], self::LOCALE))
-            ->where('filters', [
-                'search' => 'health',
-                'status' => 'published',
-                'sort' => 'title_asc',
-                'pillar' => (string) $pillar->getKey(),
-            ])
-            ->where('counts.all', 3)
-            ->where('counts.published', 1)
-            ->where('counts.draft', 2)
-            ->where('items.0.title', 'برنامج health')
-            ->where('items.0.pillar', 'الصحة العامة')
-            ->where('pagination.total', 1)
-            ->where('filterOptions.0.key', 'pillar')
-            ->where('sortOptions.4.value', 'title_asc')
-            ->where('transitions.draft.0.value', 'pending_review')
-            ->where('can.create', true)
-            ->has('statuses', 5)
-            ->etc(),
-        );
-
-        $this->get(route('cms.programs.index', [
-            'locale' => 'en',
-            'status' => 'draft',
-            'page' => 2,
-        ]))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('pageTitle', __('website.ui.cms_programs_page.title', [], 'en'))
-            ->where('pagination.currentPage', 2)
-            ->where('filters.status', 'draft')
-            ->etc(),
-        );
-    }
-
     public function test_projects_index_and_edit_preserve_lifecycle_relations_and_media(): void
     {
         $this->login();
         $pillar = $this->createPillar('ED', 'التعليم');
-        $program = $this->createProgram('education', ContentStatus::Published, $pillar);
         $image = $this->createImage('project-cover.png');
-        $ongoing = $this->createProject('school', ProjectStatus::Ongoing, ContentStatus::Published, $program, $pillar, $image);
-        $this->createProject('clinic', ProjectStatus::Planned, ContentStatus::Draft, $program, $pillar);
+        $ongoing = $this->createProject('school', ProjectStatus::Ongoing, ContentStatus::Published, $pillar, $image);
+        $this->createProject('clinic', ProjectStatus::Planned, ContentStatus::Draft, $pillar);
 
         $this->get(route('cms.projects.index', [
             'locale' => self::LOCALE,
@@ -402,18 +322,6 @@ final class CmsContentRedesignTest extends TestCase
         $pillar = $this->createPillar('PS', 'السلام');
         $image = $this->createImage('featured.png');
 
-        $this->post(route('cms.programs.store', ['locale' => self::LOCALE]), $this->programPayload('new-program', [
-            'strategic_pillar_id' => $pillar->getKey(),
-            'featured_image_id' => $image->getKey(),
-            'start_date' => '2026-01-01',
-            'end_date' => '2026-12-31',
-        ]))->assertRedirect();
-
-        $createdProgram = Program::query()->where('featured_image_id', $image->getKey())->firstOrFail();
-        $this->assertSame($pillar->getKey(), $createdProgram->strategic_pillar_id);
-        $this->assertSame('2026-01-01', $createdProgram->start_date?->toDateString());
-        $this->assertSame('2026-12-31', $createdProgram->end_date?->toDateString());
-
         $this->post(route('cms.projects.store', ['locale' => self::LOCALE]), $this->projectPayload('new-project', [
             'strategic_goal_id' => $pillar->getKey(),
             'lifecycle_status' => ProjectStatus::Ongoing->value,
@@ -454,12 +362,12 @@ final class CmsContentRedesignTest extends TestCase
         $this->assertFalse($article->fresh()->is_featured);
     }
 
-    public function test_transitions_are_permission_aware_and_preserve_executed_workflow_graph(): void
+    public function test_project_transitions_are_permission_aware_and_preserve_executed_workflow_graph(): void
     {
         $this->login();
-        $program = $this->createProgram('workflow', ContentStatus::Draft);
+        $project = $this->createProject('workflow', ProjectStatus::Planned, ContentStatus::Draft);
 
-        $this->get(route('cms.programs.index', ['locale' => self::LOCALE]))
+        $this->get(route('cms.projects.index', ['locale' => self::LOCALE]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('transitions.draft', fn ($actions) => in_array('pending_review', array_column($actions->all(), 'value'), true))
@@ -468,26 +376,26 @@ final class CmsContentRedesignTest extends TestCase
                 ->etc(),
             );
 
-        $this->post(route('cms.programs.status', [
+        $this->post(route('cms.projects.status', [
             'locale' => self::LOCALE,
-            'content' => $program->getKey(),
+            'content' => $project->getKey(),
         ]), ['status' => 'pending_review'])->assertRedirect();
 
-        $this->assertSame(ContentStatus::PendingReview, $program->fresh()->status);
+        $this->assertSame(ContentStatus::PendingReview, $project->fresh()->workflow_status);
 
         $viewer = User::factory()->create(['email' => 'viewer-redesign@example.test']);
         app(AccessManagementService::class)->syncRoles($viewer, []);
-        $role = Role::create(['key' => 'programs-view-only', 'name' => 'Viewer']);
+        $role = Role::create(['key' => 'projects-view-only', 'name' => 'Viewer']);
         $permission = Permission::create([
-            'key' => 'programs.view',
-            'name' => 'View programmes',
+            'key' => 'projects.view',
+            'name' => 'View projects',
             'module' => 'content',
         ]);
         $role->permissions()->attach($permission);
         app(AccessManagementService::class)->syncRoles($viewer, [$role->getKey()]);
 
         $this->actingAs($viewer)
-            ->get(route('cms.programs.index', ['locale' => self::LOCALE]))
+            ->get(route('cms.projects.index', ['locale' => self::LOCALE]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('can.create', false)
@@ -495,9 +403,9 @@ final class CmsContentRedesignTest extends TestCase
                 ->etc(),
             );
 
-        $this->post(route('cms.programs.status', [
+        $this->post(route('cms.projects.status', [
             'locale' => self::LOCALE,
-            'content' => $program->getKey(),
+            'content' => $project->getKey(),
         ]), ['status' => 'published'])->assertForbidden();
     }
 }

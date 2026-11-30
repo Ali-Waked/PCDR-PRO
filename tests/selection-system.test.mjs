@@ -288,7 +288,6 @@ test('CMS content redesign ships RTL-aware responsive styles in both locales', (
         const language = read(`lang/${locale}/website.php`)
         for (const key of [
             'cms_content_page',
-            'cms_programs_page',
             'cms_projects_page',
             'cms_news_page',
             'cms_unknown_actor',

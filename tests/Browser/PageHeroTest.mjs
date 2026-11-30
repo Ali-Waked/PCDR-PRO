@@ -11,7 +11,6 @@ fs.mkdirSync(SCREENSHOT_DIR, { recursive: true })
 const OLD_HERO_SELECTORS = [
   '.about-hero',
   '.standalone-hero',
-  '.programs-hero',
   '.media-hero',
   '.public-gallery__hero',
   '.album-hero',
@@ -38,7 +37,6 @@ function innerPaths(locale) {
     `${base}/about/objectives`,
     `${base}/about/achievements`,
     `${base}/about/board`,
-    `${base}/programs`,
     `${base}/media`,
     `${base}/media/news`,
     `${base}/media/albums`,

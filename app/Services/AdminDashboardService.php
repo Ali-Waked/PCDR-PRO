@@ -15,7 +15,6 @@ use App\Models\HomepageSection;
 use App\Models\Media;
 use App\Models\PartnershipInquiry;
 use App\Models\Permission;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\StrategicPillar;
@@ -30,7 +29,7 @@ final class AdminDashboardService
 {
     /** @var list<string> */
     private const QUICK_ACTION_KEYS = [
-        'news', 'programs', 'projects', 'media',
+        'news', 'projects', 'media',
         'inquiries', 'email_templates', 'cms_settings',
     ];
 
@@ -80,8 +79,7 @@ final class AdminDashboardService
     {
         return [
             'news' => $this->cms->allows($user, 'news.view'),
-            'programs' => $this->cms->allows($user, 'programs.view'),
-            'projects' => $this->cms->allows($user, 'programs.view'),
+            'projects' => $this->cms->allows($user, 'projects.view'),
             'pillars' => $this->cms->allows($user, 'pillars.view'),
             'website_structure' => $this->cms->allows($user, 'website_structure.view'),
             'media' => $this->cms->allows($user, 'media.view'),
@@ -109,16 +107,6 @@ final class AdminDashboardService
                 'news',
                 '/cms/news',
                 Article::query(),
-                ContentStatus::Published->value,
-                ContentStatus::Draft->value,
-            );
-        }
-
-        if ($permissions['programs']) {
-            $rows[] = $this->contentRow(
-                'programs',
-                '/cms/programs',
-                Program::query(),
                 ContentStatus::Published->value,
                 ContentStatus::Draft->value,
             );
@@ -245,10 +233,6 @@ final class AdminDashboardService
             $add('published_news', $this->metric($content, 'news', 'published'), 'newspaper', '/cms/news');
         }
 
-        if ($permissions['programs']) {
-            $add('active_programs', $this->metric($content, 'programs', 'published'), 'layers', '/cms/programs');
-        }
-
         if ($permissions['projects']) {
             $add('active_projects', Project::query()->where('status', ProjectStatus::Ongoing->value)->count(), 'panel', '/cms/projects');
         }
@@ -261,7 +245,7 @@ final class AdminDashboardService
             $add('new_inquiries', $this->pendingValue($pending, 'inquiries'), 'mail', '/cms/inquiries');
         }
 
-        if ($permissions['news'] || $permissions['programs']) {
+        if ($permissions['news']) {
             $add('draft_content', $this->sumRows($content, 'draft'), 'file', '/cms');
         }
 
@@ -335,14 +319,11 @@ final class AdminDashboardService
         if ($permissions['news']) {
             $draftCount += Article::query()->where('status', ContentStatus::Draft->value)->count();
         }
-        if ($permissions['programs']) {
-            $draftCount += Program::query()->where('status', ContentStatus::Draft->value)->count();
-        }
         if ($permissions['projects']) {
             $draftCount += Project::query()->where('workflow_status', ContentStatus::Draft->value)->count();
         }
 
-        if ($draftCount > 0 || $permissions['news'] || $permissions['programs'] || $permissions['projects']) {
+        if ($draftCount > 0 || $permissions['news'] || $permissions['projects']) {
             $rows[] = [
                 'key' => 'draft_content',
                 'value' => $draftCount,

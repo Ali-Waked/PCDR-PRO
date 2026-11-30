@@ -110,10 +110,10 @@ final class PublicationsModuleRemovalTest extends TestCase
     public function test_shared_cms_modules_remain_accessible_without_publications_navigation(): void
     {
         $user = $this->userWith([
-            'pillars.view', 'news.view', 'programs.view', 'media.view',
+            'pillars.view', 'news.view', 'projects.view', 'media.view',
         ]);
 
-        foreach (['cms.dashboard', 'cms.pillars.index', 'cms.news.index', 'cms.programs.index', 'cms.media.index'] as $route) {
+        foreach (['cms.dashboard', 'cms.pillars.index', 'cms.news.index', 'cms.projects.index', 'cms.media.index'] as $route) {
             $response = $this->actingAs($user)->get(route($route, ['locale' => 'ar']));
             $response->assertOk();
             $response->assertInertia(fn (Assert $page) => $page

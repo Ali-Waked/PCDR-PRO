@@ -221,16 +221,16 @@ final class HomepageContentSeeder extends Seeder
                     'ar' => [
                         'eyebrow' => '١١ محوراً استراتيجياً',
                         'title' => 'مجالات عملنا',
-                        'body' => 'المحاور الاستراتيجية للخطة 2027–2029 تنظّم عمل الجمعية وبرامجها المخططة.',
+                        'body' => 'المحاور الاستراتيجية للخطة 2027–2029 تنظّم عمل الجمعية ومشاريعها.',
                         'cta_label' => 'عرض الكل',
-                        'cta_link' => '/ar/programs',
+                        'cta_link' => '/ar/projects',
                     ],
                     'en' => [
                         'eyebrow' => '11 strategic pillars',
                         'title' => 'Our Areas of Work',
-                        'body' => 'The strategic pillars of the 2027–2029 plan organize the association’s work and planned programmes.',
+                        'body' => 'The strategic pillars of the 2027–2029 plan organize the association’s work and projects.',
                         'cta_label' => 'View all',
-                        'cta_link' => '/en/programs',
+                        'cta_link' => '/en/projects',
                     ],
                 ],
                 'legacy' => [
@@ -239,14 +239,14 @@ final class HomepageContentSeeder extends Seeder
                         'title' => 'الاتجاه الاستراتيجي',
                         'body' => 'الأرقام الواردة من الخطة الاستراتيجية مستهدفات تخطيطية أولية، ولا تمثل نتائج محققة.',
                         'cta_label' => 'عرض الكل',
-                        'cta_link' => '/ar/programs',
+                        'cta_link' => '/ar/projects',
                     ],
                     'en' => [
                         'eyebrow' => 'Strategic direction',
                         'title' => 'Strategic outlook',
                         'body' => 'Figures from the strategic plan are initial planning targets and do not represent achieved results.',
                         'cta_label' => 'View all',
-                        'cta_link' => '/en/programs',
+                        'cta_link' => '/en/projects',
                     ],
                 ],
             ],
@@ -316,30 +316,8 @@ final class HomepageContentSeeder extends Seeder
                     ],
                 ],
             ],
-            'programs' => [
-                'type' => 'programs',
-                'order' => 4,
-                'translations' => [
-                    'ar' => [
-                        'eyebrow' => 'مجالات البرامج المقترحة',
-                        'title' => 'البرامج والتدخلات',
-                        'body' => 'مجالات عملنا مستمدة من المحاور الاستراتيجية للخطة 2027–2029، وتوجّه استجابتنا الإنسانية وجهود التعافي والتنمية.',
-                        'cta_label' => null,
-                        'cta_link' => '/ar/programs',
-                    ],
-                    'en' => [
-                        'eyebrow' => 'Proposed program areas',
-                        'title' => 'Programs and Interventions',
-                        'body' => 'Our areas of work draw on the strategic pillars of the 2027–2029 plan, guiding humanitarian response, recovery and development.',
-                        'cta_label' => null,
-                        'cta_link' => '/en/programs',
-                    ],
-                ],
-                'items' => $this->inlineList([
-                    'ar' => ['الاستجابة للطوارئ', 'الأمن الغذائي', 'سبل العيش والتمكين', 'الحماية والدعم النفسي والاجتماعي', 'الصحة والمياه والإصحاح', 'التعليم والشباب', 'التعافي المبكر والإيواء', 'المشاركة المجتمعية'],
-                    'en' => ['Emergency response', 'Food security', 'Livelihoods', 'Protection and psychosocial support', 'Health, water and sanitation', 'Education and youth', 'Early recovery and shelter', 'Community participation'],
-                ], 'program-'),
-            ],
+            // The neutral "areas" section above carries the pillar content;
+            // Programs-specific sections and program-* links are not seeded.
             'targets' => [
                 'type' => 'targets',
                 'order' => 5,
@@ -529,8 +507,8 @@ final class HomepageContentSeeder extends Seeder
                     'explore' => [
                         'type' => 'inline', 'order' => 2,
                         'translations' => [
-                            'ar' => ['label' => 'استكشف مجالات عملنا', 'url' => '/ar/programs'],
-                            'en' => ['label' => 'Explore our areas of work', 'url' => '/en/programs'],
+                            'ar' => ['label' => 'استكشف مجالات عملنا', 'url' => '/ar/projects'],
+                            'en' => ['label' => 'Explore our areas of work', 'url' => '/en/projects'],
                         ],
                     ],
                 ],

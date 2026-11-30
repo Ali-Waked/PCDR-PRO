@@ -20,7 +20,7 @@ final class VerifyDemoDatasetCommand extends Command
     /** @var list<string> */
     private const REQUIRED_TRACKED_TABLES = [
         'users', 'role_user', 'role_scopes', 'media', 'media_translations', 'settings', 'setting_translations',
-        'website_settings', 'website_setting_translations', 'user_email_changes', 'pages', 'page_translations', 'programs', 'program_translations',
+        'website_settings', 'website_setting_translations', 'user_email_changes', 'pages', 'page_translations',
         'projects', 'project_translations', 'article_categories', 'article_category_translations',
         'articles', 'article_translations', 'tags', 'tag_translations', 'article_tag',
         'article_media',
@@ -59,9 +59,7 @@ final class VerifyDemoDatasetCommand extends Command
         'media.uploaded_by' => ['media', 'uploaded_by', 'users', 'id'],
         'media_translations.media_id' => ['media_translations', 'media_id', 'media', 'id'],
         'page_translations.page_id' => ['page_translations', 'page_id', 'pages', 'id'],
-        'program_translations.program_id' => ['program_translations', 'program_id', 'programs', 'id'],
         'project_translations.project_id' => ['project_translations', 'project_id', 'projects', 'id'],
-        'project_programs' => ['projects', 'program_id', 'programs', 'id'],
         'article_translations.article_id' => ['article_translations', 'article_id', 'articles', 'id'],
         'article_tag.article_id' => ['article_tag', 'article_id', 'articles', 'id'],
         'article_media.media_id' => ['article_media', 'media_id', 'media', 'id'],
@@ -83,7 +81,6 @@ final class VerifyDemoDatasetCommand extends Command
      */
     private const VISIBLE_LABEL_COLUMNS = [
         'page_translations' => ['title', 'summary', 'body', 'seo_title', 'seo_description'],
-        'program_translations' => ['title', 'summary', 'description', 'objectives', 'target_groups', 'seo_title', 'seo_description'],
         'project_translations' => ['title', 'summary', 'description', 'objectives', 'target_groups', 'seo_title', 'seo_description'],
         'article_translations' => ['title', 'excerpt', 'body', 'seo_title', 'seo_description'],
         'article_category_translations' => ['name', 'description'],

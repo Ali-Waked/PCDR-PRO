@@ -207,7 +207,6 @@ class HomepageSectionItem extends Model
             'success_story' => SuccessStory::query()->published()->find($this->item_id),
             'page' => Page::query()->published()->find($this->item_id),
             'project' => Project::query()->published()->find($this->item_id),
-            'program' => Program::query()->published()->find($this->item_id),
             'partner' => DirectoryPartner::query()->published()->find($this->item_id),
             default => null,
         };

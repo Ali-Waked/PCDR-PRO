@@ -33,7 +33,7 @@ final class UnifiedRolesPermissionsTest extends TestCase
     {
         $supported = PermissionCatalog::supported();
 
-        $this->assertCount(78, $supported);
+        $this->assertCount(72, $supported);
         $this->assertSame('content', config('permissions')['inquiries.update']['module']);
 
         foreach (['users.view', 'roles.view', 'inquiries.update', 'news.publish', 'pillars.unpublish'] as $key) {
@@ -210,7 +210,7 @@ final class UnifiedRolesPermissionsTest extends TestCase
     {
         $owner = User::factory()->platformOwner()->create();
         $newsId = (int) Permission::where('key', 'news.view')->value('id');
-        $programId = (int) Permission::where('key', 'programs.view')->value('id');
+        $projectId = (int) Permission::where('key', 'projects.view')->value('id');
         $custom = Permission::create([
             'key' => 'custom.dashboard_only',
             'name' => 'Dashboard-only custom permission',
@@ -241,10 +241,10 @@ final class UnifiedRolesPermissionsTest extends TestCase
             'key' => 'field_editor',
             'name' => 'Field editor updated',
             'description' => 'Updated description.',
-            'permissions' => [$programId],
+            'permissions' => [$projectId],
         ])->assertRedirect();
 
-        $this->assertSame([$programId], $role->permissions()->pluck('permissions.id')->all());
+        $this->assertSame([$projectId], $role->permissions()->pluck('permissions.id')->all());
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'role.permissions_changed',
             'subject_type' => 'roles',

@@ -1,5 +1,7 @@
 # PCDR PRO — Approved Homepage Implementation
 
+> **Programs module removed (2026-11-30):** the `programs` presentation key below is historical; pillar/axis items now live in the neutral `areas` section. See `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Date:** 2026-11-26  
 **Workspace:** `/root/PCDR/pcdr-pro`  
 **Status:** Implemented; verification recorded in `HOMEPAGE_TEST_REPORT.md`.  

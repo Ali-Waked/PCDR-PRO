@@ -11,7 +11,7 @@ Removed from active use:
 - Hidden operations routes/resources and dashboard configuration for volunteer records.
 - Dashboard card and CMS UI that surfaced volunteer counts.
 - `volunteers.*` permission definitions, role assignments and translated resource labels.
-- Homepage/seed copy that promoted volunteering as an active programme.
+- Homepage/seed copy that promoted volunteering as an active activity.
 - Volunteering-specific events, listeners, jobs, notifications, request classes and models used only by the active module.
 - Navigation labels and documentation that presented volunteering as an active feature.
 
@@ -19,7 +19,7 @@ Preserved intentionally:
 
 - Historical database tables and rows, including `volunteer_inquiries`, `volunteers`, `volunteer_teams`, `volunteer_team_members`, `volunteer_assignments`, `volunteer_trainings` and `volunteer_training`.
 - Uploaded files and media references attached to historical records.
-- Contact messages, complaints, partnership inquiries, news, projects, programmes/interventions, media, gallery, settings, CMS and shared navigation.
+- Contact messages, complaints, partnership inquiries, news, projects, interventions, media, gallery, settings, CMS and shared navigation.
 - Shared inquiry services, email delivery logging, notification infrastructure and RBAC services still used by other workflows.
 - Executed migrations. No historical migration was edited and no table was dropped.
 

@@ -11,7 +11,6 @@ use App\Models\HomepageSection;
 use App\Models\HomepageSectionItem;
 use App\Models\Media;
 use App\Models\Page;
-use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
 use App\Models\SuccessStory;
@@ -209,7 +208,6 @@ final class HomepageService
                 'project' => Project::class,
                 'success_story' => SuccessStory::class,
                 'pillar' => StrategicPillar::class,
-                'program' => Program::class,
                 'partner' => DirectoryPartner::class,
                 'page' => Page::class,
                 default => null,
@@ -223,7 +221,6 @@ final class HomepageService
                 'article' => ['cover', 'pillar'],
                 'project' => ['featuredImage', 'pillar'],
                 'success_story' => ['cover'],
-                'program' => ['featuredImage'],
                 'partner' => ['logo'],
                 default => [],
             };
@@ -582,7 +579,6 @@ final class HomepageService
             'project' => [Project::class, ['featuredImage', 'pillar'], 'project'],
             'success_story' => [SuccessStory::class, ['cover'], 'success_story'],
             'pillar' => [StrategicPillar::class, [], 'pillar'],
-            'program' => [Program::class, ['featuredImage', 'pillar'], 'program'],
             'partner' => [DirectoryPartner::class, ['logo'], 'partner'],
             default => ['', [], ''],
         };
@@ -855,7 +851,7 @@ final class HomepageService
         }
 
         $path = match ($type) {
-            'pillar', 'program' => 'programs',
+            'pillar' => 'projects',
             'partner' => 'partners',
             default => null,
         };

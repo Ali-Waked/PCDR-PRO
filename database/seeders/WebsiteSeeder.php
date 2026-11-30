@@ -41,6 +41,7 @@ final class WebsiteSeeder extends Seeder
         // only the structural key changes so old children resolve to the new
         // independent pages rather than aggregate-page fragments.
         $this->migrateLegacyChildLinks();
+        $this->migrateLegacyProgramLink();
 
         $items = [
             [
@@ -56,7 +57,7 @@ final class WebsiteSeeder extends Seeder
                 ],
             ],
             [
-                'key' => 'programs', 'ar' => 'برامجنا ومشاريعنا', 'en' => 'Programs & projects', 'children' => [],
+                'key' => 'projects', 'ar' => 'المشاريع', 'en' => 'Projects', 'children' => [],
             ],
             [
                 'key' => 'media', 'ar' => 'المركز الإعلامي', 'en' => 'Media centre',
@@ -88,6 +89,8 @@ final class WebsiteSeeder extends Seeder
                 }
             }
         }
+
+        $this->normalizeProjectLabels();
 
         // The parent rows remain dropdown labels only; the removed aggregate
         // landing links are kept as disabled history instead of being shown.
@@ -149,6 +152,60 @@ final class WebsiteSeeder extends Seeder
                         : ['link_value' => $newKey, 'is_enabled' => true]);
                 });
         }
+    }
+
+    /**
+     * Retarget the removed top-level Programs link without overwriting an
+     * existing Projects item: duplicates are kept as disabled history.
+     */
+    private function migrateLegacyProgramLink(): void
+    {
+        NavigationItem::query()
+            ->whereHas('menu', fn ($query) => $query->whereIn('key', ['primary', 'footer']))
+            ->whereNull('parent_id')
+            ->where('link_type', 'internal')
+            ->where('link_value', 'programs')
+            ->get()
+            ->each(function (NavigationItem $item): void {
+                $duplicate = NavigationItem::query()
+                    ->where('navigation_menu_id', $item->navigation_menu_id)
+                    ->whereNull('parent_id')
+                    ->where('link_type', 'internal')
+                    ->where('link_value', 'projects')
+                    ->whereKeyNot($item->id)
+                    ->exists();
+
+                $item->update($duplicate
+                    ? ['is_enabled' => false, 'is_active' => false]
+                    : ['link_value' => 'projects', 'is_enabled' => true, 'is_active' => true]);
+            });
+    }
+
+    /**
+     * Convert only the known legacy labels on rows that now point to Projects;
+     * administrator-authored wording is left untouched.
+     */
+    private function normalizeProjectLabels(): void
+    {
+        $itemIds = NavigationItem::query()
+            ->where('link_type', 'internal')
+            ->where('link_value', 'projects')
+            ->pluck('id')
+            ->all();
+
+        if ($itemIds === []) {
+            return;
+        }
+
+        DB::table('navigation_item_translations')
+            ->whereIn('navigation_item_id', $itemIds)
+            ->whereIn('label', ['Programs & projects', 'Programs'])
+            ->update(['label' => 'Projects']);
+
+        DB::table('navigation_item_translations')
+            ->whereIn('navigation_item_id', $itemIds)
+            ->whereIn('label', ['برامجنا ومشاريعنا', 'البرامج'])
+            ->update(['label' => 'المشاريع']);
     }
 
     /**
@@ -261,8 +318,8 @@ final class WebsiteSeeder extends Seeder
                 'en' => 'Contribute to improving housing conditions and community recovery and strengthen the ability of affected families to restore normal life.',
             ],
             '08' => [
-                'ar' => 'بناء قاعدة مجتمعية واسعة تشارك في تحديد الاحتياجات وتنفيذ البرامج ومراقبة أثرها.',
-                'en' => 'Build a broad community base that participates in identifying needs, implementing programmes and monitoring their impact.',
+                'ar' => 'بناء قاعدة مجتمعية واسعة تشارك في تحديد الاحتياجات وتنفيذ المشاريع ومراقبة أثرها.',
+                'en' => 'Build a broad community base that participates in identifying needs, implementing projects and monitoring their impact.',
             ],
             '09' => [
                 'ar' => 'تطوير قدرة الجمعية على الوصول إلى مصادر التمويل وتعزيز حضورها المؤسسي محلياً ودولياً.',
@@ -273,8 +330,8 @@ final class WebsiteSeeder extends Seeder
                 'en' => "Strengthen the organisation's presence, communicate its humanitarian message, document community needs and intervention results, and develop communication with the public and partners.",
             ],
             '11' => [
-                'ar' => 'بناء قرارات الجمعية وبرامجها على معلومات موثوقة واحتياجات فعلية وتعزيز قدرتها على تحليل الأزمات وتحديد التدخلات ذات الأولوية.',
-                'en' => "Base the organisation's decisions and programmes on reliable information and actual needs and strengthen its ability to analyse crises and identify priority interventions.",
+                'ar' => 'بناء قرارات الجمعية ومشاريعها على معلومات موثوقة واحتياجات فعلية وتعزيز قدرتها على تحليل الأزمات وتحديد التدخلات ذات الأولوية.',
+                'en' => "Base the organisation's decisions and projects on reliable information and actual needs and strengthen its ability to analyse crises and identify priority interventions.",
             ],
         ];
     }

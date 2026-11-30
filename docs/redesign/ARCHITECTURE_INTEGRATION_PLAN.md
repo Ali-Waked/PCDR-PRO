@@ -1,5 +1,7 @@
 # PCDR PRO — Architecture Integration Plan
 
+> **Programs module removed (2026-11-30):** the `programs` section key below is historical; use neutral `areas`. See `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 **Phase:** 3/5 — Consolidated implementation contract
 **Date:** 2026-11-26
 **Status:** Active implementation baseline
