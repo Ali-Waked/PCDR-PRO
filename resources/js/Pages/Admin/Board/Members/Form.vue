@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AppLayout from '../../../../Layouts/AppLayout.vue'
-import Button from '../../../../Components/Ui/Button.vue'
 import CheckboxField from '../../../../Components/Ui/CheckboxField.vue'
 import ContentMediaField from '../../../../Components/Cms/ContentMediaField.vue'
+import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import RichTextEditor from '../../../../Components/Cms/RichTextEditor.vue'
 import SelectField from '../../../../Components/Ui/SelectField.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
@@ -99,16 +99,17 @@ function submit() {
     <Head :title="t(props.member ? 'ui.board_page.edit_member' : 'ui.board_page.new_member')" />
 
     <div class="pc-stack pcdr-enter">
-        <div class="pc-page-heading">
-            <div>
-                <p class="pc-eyebrow">{{ t('ui.admin_nav.board') }}</p>
-                <h1>{{ t(props.member ? 'ui.board_page.edit_member' : 'ui.board_page.new_member') }}</h1>
-                <p>{{ t('ui.board_page.form_member_subtitle') }}</p>
-            </div>
-            <Link :href="membersUrl" class="pc-btn pc-btn--ghost pc-btn--sm">
-                {{ t('ui.board_page.back_to_members') }}
-            </Link>
-        </div>
+        <PageHeader
+            :eyebrow="t('ui.admin_nav.board')"
+            :title="t(props.member ? 'ui.board_page.edit_member' : 'ui.board_page.new_member')"
+            :subtitle="t('ui.board_page.form_member_subtitle')"
+        >
+            <template #actions>
+                <Link :href="membersUrl" class="pc-btn pc-btn--ghost pc-btn--sm">
+                    {{ t('ui.board_page.back_to_members') }}
+                </Link>
+            </template>
+        </PageHeader>
 
         <p class="pc-advisory" role="note">
             <span>{{ t('ui.board_page.sample_notice') }}</span>
@@ -210,7 +211,9 @@ function submit() {
             </section>
 
             <div class="pc-form-actions">
-                <Button type="submit" :processing="form.processing">{{ t('ui.save') }}</Button>
+                <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing" :aria-busy="form.processing">
+                    {{ t('ui.save') }}
+                </button>
                 <Link :href="membersUrl" class="pc-btn pc-btn--ghost">{{ t('ui.cancel') }}</Link>
             </div>
         </form>

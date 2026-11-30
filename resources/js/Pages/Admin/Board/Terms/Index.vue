@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '../../../../Layouts/AppLayout.vue'
-import Button from '../../../../Components/Ui/Button.vue'
 import CheckboxField from '../../../../Components/Ui/CheckboxField.vue'
 import DataTable from '../../../../Components/Dashboard/DataTable.vue'
 import EmptyState from '../../../../Components/Dashboard/EmptyState.vue'
 import MetricCard from '../../../../Components/Dashboard/MetricCard.vue'
+import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
 import { useLocale } from '../../../../Composables/useLocale'
 import { useAdminNotifications } from '../../../../composables/useAdminNotifications'
@@ -123,21 +123,20 @@ function startNext() {
     <Head :title="t('ui.board_page.terms_title')" />
 
     <div class="pc-stack pcdr-enter">
-        <div class="pc-page-heading">
-            <div>
-                <p class="pc-eyebrow">{{ t('ui.admin_nav.board') }}</p>
-                <h1>{{ t('ui.board_page.terms_title') }}</h1>
-                <p>{{ t('ui.board_page.terms_subtitle') }}</p>
-            </div>
-            <div class="pc-toolbar">
+        <PageHeader
+            :eyebrow="t('ui.admin_nav.board')"
+            :title="t('ui.board_page.terms_title')"
+            :subtitle="t('ui.board_page.terms_subtitle')"
+        >
+            <template #actions>
                 <Link :href="url('/admin/board/members')" class="pc-btn pc-btn--ghost pc-btn--sm">
                     {{ t('ui.board_page.view_members') }}
                 </Link>
                 <Link v-if="can.create" :href="url('/admin/board/terms/create')" class="pc-btn pc-btn--primary pc-btn--sm">
                     {{ t('ui.board_page.new_term') }}
                 </Link>
-            </div>
-        </div>
+            </template>
+        </PageHeader>
 
         <p class="pc-advisory" role="note">
             <span>{{ t('ui.board_page.sample_notice') }}</span>
@@ -179,7 +178,7 @@ function startNext() {
                     </div>
                 </div>
                 <div class="pc-form-actions pc-field--full">
-                    <Button type="submit">{{ t('ui.board_page.start_next') }}</Button>
+                    <button type="submit" class="pc-btn pc-btn--primary">{{ t('ui.board_page.start_next') }}</button>
                 </div>
             </form>
         </section>

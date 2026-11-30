@@ -35,7 +35,7 @@ final class BoardTermController extends Controller
 
         return Inertia::render('Admin/Board/Terms/Index', [
             'terms' => $boards->adminTerms(),
-            'current_members' => $boards->adminMembers($summary['current_term']['id'] ?? null),
+            'currentMembers' => $boards->adminMembers($summary['current_term']['id'] ?? null),
             'summary' => $summary,
             'statuses' => $this->statuses(),
             'can' => $this->abilities(),

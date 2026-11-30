@@ -2,11 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '../../../../Layouts/AppLayout.vue'
-import Button from '../../../../Components/Ui/Button.vue'
 import DataTable from '../../../../Components/Dashboard/DataTable.vue'
 import EmptyState from '../../../../Components/Dashboard/EmptyState.vue'
 import MediaVisual from '../../../../Components/Cms/Media/MediaVisual.vue'
 import MetricCard from '../../../../Components/Dashboard/MetricCard.vue'
+import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import SelectField from '../../../../Components/Ui/SelectField.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
 import { useLocale } from '../../../../Composables/useLocale'
@@ -202,21 +202,20 @@ function saveOrder() {
     <Head :title="t('ui.board_page.members_title')" />
 
     <div class="pc-stack pcdr-enter">
-        <div class="pc-page-heading">
-            <div>
-                <p class="pc-eyebrow">{{ t('ui.admin_nav.board') }}</p>
-                <h1>{{ t('ui.board_page.members_title') }}</h1>
-                <p>{{ t('ui.board_page.members_subtitle') }}</p>
-            </div>
-            <div class="pc-toolbar">
+        <PageHeader
+            :eyebrow="t('ui.admin_nav.board')"
+            :title="t('ui.board_page.members_title')"
+            :subtitle="t('ui.board_page.members_subtitle')"
+        >
+            <template #actions>
                 <Link :href="url('/admin/board/terms')" class="pc-btn pc-btn--ghost pc-btn--sm">
                     {{ t('ui.board_page.back_to_terms') }}
                 </Link>
                 <Link v-if="can.create" :href="url(`/admin/board/members/create${termId ? `?term=${termId}` : ''}`)" class="pc-btn pc-btn--primary pc-btn--sm">
                     {{ t('ui.board_page.new_member') }}
                 </Link>
-            </div>
-        </div>
+            </template>
+        </PageHeader>
 
         <div class="pc-metric-grid">
             <MetricCard
@@ -245,9 +244,15 @@ function saveOrder() {
             </div>
             <div v-if="can.reorder && orderedMembers.length > 1" class="pc-card__body pc-row">
                 <p class="pc-hint">{{ t('ui.board_page.reorder_hint') }}</p>
-                <Button type="button" variant="secondary" @click="saveOrder">
+                <button
+                    type="button"
+                    class="pc-btn pc-btn--secondary"
+                    :disabled="savingOrder"
+                    :aria-busy="savingOrder"
+                    @click="saveOrder"
+                >
                     {{ t('ui.board_page.save_order') }}
-                </Button>
+                </button>
             </div>
             <DataTable :columns="columns" :empty="orderedMembers.length === 0">
                 <template #empty>

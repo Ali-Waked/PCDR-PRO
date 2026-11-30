@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AppLayout from '../../../../Layouts/AppLayout.vue'
-import Button from '../../../../Components/Ui/Button.vue'
 import CheckboxField from '../../../../Components/Ui/CheckboxField.vue'
+import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import SelectField from '../../../../Components/Ui/SelectField.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
 import { useLocale } from '../../../../Composables/useLocale'
@@ -61,16 +61,17 @@ function submit() {
     <Head :title="t(props.term ? 'ui.board_page.edit_term' : 'ui.board_page.new_term')" />
 
     <div class="pc-stack pcdr-enter">
-        <div class="pc-page-heading">
-            <div>
-                <p class="pc-eyebrow">{{ t('ui.admin_nav.board') }}</p>
-                <h1>{{ t(props.term ? 'ui.board_page.edit_term' : 'ui.board_page.new_term') }}</h1>
-                <p>{{ t('ui.board_page.form_term_subtitle') }}</p>
-            </div>
-            <Link :href="backUrl" class="pc-btn pc-btn--ghost pc-btn--sm">
-                {{ t('ui.board_page.back_to_terms') }}
-            </Link>
-        </div>
+        <PageHeader
+            :eyebrow="t('ui.admin_nav.board')"
+            :title="t(props.term ? 'ui.board_page.edit_term' : 'ui.board_page.new_term')"
+            :subtitle="t('ui.board_page.form_term_subtitle')"
+        >
+            <template #actions>
+                <Link :href="backUrl" class="pc-btn pc-btn--ghost pc-btn--sm">
+                    {{ t('ui.board_page.back_to_terms') }}
+                </Link>
+            </template>
+        </PageHeader>
 
         <form class="pc-stack" @submit.prevent="submit">
             <section class="pc-card">
@@ -124,7 +125,9 @@ function submit() {
             </section>
 
             <div class="pc-form-actions">
-                <Button type="submit" :processing="form.processing">{{ t('ui.save') }}</Button>
+                <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing" :aria-busy="form.processing">
+                    {{ t('ui.save') }}
+                </button>
                 <Link :href="backUrl" class="pc-btn pc-btn--ghost">{{ t('ui.cancel') }}</Link>
             </div>
         </form>
