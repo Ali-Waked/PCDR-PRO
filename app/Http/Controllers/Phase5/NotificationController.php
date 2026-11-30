@@ -9,6 +9,7 @@ use App\Http\Requests\Phase5\NotificationIndexRequest;
 use App\Http\Requests\Phase5\UpdateNotificationPreferencesRequest;
 use App\Models\User;
 use App\Services\Phase5\NotificationCenterService;
+use App\Services\RbacService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,17 +18,27 @@ use Inertia\Response;
 
 final class NotificationController extends Controller
 {
-    public function __construct(private readonly NotificationCenterService $notifications) {}
+    public function __construct(
+        private readonly NotificationCenterService $notifications,
+        private readonly RbacService $rbac,
+    ) {}
 
     public function index(NotificationIndexRequest $request): Response
     {
         $user = $this->actor();
+        $canPreferences = $this->rbac->has($user, 'notifications.preferences');
 
         return Inertia::render('Phase5/Notifications/Index', [
             'notifications' => $this->notifications->inbox($user, $request->filters()),
             'unreadCount' => $this->notifications->unreadCount($user),
             'categories' => array_values((array) config('phase5.notification.categories', [])),
             'priorities' => array_values((array) config('phase5.notification.priorities', [])),
+            'preferences' => $canPreferences ? $this->notifications->preferences($user) : [],
+            'channels' => array_values((array) config('phase5.notification.channels', [])),
+            'mandatoryCategories' => array_values((array) config('phase5.notification.mandatory_categories', [])),
+            'can' => [
+                'managePreferences' => $canPreferences,
+            ],
         ]);
     }
 
@@ -59,19 +70,6 @@ final class NotificationController extends Controller
         return response()->json([
             'ok' => $this->notifications->markRead($user, $notification),
             'unread_count' => $this->notifications->unreadCount($user),
-        ]);
-    }
-
-    public function preferences(): Response
-    {
-        $user = $this->actor();
-
-        return Inertia::render('Phase5/Notifications/Preferences', [
-            'preferences' => $this->notifications->preferences($user),
-            'categories' => array_values((array) config('phase5.notification.categories', [])),
-            'channels' => array_values((array) config('phase5.notification.channels', [])),
-            'digestOptions' => array_values((array) config('phase5.notification.digest_options', [])),
-            'mandatoryCategories' => array_values((array) config('phase5.notification.mandatory_categories', [])),
         ]);
     }
 

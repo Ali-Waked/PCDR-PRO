@@ -333,7 +333,7 @@ final class NotificationCenterService
                     ['user_id' => $user->id, 'category' => $category, 'channel' => $channel],
                     [
                         'enabled' => $enabled,
-                        'digest' => (string) $item['digest'],
+                        'digest' => (string) ($item['digest'] ?? 'instant'),
                         'quiet_start' => $item['quiet_start'] ?? null,
                         'quiet_end' => $item['quiet_end'] ?? null,
                     ],

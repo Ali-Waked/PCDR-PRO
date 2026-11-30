@@ -35,7 +35,6 @@ const ROUTES = {
     'referrals.store': '/referrals',
     'referrals.transition': '/referrals/{referral}/transition',
     'notifications.index': '/notifications',
-    'notifications.preferences': '/notifications/preferences',
     'notifications.preferences.update': '/notifications/preferences',
     'notifications.read-all': '/notifications/read-all',
     'notifications.read': '/notifications/{notification}/read',

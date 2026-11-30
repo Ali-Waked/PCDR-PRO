@@ -81,17 +81,14 @@ final class Phase5CommunicationAutomationTest extends TestCase
                 ->has('notifications.data')
                 ->has('unreadCount')
                 ->has('categories')
-                ->has('priorities'));
+                ->has('priorities')
+                ->has('preferences')
+                ->has('channels')
+                ->has('mandatoryCategories')
+                ->where('can.managePreferences', true));
 
         $this->get('/ar/operations/phase5/notifications/preferences')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Phase5/Notifications/Preferences')
-                ->has('preferences')
-                ->has('categories')
-                ->has('channels')
-                ->has('digestOptions')
-                ->has('mandatoryCategories'));
+            ->assertNotFound();
 
         $this->get('/ar/operations/phase5/automations')
             ->assertOk()

@@ -21,7 +21,7 @@ final class UpdateNotificationPreferencesRequest extends Phase5Request
             'preferences.*.category' => ['required', Rule::in((array) config('phase5.notification.categories', []))],
             'preferences.*.channel' => ['required', Rule::in((array) config('phase5.notification.channels', []))],
             'preferences.*.enabled' => ['required', 'boolean'],
-            'preferences.*.digest' => ['required', Rule::in((array) config('phase5.notification.digest_options', []))],
+            'preferences.*.digest' => ['sometimes', 'nullable', Rule::in((array) config('phase5.notification.digest_options', []))],
             'preferences.*.quiet_start' => ['sometimes', 'nullable', 'date_format:H:i'],
             'preferences.*.quiet_end' => ['sometimes', 'nullable', 'date_format:H:i'],
         ];
