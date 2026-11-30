@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import SelectionControl from '../Selection/SelectionControl.vue'
 import StatusSelect from '../Selection/StatusSelect.vue'
 import UiIcon from '../Dashboard/UiIcon.vue'
+import IconInput from '../Ui/IconInput.vue'
 import { useI18n } from '../../composables/useI18n'
 
 const props = defineProps({
@@ -54,27 +55,27 @@ function valueFor(key) {
     return props.filters?.[key] ?? ''
 }
 
-function onSearch(event) {
-    term.value = event.target.value
+function onSearch(value) {
+    term.value = String(value ?? '')
     emit('update:search', term.value)
 }
 </script>
 
 <template>
     <div class="pc-content-filters" role="search">
-        <label class="pc-content-filters__search">
-            <span class="sr-only">{{ labels.search }}</span>
-            <UiIcon name="search" :size="17" />
-            <input
-                :value="term"
-                type="search"
-                autocomplete="off"
+        <div class="pc-content-filters__search">
+            <IconInput
+                :model-value="term"
+                leading-icon="search"
+                search
+                :clearable="!processing"
+                :label="labels.search"
                 :placeholder="labels.search"
                 :disabled="processing"
-                @input="onSearch"
-            >
+                @update:model-value="onSearch"
+            />
             <span v-if="processing" class="pc-content-filters__spinner" aria-hidden="true" />
-        </label>
+        </div>
 
         <div class="pc-content-filters__select">
             <StatusSelect

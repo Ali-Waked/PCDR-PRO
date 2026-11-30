@@ -10,6 +10,7 @@ import Pagination from '../../../Components/Pagination.vue'
 import SelectionControl from '../../../Components/Selection/SelectionControl.vue'
 import StatusSelect from '../../../Components/Selection/StatusSelect.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
+import IconInput from '../../../Components/Ui/IconInput.vue'
 import EmailPreviewDialog from '../../../Components/EmailTemplates/EmailPreviewDialog.vue'
 import TemplateGuideDialog from '../../../Components/EmailTemplates/TemplateGuideDialog.vue'
 import TemplateWizard from '../../../Components/EmailTemplates/TemplateWizard.vue'
@@ -367,10 +368,15 @@ async function sendTestEmail() {
                 </div>
 
                 <form class="pc-toolbar et-filter-bar" @submit.prevent="applyFilters()">
-                    <div class="pc-search">
-                        <UiIcon name="search" :size="16" />
-                        <input v-model="search" type="search" :placeholder="s('search_placeholder')" :aria-label="s('search')">
-                    </div>
+                    <IconInput
+                        v-model="search"
+                        class="pc-search"
+                        leading-icon="search"
+                        search
+                        clearable
+                        :label="s('search')"
+                        :placeholder="s('search_placeholder')"
+                    />
                     <div class="et-filter-field">
                         <StatusSelect
                             v-model="statusFilter"

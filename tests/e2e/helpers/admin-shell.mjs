@@ -23,7 +23,7 @@ export async function assertSingleShell(page, { expectedTitle = null } = {}) {
 
     return {
       topBars: document.querySelectorAll('.pc-topbar').length,
-      languageSwitchers: document.querySelectorAll('.lang-switcher[role="group"]').length,
+      languageControls: document.querySelectorAll('.lang-switcher[role="group"], .pc-language__trigger').length,
       userMenus: document.querySelectorAll('.pc-user').length,
       h1: [...document.querySelectorAll('h1')].map((node) => node.textContent.trim()),
       bodyText: document.body.innerText,
@@ -34,7 +34,7 @@ export async function assertSingleShell(page, { expectedTitle = null } = {}) {
   })
 
   expect(state.topBars, `expected one .pc-topbar, saw ${state.topBars}`).toBe(1)
-  expect(state.languageSwitchers, `expected one language switcher, saw ${state.languageSwitchers}`).toBe(1)
+  expect(state.languageControls, `expected one language control, saw ${state.languageControls}`).toBe(1)
   expect(state.userMenus, `expected one user menu, saw ${state.userMenus}`).toBe(1)
   expect(state.h1, 'expected exactly one page h1').toHaveLength(1)
 

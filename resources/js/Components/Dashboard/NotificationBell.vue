@@ -2,12 +2,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { useI18n } from '../../composables/useI18n'
+import { useTopbarPopover } from '../../composables/useTopbarPopover'
 import NotificationItem from './NotificationItem.vue'
 import UiIcon from './UiIcon.vue'
 
 const POLL_INTERVAL_MS = 45_000
 
 const { page, localPath } = useI18n()
+const { activeTopbarPopover, claim, release } = useTopbarPopover('notifications')
 
 const root = ref(null)
 const triggerRef = ref(null)
@@ -352,6 +354,8 @@ watch(unreadCount, (count, previous) => {
 
 watch(open, async (isOpen, wasOpen) => {
     if (isOpen) {
+        claim()
+
         if (isMobile.value) {
             lockBodyScroll()
         }
@@ -362,10 +366,17 @@ watch(open, async (isOpen, wasOpen) => {
         return
     }
 
+    release()
     unlockBodyScroll()
 
     if (wasOpen) {
         triggerRef.value?.focus?.()
+    }
+})
+
+watch(activeTopbarPopover, (id) => {
+    if (open.value && id && id !== 'notifications') {
+        open.value = false
     }
 })
 
@@ -438,7 +449,7 @@ onBeforeUnmount(() => {
             v-if="open"
             id="pc-notifications-panel"
             ref="panelRef"
-            class="pc-notify__panel"
+            class="pc-notify__panel pc-topbar-popover"
             role="dialog"
             :aria-label="nt('title', 'Notifications')"
             :aria-modal="isMobile ? 'true' : undefined"
@@ -570,19 +581,12 @@ onBeforeUnmount(() => {
 }
 
 .pc-notify__panel {
-    position: absolute;
-    inset-block-start: calc(100% + 14px + (var(--topbar-h) - 44px) / 2);
-    inset-inline-end: 0;
-    z-index: 70;
     display: flex;
     flex-direction: column;
     inline-size: min(24rem, calc(100vw - 2rem));
     max-block-size: min(70dvh, 520px, calc(100dvh - var(--topbar-h) - 24px));
     overflow: hidden;
-    border: 1px solid var(--pc-notify-border);
     border-radius: 16px;
-    background: var(--pc-notify-surface);
-    box-shadow: var(--pc-notify-shadow);
     color: var(--pc-notify-ink);
 }
 
@@ -747,20 +751,6 @@ onBeforeUnmount(() => {
         padding: 0;
         border: 0;
         background: var(--pc-notify-scrim);
-    }
-
-    .pc-notify__panel {
-        position: fixed;
-        inset-block-start: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px);
-        inset-inline: 12px;
-        inline-size: auto;
-        max-inline-size: none;
-        max-block-size: min(
-            70dvh,
-            520px,
-            calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px) - 20px)
-        );
-        z-index: 70;
     }
 
     .pc-notify__head {

@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref, useId } from 'vue'
+import IconInput from '../Ui/IconInput.vue'
+import UiIcon from '../Dashboard/UiIcon.vue'
 
 const props = defineProps({
     modelValue: { type: String, default: '' },
@@ -28,30 +30,31 @@ const inputType = computed(() => revealed.value ? 'text' : 'password')
             {{ label }}
             <span v-if="required" aria-hidden="true">*</span>
         </label>
-        <div class="auth-password__control">
-            <input
-                :id="inputId"
-                :name="name"
-                :type="inputType"
-                :value="modelValue"
-                :required="required"
-                :autocomplete="autocomplete"
-                :disabled="disabled"
-                class="pcdr-input pcdr-form-control disabled:opacity-60"
-                :aria-invalid="error ? 'true' : 'false'"
-                :aria-describedby="error ? errorId : undefined"
-                @input="emit('update:modelValue', $event.target.value)"
-            >
-            <button
-                class="auth-password__toggle"
-                type="button"
-                :aria-label="revealed ? hideLabel : showLabel"
-                :aria-pressed="String(revealed)"
-                @click="revealed = !revealed"
-            >
-                {{ revealed ? hideLabel : showLabel }}
-            </button>
-        </div>
+        <IconInput
+            class="auth-password__control"
+            :id="inputId"
+            :model-value="modelValue"
+            :name="name"
+            :type="inputType"
+            :autocomplete="autocomplete"
+            :disabled="disabled"
+            :required="required"
+            :error="Boolean(error)"
+            :aria-describedby="error ? errorId : undefined"
+            @update:model-value="emit('update:modelValue', $event)"
+        >
+            <template #trailing>
+                <button
+                    class="pc-icon-input__action"
+                    type="button"
+                    :aria-label="revealed ? hideLabel : showLabel"
+                    :aria-pressed="String(revealed)"
+                    @click="revealed = !revealed"
+                >
+                    <UiIcon :name="revealed ? 'eyeOff' : 'eye'" :size="20" />
+                </button>
+            </template>
+        </IconInput>
         <p v-if="error" :id="errorId" class="pcdr-form-error mt-1.5 text-sm text-danger" role="alert">{{ error }}</p>
     </div>
 </template>

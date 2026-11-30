@@ -194,38 +194,7 @@
 }
 
 .pc-nav-find {
-    position: relative;
-    margin-block-end: 18px;
-}
-
-.pc-nav-find .pc-icon {
-    position: absolute;
-    inset-inline-start: 12px;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    color: var(--pc-muted);
-    pointer-events: none;
-}
-
-.pc-nav-find input {
-    inline-size: 100%;
-    padding-block: 10px;
-    padding-inline: 38px 12px;
-    border: 1px solid var(--pc-border);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface-2);
-    color: var(--pc-text);
-    font: inherit;
-    transition: border-color var(--motion-duration-fast), background var(--motion-duration-fast);
-}
-
-.pc-nav-find input::placeholder {
-    color: var(--pc-muted);
-}
-
-.pc-nav-find input:focus {
-    background: var(--pc-surface);
-    border-color: var(--pc-teal-bright);
+    margin-block-end: 12px;
 }
 
 .pc-nav-section + .pc-nav-section {
@@ -373,7 +342,7 @@
 
 /* Overlays opened from the bar must paint above the sidebar without being
    trapped by the bar's sticky stacking context. */
-.pc-topbar:has(:is(.pc-notify__panel, .pc-menu)) {
+.pc-topbar:has(:is(.pc-notify__panel, .pc-menu, .pc-language__menu)) {
     z-index: 60;
 }
 
@@ -446,8 +415,7 @@
     min-inline-size: 0;
 }
 
-/* Compact sizing for the one shared language switcher in dashboard contexts. */
-.pc-topbar .lang-switcher,
+/* Compact sizing for the shared language switcher in auth contexts. */
 .pc-auth .lang-switcher {
     --ls-border: var(--pc-border-strong);
     --ls-text: var(--pc-muted);
@@ -460,19 +428,12 @@
     background: var(--pc-surface);
 }
 
-.pc-topbar .lang-switcher {
-    block-size: 44px;
-    min-block-size: 44px;
-}
-
-.pc-topbar .lang-switcher__thumb,
 .pc-auth .lang-switcher__thumb {
     inset-block: 2px;
     inset-inline-start: 2px;
     inline-size: calc(50% - 2px);
 }
 
-.pc-topbar .lang-switcher__btn,
 .pc-auth .lang-switcher__btn {
     min-inline-size: 38px;
     min-block-size: 28px;
@@ -480,15 +441,6 @@
     font-size: 13px;
 }
 
-.pc-topbar .lang-switcher__btn {
-    min-block-size: 40px;
-}
-
-.pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn {
-    font-size: 13px;
-}
-
-.pc-topbar .lang-switcher__btn.is-active,
 .pc-auth .lang-switcher__btn.is-active {
     cursor: default;
 }
@@ -565,18 +517,168 @@
     color: var(--pc-muted);
 }
 
-.pc-menu {
+/* Shared top-bar popover geometry. Desktop anchors to the trigger's inline
+   end; phones use the same fixed, inset placement as the notifications panel. */
+.pc-topbar-popover {
     position: absolute;
     inset-block-start: calc(100% + 10px);
     inset-inline-end: 0;
-    inline-size: 268px;
-    max-inline-size: calc(100vw - 2rem);
-    padding: 8px;
+    inline-size: 220px;
+    max-inline-size: calc(100vw - 1.5rem);
+    padding: 6px;
     border: 1px solid var(--pc-border);
-    border-radius: var(--pc-radius);
+    border-radius: 14px;
     background: var(--pc-surface);
     box-shadow: var(--pc-shadow);
-    z-index: 60;
+    z-index: 70;
+    animation: pc-topbar-popover-in 120ms ease-out;
+}
+
+@keyframes pc-topbar-popover-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.pc-menu {
+    inline-size: 268px;
+    padding: 8px;
+    border-radius: var(--pc-radius);
+}
+
+.pc-language {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+.pc-language__trigger {
+    inline-size: 44px;
+    block-size: 44px;
+    border: 1px solid var(--pc-border);
+    border-radius: 12px;
+    background: var(--pc-surface);
+    color: var(--pc-text-soft);
+    gap: 6px;
+}
+
+.pc-language__trigger:hover {
+    background: color-mix(in srgb, var(--pc-teal) 8%, var(--pc-surface));
+    border-color: color-mix(in srgb, var(--pc-teal) 40%, transparent);
+    color: var(--pc-teal);
+}
+
+.pc-language__trigger.is-open {
+    background: color-mix(in srgb, var(--pc-teal) 12%, var(--pc-surface));
+    border-color: color-mix(in srgb, var(--pc-teal) 40%, transparent);
+    color: var(--pc-teal);
+}
+
+.pc-language__trigger:focus-visible {
+    outline: 2px solid var(--pc-teal-bright);
+    outline-offset: 2px;
+}
+
+.pc-language__code {
+    display: none;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.pc-language__menu {
+    inline-size: 220px;
+    border-radius: 14px;
+    padding: 6px;
+}
+
+.pc-language__row {
+    inline-size: 100%;
+    min-block-size: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--pc-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+}
+
+.pc-language__row:hover,
+.pc-language__row:focus-visible {
+    background: var(--pc-surface-2);
+}
+
+.pc-language__row:focus-visible {
+    outline: 2px solid var(--pc-teal-bright);
+    outline-offset: -2px;
+}
+
+.pc-language__row.is-active {
+    background: color-mix(in srgb, var(--pc-teal) 8%, var(--pc-surface));
+}
+
+.pc-language__name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pc-language__markers {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto;
+    color: var(--pc-teal);
+}
+
+.pc-language__row-code {
+    color: var(--pc-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+@media (min-width: 640px) {
+    .pc-language__trigger {
+        inline-size: auto;
+        min-inline-size: 44px;
+        padding-inline: 10px;
+    }
+
+    .pc-language__code {
+        display: inline;
+    }
+}
+
+@media (max-width: 639px) {
+    .pc-topbar-popover {
+        position: fixed;
+        inset-block-start: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px);
+        inset-inline: 12px;
+        inline-size: auto;
+        max-inline-size: none;
+        max-block-size: min(
+            70dvh,
+            520px,
+            calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px) - 20px)
+        );
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pc-topbar-popover {
+        animation: none;
+    }
 }
 
 .pc-menu__head {
@@ -1393,15 +1495,6 @@ html .pc-app :is(.pc-btn--primary, .pc-btn--secondary, .pc-btn--ghost, .pc-btn--
     flex: 1 1 240px;
     min-inline-size: 0;
     max-inline-size: 340px;
-}
-
-.pc-search .pc-icon {
-    position: absolute;
-    inset-inline-start: 11px;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    color: var(--pc-muted);
-    pointer-events: none;
 }
 
 .pc-search input {
@@ -3333,28 +3426,7 @@ html[lang='ar'] .pc-auth__heading h1 {
 }
 
 .auth-password__control {
-    position: relative;
-}
-
-.auth-password__control .pcdr-input {
-    padding-inline-end: 88px;
-}
-
-.auth-password__toggle {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: 8px;
-    transform: translateY(-50%);
-    min-block-size: 32px;
-    padding-inline: 8px;
-    border-radius: var(--auth-radius-control);
-    color: var(--auth-teal-700);
-    font-size: 0.74rem;
-    font-weight: 650;
-}
-
-.auth-password__toggle:hover {
-    background: var(--auth-sand-100);
+    min-inline-size: 0;
 }
 
 .auth-alert {
@@ -3993,38 +4065,6 @@ html[lang='ar'] .auth-intro__region {
         border-radius: 12px;
     }
 
-    /* The two-segment pill becomes one 44px round control for the other locale. */
-    .pc-topbar .lang-switcher.lang-switcher {
-        inline-size: 44px;
-        block-size: 44px;
-        min-block-size: 44px;
-        padding: 0;
-        border-radius: 50%;
-    }
-
-    .pc-topbar .lang-switcher .lang-switcher__thumb,
-    .pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn.is-active {
-        display: none;
-    }
-
-    .pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn:not(.is-active) {
-        display: inline-flex;
-        inline-size: 44px;
-        block-size: 44px;
-        min-inline-size: 44px;
-        min-block-size: 44px;
-        padding: 0;
-        border-radius: 50%;
-        background: var(--pc-surface);
-        color: var(--pc-text-soft);
-        font-size: 13px;
-    }
-
-    .pc-topbar .lang-switcher .lang-switcher__btn.lang-switcher__btn:not(.is-active):hover {
-        background: var(--pc-teal-soft);
-        color: var(--pc-teal);
-    }
-
     .pc-user__trigger {
         min-inline-size: 44px;
         inline-size: 44px;
@@ -4043,21 +4083,6 @@ html[lang='ar'] .auth-intro__region {
         inline-size: 36px;
         block-size: 36px;
         border-radius: 50%;
-    }
-
-    .pc-topbar .pc-menu {
-        position: fixed;
-        inset-block-start: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px);
-        inset-inline: 12px;
-        inline-size: auto;
-        max-inline-size: none;
-        max-block-size: min(
-            70dvh,
-            520px,
-            calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px) - 20px)
-        );
-        overflow-y: auto;
-        overscroll-behavior: contain;
     }
 
     .pc-content {
@@ -5067,39 +5092,8 @@ html[lang='ar'] .auth-intro__region {
     min-inline-size: 0;
 }
 
-.pc-app .pc-pillars-search .pc-icon {
-    position: absolute;
-    inset-inline-start: 13px;
-    color: var(--pc-muted);
-    pointer-events: none;
-}
-
-.pc-app .pc-pillars-search input {
-    inline-size: 100%;
-    min-block-size: 42px;
-    padding: 10px 12px 10px 39px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font: inherit;
-    font-size: 0.86rem;
-    box-sizing: border-box;
-    transition: border-color var(--motion-duration-fast), box-shadow var(--motion-duration-fast);
-}
-
-[dir='rtl'] .pc-app .pc-pillars-search input {
-    padding: 10px 39px 10px 12px;
-}
-
-.pc-app .pc-pillars-search input::placeholder {
-    color: var(--pc-muted);
-}
-
-.pc-app .pc-pillars-search input:focus {
-    outline: none;
-    border-color: var(--pc-teal);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-teal-bright) 25%, transparent);
+.pc-app .pc-pillars-search .pc-icon-input {
+    flex: 1 1 auto;
 }
 
 .pc-pillars-search__spinner,
@@ -6299,28 +6293,8 @@ html.dark .pc-audit-page,
     min-inline-size: 0;
 }
 
-.pc-content-filters__search > .pc-icon {
-    position: absolute;
-    inset-inline-start: 12px;
-    color: var(--pc-muted);
-    pointer-events: none;
-}
-
-.pc-content-filters__search input {
-    inline-size: 100%;
-    min-inline-size: 0;
-    padding-block: 9px;
-    padding-inline: 36px 12px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font: inherit;
-    font-size: 0.82rem;
-}
-
-.pc-content-filters__search input::placeholder {
-    color: var(--pc-muted);
+.pc-content-filters__search .pc-icon-input {
+    flex: 1 1 auto;
 }
 
 .pc-content-filters__spinner {

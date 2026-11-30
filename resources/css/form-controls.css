@@ -103,14 +103,119 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input[type='date'], inpu
     font-variant-numeric: tabular-nums;
 }
 
-/* Firefox does not resolve the two-value padding-inline shorthand. Custom
-   properties keep the minifier from folding these logical longhands back into
-   that shorthand; the importance flag beats the broad base-control selector. */
-html .pc-app :is(.pc-search, .pdd-toolbar .pc-field) input {
-    --pcdr-form-search-start: 38px;
-    --pcdr-form-search-end: 12px;
-    padding-inline-start: var(--pcdr-form-search-start) !important;
-    padding-inline-end: var(--pcdr-form-search-end) !important;
+/* One rule for every dashboard/auth input that carries an icon. The wrapper
+   is the positioning context; the control reserves logical space so RTL and
+   LTR need no mirrored overrides. Longhands avoid Firefox's two-value
+   padding-inline shorthand limitation. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input {
+    --pc-icon-input-inset: 12px;
+    --pc-icon-input-size: 20px;
+    --pc-icon-input-padding: 44px;
+    position: relative;
+    display: block;
+    min-inline-size: 0;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding-block: 10px;
+    padding-inline: 12px;
+    border: 1px solid var(--pcdr-form-border);
+    border-radius: var(--pcdr-form-radius);
+    background: var(--pcdr-form-surface);
+    box-shadow: var(--pcdr-form-shadow);
+    color: var(--pcdr-form-text);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.45;
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input.has-leading .pc-icon-input__control {
+    padding-inline-start: var(--pc-icon-input-padding) !important;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input.has-trailing .pc-icon-input__control {
+    padding-inline-end: var(--pc-icon-input-padding) !important;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control::placeholder {
+    color: var(--pcdr-form-placeholder);
+    opacity: 1;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__icon {
+    position: absolute;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    color: var(--pcdr-form-placeholder);
+    pointer-events: none;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__icon--start {
+    inset-inline-start: var(--pc-icon-input-inset);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__icon--end {
+    inset-inline-end: var(--pc-icon-input-inset);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input:focus-within .pc-icon-input__icon {
+    color: var(--pcdr-form-accent);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control:focus {
+    outline: 0;
+    border-color: var(--pcdr-form-accent);
+    box-shadow: 0 0 0 2px var(--pcdr-form-focus-ring);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control:disabled {
+    background: var(--pcdr-form-surface-disabled);
+    box-shadow: none;
+    color: var(--pcdr-form-disabled-text);
+    cursor: not-allowed;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__trailing {
+    display: inline-flex;
+    align-items: center;
+    inset-inline-end: 0;
+    min-inline-size: var(--pc-icon-input-padding);
+    min-block-size: var(--pc-icon-input-padding);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__action {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--pc-icon-input-padding);
+    block-size: var(--pc-icon-input-padding);
+    padding: 0;
+    border: 0;
+    border-radius: var(--pcdr-form-radius);
+    background: transparent;
+    color: var(--pcdr-form-placeholder);
+    cursor: pointer;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__action:hover,
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__action:focus-visible {
+    color: var(--pcdr-form-accent);
+    background: color-mix(in srgb, var(--pcdr-form-accent) 8%, var(--pcdr-form-surface));
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__action:focus-visible {
+    outline: 2px solid var(--pcdr-form-accent);
+    outline-offset: -2px;
+}
+
+@media (min-width: 768px) {
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control {
+        min-block-size: 40px;
+    }
 }
 
 html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(

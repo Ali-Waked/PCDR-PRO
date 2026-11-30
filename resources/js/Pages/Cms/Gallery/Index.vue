@@ -7,6 +7,7 @@ import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
 import MediaPickerModal from '../../../Components/Cms/MediaPickerModal.vue'
 import SelectionControl from '../../../Components/Selection/SelectionControl.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
+import IconInput from '../../../Components/Ui/IconInput.vue'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 import { useI18n } from '../../../composables/useI18n'
 
@@ -289,18 +290,17 @@ onBeforeUnmount(() => {
 
                 <div class="pc-card__body pc-stack">
                     <div class="pc-media-filters">
-                        <label class="pc-field">
-                            <span class="sr-only">{{ t('ui.gallery_search') }}</span>
-                            <UiIcon name="search" :size="17" />
-                            <input
-                                v-model="searchTerm"
-                                type="search"
-                                autocomplete="off"
-                                :placeholder="t('ui.gallery_search_placeholder')"
-                                :disabled="navigating"
-                                @input="queueSearch"
-                            >
-                        </label>
+                        <IconInput
+                            class="pc-field"
+                            v-model="searchTerm"
+                            leading-icon="search"
+                            search
+                            clearable
+                            :label="t('ui.gallery_search')"
+                            :placeholder="t('ui.gallery_search_placeholder')"
+                            :disabled="navigating"
+                            @input="queueSearch"
+                        />
                         <button
                             type="button"
                             class="pc-btn pc-btn--ghost pc-btn--sm"

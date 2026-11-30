@@ -358,27 +358,44 @@ final class UserManagementWorkflowTest extends TestCase
     {
         $css = (string) file_get_contents(base_path('resources/css/dashboard.css'));
         $formControls = (string) file_get_contents(base_path('resources/css/form-controls.css'));
+        $iconInput = (string) file_get_contents(base_path('resources/js/Components/Ui/IconInput.vue'));
+
+        $this->assertStringContainsString('data-input-icon', $iconInput);
+        $this->assertStringContainsString('leadingIcon', $iconInput);
+        $this->assertStringContainsString('trailingIcon', $iconInput);
+        $this->assertStringContainsString('start-3', $iconInput);
+        $this->assertStringContainsString('end-3', $iconInput);
+        $this->assertStringContainsString('pointer-events-none', $iconInput);
+        $this->assertStringContainsString('enterkeyhint', $iconInput);
+        $this->assertStringContainsString('clearLabel', $iconInput);
+        $this->assertStringContainsString('مسح', $iconInput);
 
         $this->assertMatchesRegularExpression(
-            '/html \.pc-app :is\(\.pc-search,\s*\.pdd-toolbar \.pc-field\) input\s*\{[^}]*--pcdr-form-search-start:\s*38px;[^}]*--pcdr-form-search-end:\s*12px;[^}]*padding-inline-start:\s*var\(--pcdr-form-search-start\)[^}]*padding-inline-end:\s*var\(--pcdr-form-search-end\)/s',
+            '/\.pc-icon-input\.has-leading \.pc-icon-input__control\s*\{[^}]*padding-inline-start:\s*var\(--pc-icon-input-padding\)/s',
             $formControls,
         );
         $this->assertMatchesRegularExpression(
-            '/\.pc-nav-find input\s*\{[^}]*padding-inline:\s*38px 12px/s',
-            $css,
+            '/\.pc-icon-input\.has-trailing \.pc-icon-input__control\s*\{[^}]*padding-inline-end:\s*var\(--pc-icon-input-padding\)/s',
+            $formControls,
         );
         $this->assertMatchesRegularExpression(
-            '/\.pc-content-filters__search input\s*\{[^}]*padding-inline:\s*36px 12px/s',
-            $css,
+            '/\.pc-icon-input:focus-within \.pc-icon-input__icon\s*\{[^}]*color:\s*var\(--pcdr-form-accent\)/s',
+            $formControls,
         );
+
+        $this->assertStringNotContainsString('padding-inline: 38px 12px', $css);
+        $this->assertStringNotContainsString('padding-inline: 36px 12px', $css);
+        $this->assertStringNotContainsString('padding-inline-end: 88px', $css);
         $this->assertStringNotContainsString("[dir='rtl'] .pc-search input", $css);
         $this->assertStringNotContainsString("[dir='rtl'] .pc-search input", $formControls);
         $this->assertStringNotContainsString("[dir='rtl'] .pc-nav-find input", $css);
         $this->assertStringNotContainsString("[dir='rtl'] .pc-content-filters__search input", $css);
+        $this->assertStringNotContainsString('inset-inline-start: 12px', $css);
 
         $access = (string) file_get_contents(base_path('resources/js/Pages/Admin/Access/Index.vue'));
 
         $this->assertStringContainsString('pc-search pc-access-search-field', $access);
+        $this->assertStringContainsString('<IconInput', $access);
         $this->assertStringNotContainsString('<label class="pc-access-search"', $access);
         $this->assertStringNotContainsString('class="pc-access-search pc-access-search--full"', $access);
     }

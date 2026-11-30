@@ -1,5 +1,5 @@
 <script setup>
-import UiIcon from './UiIcon.vue'
+import IconInput from '../Ui/IconInput.vue'
 
 defineProps({
     search: { type: String, default: '' },
@@ -12,16 +12,16 @@ defineEmits(['update:search'])
 
 <template>
     <div class="pc-toolbar">
-        <label class="pc-search">
-            <span class="sr-only">{{ placeholder }}</span>
-            <UiIcon name="search" :size="16" />
-            <input
-                type="search"
-                :value="search"
-                :placeholder="placeholder"
-                @input="$emit('update:search', $event.target.value)"
-            >
-        </label>
+        <IconInput
+            class="pc-search"
+            :model-value="search"
+            leading-icon="search"
+            search
+            clearable
+            :label="placeholder"
+            :placeholder="placeholder"
+            @update:model-value="$emit('update:search', $event)"
+        />
         <div class="pc-toolbar__spacer" />
         <slot />
         <p v-if="summary" class="pc-filter-summary">{{ summary }}</p>

@@ -108,3 +108,61 @@ the inner-page hero migration. The Programs module has since been removed.
 `projects` is the public and CMS destination, and the 11 pillar/axis items live
 in the neutral `areas` homepage section. See `docs/PROGRAMS_MODULE_REMOVAL.md`
 for the current contract and forward-only migration notes.
+
+---
+
+## Icon inputs and dashboard language menu — file scope and inventory
+
+Inventory command used for the audit:
+
+```sh
+grep -rn "type=\"search\"\|Search\|magnif\|MagnifyingGlass\|icon" resources/js --include=*.vue
+```
+
+### Inputs that carried an absolutely positioned icon (all fixed)
+
+| Place | Before | Now |
+| --- | --- | --- |
+| `resources/js/Components/Dashboard/DashboardChrome.vue` — sidebar navigation search | `.pc-nav-find` icon over placeholder; no reliable gap to first `.pc-nav-label` | `IconInput` with `leading-icon="search"`, clear button, `mb-3` / `margin-block-end: 12px` |
+| `resources/js/Components/Dashboard/DataToolbar.vue` — shared table toolbar search (Admin Users and all `DataToolbar` callers) | `.pc-search .pc-icon` absolutely positioned with a global padding workaround | `IconInput` with leading search icon and clear button |
+| `resources/js/Components/Cms/ContentFilterBar.vue` — CMS content filters | `.pc-content-filters__search > .pc-icon` absolute, `padding-inline: 36px 12px` | `IconInput`; spinner remains outside the text area |
+| `resources/js/Pages/Admin/Access/Index.vue` — role search and permission catalogue search | `.pc-search` absolute icon | `IconInput` (two instances) with clear buttons |
+| `resources/js/Pages/Cms/Pillars/Index.vue` — pillars/goals search | `.pc-pillars-search .pc-icon` absolute plus mirrored physical `[dir='rtl']` padding | `IconInput`; RTL override deleted |
+| `resources/js/Pages/Cms/Gallery/Index.vue` — album search | `.pc-media-filters .pc-field` label icon over input | `IconInput` with leading icon |
+| `resources/js/Pages/Cms/Inquiries/Index.vue` — inquiries search | `.pc-search` absolute icon | `IconInput` with clear button |
+| `resources/js/Pages/Cms/EmailTemplates/Index.vue` — template search | `.pc-search` absolute icon | `IconInput` with clear button |
+| `resources/js/Pages/Cms/PartnerDirectory/Index.vue` — partner/category search | `.pc-search` absolute icon | `IconInput` with clear button |
+| `resources/js/Components/Auth/PasswordInput.vue` — login password reveal | Text toggle with `padding-inline-end: 88px` | `IconInput` trailing slot, 44px eye/eye-off button, 44px logical end padding |
+| `resources/js/Components/Ui/TextField.vue` — canonical labelled input | Plain input | Now delegates to `IconInput`, adding optional `leadingIcon`, `trailingIcon` and `clearable` for email/phone/URL and other adornments |
+
+### Search inputs reviewed with no absolute icon over text
+
+`resources/js/Components/Selection/SelectionControl.vue` uses icons in normal flex flow inside its dropdown filter, so it never overlays text; its inline clear affordance was left intact. The following plain searches have no icon and therefore no overlap to fix: `resources/js/Components/Cms/Media/MediaFilters.vue`, `resources/js/Components/Cms/MediaPickerModal.vue`, `resources/js/Pages/Admin/AuditArchives/Index.vue`, `resources/js/Pages/Admin/AuditLogs/Index.vue`, `resources/js/Pages/Admin/Board/Members/Index.vue`, `resources/js/Pages/Admin/Permissions/Index.vue`, `resources/js/Pages/Cms/ContentManagement/Index.vue`, and `resources/js/Pages/Operations/ResourceIndex.vue`. `resources/js/Pages/Auth/Login.vue` now uses the shared `TextField`/`PasswordInput` path; the email field has no leading icon, but the shared component supports one when needed.
+
+### Shared rule
+
+`resources/js/Components/Ui/IconInput.vue` plus `resources/css/form-controls.css` are the single implementation. Every instance carries `data-input-icon`; the wrapper is `relative`, icons are `absolute top-1/2 -translate-y-1/2` at logical `start-3`/`end-3`, `pointer-events-none`, 20px, `ink-soft` → `accent` on focus-within. The control reserves `ps-11` for a leading icon and `pe-11` for a trailing icon, clear button or password toggle, uses 44px height (40px from `md`), 16px font, the shared control radius/border and a 2px accent focus ring. No `pl-`/`pr-`/`left-`/`right-` rules or mirrored RTL overrides remain for these inputs.
+
+### Language menu
+
+- `resources/js/Components/Dashboard/LanguageMenu.vue` (new) — 44×44 square globe trigger with `EN`/`ع` from `sm`, accessible menu with two `menuitemradio` rows, keyboard/outside-click/route-close behaviour and the existing Inertia `alternateUrl()` locale switch.
+- `resources/js/composables/useTopbarPopover.js` (new) plus `.pc-topbar-popover` in `resources/css/dashboard.css` — one positioning contract and one open slot for the bell, user and language popovers.
+- `resources/js/Components/Dashboard/DashboardChrome.vue` — replaces `LanguageSwitcher` in the dashboard top bar; the user menu joins the shared popover coordinator. `resources/js/Components/Dashboard/NotificationBell.vue` joins the same coordinator and positioning class.
+- `resources/js/Components/LanguageSwitcher.vue` and `resources/js/Layouts/AuthLayout.vue` are untouched: that switcher belongs to the auth/public header, not the dashboard top bar.
+- `tests/e2e/helpers/admin-shell.mjs` — accepts either the auth switcher or the new dashboard language trigger.
+- `tests/Browser/InputIconsAndLanguageTest.mjs` (new), `tests/Browser/playwright.config.mjs` — 320/390/768/1280px, RTL/LTR, light/dark, geometry, keyboard, persistence, only-one-popover and screenshots under `tests/Browser/screenshots/input-icons-and-language/`.
+
+### Tooling decisions
+
+- `npm run lint` is backed by `scripts/lint-vue.mjs` (new), which uses the already-installed `vue/compiler-sfc` to parse and compile every Vue SFC. No new dependency was added.
+- `tsconfig.json` (new) makes `npx vue-tsc --noEmit` a real check over `resources/js/**/*.{vue,js}` instead of printing CLI help. `vue-tsc` is fetched on demand by `npx`; no `package.json` dependency was added.
+
+### Verification
+
+- `npm run build` — passed (888 modules).
+- `npm run lint` — passed (197 components).
+- `npx vue-tsc --noEmit` — passed (no diagnostics).
+- `./vendor/bin/pint --test` — passed.
+- `php artisan test --filter=test_search_inputs_share_logical_icon_padding_in_both_directions` — passed; the old physical-padding assertions in `tests/Feature/UserManagementWorkflowTest.php` were replaced with assertions for the new shared `IconInput` contract.
+- `E2E_BROWSER=firefox npx playwright test tests/Browser/InputIconsAndLanguageTest.mjs --config=tests/Browser/playwright.config.mjs` — passed; 32 screenshots written to `tests/Browser/screenshots/input-icons-and-language/`.
+- Full `php artisan test` was run with a raised PHP memory limit (the default 128 MB aborts `MediaPublicDeliveryTest` in `league/mime-type-detection`). Nine remaining failures are unrelated to this change and come from pre-existing dirty worktree files (achievements config/translation keys, media filter fields, seeders, `ProPillHeader.vue`, fingerprint hash, roles/permissions catalogue). They were not modified or swept into this commit.

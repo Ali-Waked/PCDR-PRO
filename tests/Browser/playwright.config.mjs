@@ -11,7 +11,12 @@ const launchOptions = browserName === 'chromium'
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['AdminTopbarMobileTest.mjs', 'NotificationsDesignTest.mjs', 'FormControlsDesignTest.mjs'],
+  testMatch: [
+    'AdminTopbarMobileTest.mjs',
+    'NotificationsDesignTest.mjs',
+    'FormControlsDesignTest.mjs',
+    'InputIconsAndLanguageTest.mjs',
+  ],
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

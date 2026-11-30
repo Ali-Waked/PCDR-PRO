@@ -5,6 +5,7 @@ import AppLayout from '../../../Layouts/AppLayout.vue'
 import Card from '../../../Components/Ui/Card.vue'
 import Button from '../../../Components/Ui/Button.vue'
 import TextField from '../../../Components/Ui/TextField.vue'
+import IconInput from '../../../Components/Ui/IconInput.vue'
 import MetricCard from '../../../Components/Dashboard/MetricCard.vue'
 import DataTable from '../../../Components/Dashboard/DataTable.vue'
 import MultiSelect from '../../../Components/Selection/MultiSelect.vue'
@@ -334,11 +335,15 @@ onBeforeUnmount(() => {
                     <h2 class="pc-card__title">{{ t('access_page.roles_title') }}</h2>
                     <p class="pc-page-subtitle">{{ t('access_page.roles_hint') }}</p>
                 </div>
-                <label class="pc-search pc-access-search-field">
-                    <UiIcon name="search" :size="16" />
-                    <span class="sr-only">{{ t('access_page.search_roles') }}</span>
-                    <input v-model="roleSearch" type="search" :placeholder="t('access_page.search_roles')">
-                </label>
+                <IconInput
+                    v-model="roleSearch"
+                    class="pc-search pc-access-search-field"
+                    leading-icon="search"
+                    search
+                    clearable
+                    :label="t('access_page.search_roles')"
+                    :placeholder="t('access_page.search_roles')"
+                />
             </div>
 
             <div class="access-roles-table">
@@ -452,11 +457,15 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <label class="pc-search pc-access-search-field pc-access-search-field--full">
-                <UiIcon name="search" :size="16" />
-                <span class="sr-only">{{ t('access_page.search_permissions') }}</span>
-                <input v-model="permissionSearch" type="search" :placeholder="t('access_page.search_permissions')">
-            </label>
+            <IconInput
+                v-model="permissionSearch"
+                class="pc-search pc-access-search-field pc-access-search-field--full"
+                leading-icon="search"
+                search
+                clearable
+                :label="t('access_page.search_permissions')"
+                :placeholder="t('access_page.search_permissions')"
+            />
 
             <div class="pc-access-catalog-grid">
                 <section v-for="group in filteredCatalog" :key="group.key" class="pc-access-catalog-group">

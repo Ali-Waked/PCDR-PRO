@@ -9,6 +9,7 @@ import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import MetricCard from '../../../Components/Dashboard/MetricCard.vue'
 import StatusSelect from '../../../Components/Selection/StatusSelect.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
+import IconInput from '../../../Components/Ui/IconInput.vue'
 import { useI18n } from '../../../composables/useI18n'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 
@@ -244,19 +245,19 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
             </section>
 
             <div class="pc-pillars-toolbar">
-                <label class="pc-pillars-search">
-                    <span class="sr-only">{{ t('ui.cms_goals_page.search') }}</span>
-                    <UiIcon name="search" :size="17" />
-                    <input
+                <div class="pc-pillars-search">
+                    <IconInput
                         v-model="searchTerm"
-                        type="search"
-                        autocomplete="off"
+                        leading-icon="search"
+                        search
+                        :clearable="!processing && !page.processing"
+                        :label="t('ui.cms_goals_page.search')"
                         :placeholder="t('ui.cms_goals_page.search')"
                         :disabled="processing || page.processing"
                         @input="queueSearch"
-                    >
+                    />
                     <span v-if="processing" class="pc-pillars-search__spinner" aria-hidden="true" />
-                </label>
+                </div>
 
                 <StatusSelect
                     v-model="selectedStatus"

@@ -7,6 +7,7 @@ import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
 import DataTable from '../../../Components/Dashboard/DataTable.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
+import IconInput from '../../../Components/Ui/IconInput.vue'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 import { useI18n } from '../../../composables/useI18n'
 
@@ -489,18 +490,17 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="pc-toolbar pdd-toolbar">
-                    <label class="pc-search">
-                        <span class="sr-only">{{ t('ui.partner_directory.search') }}</span>
-                        <UiIcon name="search" :size="16" />
-                        <input
-                            v-model="searchTerm"
-                            type="search"
-                            autocomplete="off"
-                            :placeholder="t('ui.partner_directory.search')"
-                            :disabled="processing || actionBusy || form.processing"
-                            @input="queueSearch"
-                        >
-                    </label>
+                    <IconInput
+                        v-model="searchTerm"
+                        class="pc-search"
+                        leading-icon="search"
+                        search
+                        clearable
+                        :label="t('ui.partner_directory.search')"
+                        :placeholder="t('ui.partner_directory.search')"
+                        :disabled="processing || actionBusy || form.processing"
+                        @input="queueSearch"
+                    />
 
                     <template v-if="!isCategories">
                         <label class="pc-field">

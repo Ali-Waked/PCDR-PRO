@@ -10,6 +10,7 @@ import MetricCard from '../../../Components/Dashboard/MetricCard.vue'
 import PcSelect from '../../../Components/Dashboard/PcSelect.vue'
 import StatusSelect from '../../../Components/Selection/StatusSelect.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
+import IconInput from '../../../Components/Ui/IconInput.vue'
 import StatusBadge from '../../../Components/Dashboard/StatusBadge.vue'
 import InquiryStatusControl from '../../../Components/Cms/InquiryStatusControl.vue'
 import { useI18n } from '../../../composables/useI18n'
@@ -300,18 +301,17 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                 </div>
 
                 <form class="pc-toolbar iq-toolbar" @submit.prevent="applyFilters()">
-                    <label class="pc-search iq-search">
-                        <span class="sr-only">{{ t('ui.cms_inquiries_page.search') }}</span>
-                        <UiIcon name="search" :size="16" />
-                        <input
-                            v-model="searchTerm"
-                            type="search"
-                            autocomplete="off"
-                            :placeholder="t('ui.cms_inquiries_page.search')"
-                            :disabled="processing || page.processing"
-                            @input="queueSearch"
-                        >
-                    </label>
+                    <IconInput
+                        v-model="searchTerm"
+                        class="pc-search iq-search"
+                        leading-icon="search"
+                        search
+                        clearable
+                        :label="t('ui.cms_inquiries_page.search')"
+                        :placeholder="t('ui.cms_inquiries_page.search')"
+                        :disabled="processing || page.processing"
+                        @input="queueSearch"
+                    />
 
                     <StatusSelect
                         :model-value="statusFilter"

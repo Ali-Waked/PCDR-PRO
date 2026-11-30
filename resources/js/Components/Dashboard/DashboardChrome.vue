@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { useI18n } from '../../composables/useI18n'
-import LanguageSwitcher from '../LanguageSwitcher.vue'
+import { useTopbarPopover } from '../../composables/useTopbarPopover'
+import LanguageMenu from './LanguageMenu.vue'
 import ThemeSelector from './ThemeSelector.vue'
 import AdminHintBox from './AdminHintBox.vue'
 import PageHeader from './PageHeader.vue'
 import UiIcon from './UiIcon.vue'
+import IconInput from '../Ui/IconInput.vue'
 import NotificationBell from './NotificationBell.vue'
 import AdminToastProvider from './AdminToastProvider.vue'
 
@@ -34,6 +36,7 @@ const drawerRef = ref(null)
 const userMenuRef = ref(null)
 const isDesktop = ref(true)
 const contentGroupOpen = ref(true)
+const { activeTopbarPopover, claim: claimTopbarPopover, release: releaseTopbarPopover } = useTopbarPopover('user')
 let mql = null
 let onMql = null
 
@@ -176,6 +179,20 @@ watch(() => page.url, () => {
     userMenuOpen.value = false
 })
 
+watch(userMenuOpen, (isOpen) => {
+    if (isOpen) {
+        claimTopbarPopover()
+    } else {
+        releaseTopbarPopover()
+    }
+})
+
+watch(activeTopbarPopover, (id) => {
+    if (userMenuOpen.value && id && id !== 'user') {
+        userMenuOpen.value = false
+    }
+})
+
 watch(navSearch, (value) => {
     if (value.trim()) {
         contentGroupOpen.value = true
@@ -253,11 +270,15 @@ onBeforeUnmount(() => {
                 </Link>
 
                 <div class="pc-sidebar__scroll">
-                    <label class="pc-nav-find">
-                        <span class="sr-only">{{ t('ui.dashboard_search_navigation') }}</span>
-                        <UiIcon name="search" :size="16" />
-                        <input v-model="navSearch" type="search" :placeholder="t('ui.dashboard_search_navigation')" autocomplete="off">
-                    </label>
+                    <IconInput
+                        v-model="navSearch"
+                        class="pc-nav-find mb-3"
+                        leading-icon="search"
+                        search
+                        clearable
+                        :label="t('ui.dashboard_search_navigation')"
+                        :placeholder="t('ui.dashboard_search_navigation')"
+                    />
 
                     <div v-for="group in navigationGroups" :key="group.key" class="pc-nav-section">
                         <button
@@ -335,7 +356,7 @@ onBeforeUnmount(() => {
 
                     <div class="pc-topbar__actions">
                         <NotificationBell v-if="canViewNotifications" />
-                        <LanguageSwitcher />
+                        <LanguageMenu />
 
                         <div ref="userMenuRef" class="pc-user">
                             <button
@@ -354,7 +375,7 @@ onBeforeUnmount(() => {
                                 </span>
                                 <UiIcon name="chevronDown" :size="15" class="pc-user__chevron" />
                             </button>
-                            <div v-if="userMenuOpen" class="pc-menu" role="menu">
+                            <div v-if="userMenuOpen" class="pc-menu pc-topbar-popover" role="menu">
                                 <div class="pc-menu__head">
                                     <strong>{{ user.name }}</strong>
                                     <span>{{ user.email }}</span>

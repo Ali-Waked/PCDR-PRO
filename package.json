@@ -7,6 +7,7 @@
         "dev": "vite",
         "icons": "node scripts/make-icons.mjs",
         "fingerprint": "node scripts/make-fingerprint.mjs",
+        "lint": "node scripts/lint-vue.mjs",
         "email-assets": "python3 scripts/make-email-logo.py",
         "test:e2e": "playwright test --config=tests/e2e/playwright.config.mjs",
         "test:a11y": "playwright test --config=tests/e2e/playwright.config.mjs --grep 'axe|Lighthouse'",
