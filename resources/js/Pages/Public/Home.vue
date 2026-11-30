@@ -18,6 +18,7 @@ import '../../../css/pcdr-prototype.css'
 
 const props = defineProps({
     sections: { type: Array, default: () => [] },
+    achievements: { type: Object, default: null },
     meta: { type: Object, default: null },
 })
 
@@ -95,6 +96,7 @@ onBeforeUnmount(() => {
                     v-if="SECTION_COMPONENTS[section.key]"
                     :is="SECTION_COMPONENTS[section.key]"
                     :sections="props.sections"
+                    :achievements="section.key === 'impact' ? props.achievements : null"
                 />
             </template>
         </main>

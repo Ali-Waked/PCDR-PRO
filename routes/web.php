@@ -7,6 +7,7 @@ use App\Http\Controllers\Account\EmailChangeController;
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Admin\AccessController;
+use App\Http\Controllers\Admin\AchievementController;
 use App\Http\Controllers\Admin\AuditArchiveController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BoardMemberController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Cms\VisionMissionController;
 use App\Http\Controllers\Phase5\WebhookController;
 use App\Http\Controllers\Public\AboutChildController;
 use App\Http\Controllers\Public\AboutController;
+use App\Http\Controllers\Public\AchievementsController as PublicAchievementsController;
 use App\Http\Controllers\Public\ComplaintController as PublicComplaintController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\EditorialContentController;
@@ -114,7 +116,7 @@ Route::prefix('{locale}')
         Route::get('/about', [AboutController::class, 'index'])->name('public.about');
         Route::get('/about/vision', [AboutChildController::class, 'vision'])->name('public.about.vision');
         Route::get('/about/objectives', [AboutChildController::class, 'objectives'])->name('public.about.objectives');
-        Route::get('/about/achievements', [AboutChildController::class, 'achievements'])->name('public.about.achievements');
+        Route::get('/about/achievements', PublicAchievementsController::class)->name('public.about.achievements');
         Route::get('/about/board', [PublicBoardController::class, 'index'])->name('board.index');
         // Legacy name kept for existing links. Laravel keeps a single name per
         // method + URI, so the alias is registered as HEAD on the same URI and
@@ -540,6 +542,23 @@ Route::prefix('{locale}')
                         ->middleware('permission:board.publish')->name('members.publish');
                     Route::post('members/{member}/archive', [BoardMemberController::class, 'archive'])
                         ->middleware('permission:board.update')->name('members.archive');
+                });
+
+                Route::prefix('achievements')->as('achievements.')->group(function (): void {
+                    Route::get('/', [AchievementController::class, 'index'])->middleware('permission:achievements.view')->name('index');
+                    Route::get('create', [AchievementController::class, 'create'])->middleware('permission:achievements.create')->name('create');
+                    Route::post('/', [AchievementController::class, 'store'])->middleware('permission:achievements.create')->name('store');
+                    Route::get('{year}/edit', [AchievementController::class, 'edit'])->middleware('permission:achievements.update')->name('edit');
+                    Route::put('{year}', [AchievementController::class, 'update'])->middleware('permission:achievements.update')->name('update');
+                    Route::delete('{year}', [AchievementController::class, 'destroy'])->middleware('permission:achievements.delete')->name('destroy');
+                    Route::post('{year}/publish', [AchievementController::class, 'publish'])->middleware('permission:achievements.publish')->name('publish');
+                    Route::post('{year}/unpublish', [AchievementController::class, 'unpublish'])->middleware('permission:achievements.publish')->name('unpublish');
+                    Route::post('{year}/archive', [AchievementController::class, 'archive'])->middleware('permission:achievements.update')->name('archive');
+                    Route::post('{year}/default', [AchievementController::class, 'makeDefault'])->middleware('permission:achievements.publish')->name('default');
+                    Route::post('{year}/metrics', [AchievementController::class, 'storeMetric'])->middleware('permission:achievements.update')->name('metrics.store');
+                    Route::put('{year}/metrics/{metric}', [AchievementController::class, 'updateMetric'])->middleware('permission:achievements.update')->name('metrics.update');
+                    Route::delete('{year}/metrics/{metric}', [AchievementController::class, 'destroyMetric'])->middleware('permission:achievements.update')->name('metrics.destroy');
+                    Route::post('{year}/metrics/reorder', [AchievementController::class, 'reorderMetrics'])->middleware('permission:achievements.update')->name('metrics.reorder');
                 });
             });
         });

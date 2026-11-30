@@ -170,7 +170,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['نظرة عامة', 'المحتوى والموقع', 'التواصل', 'الهوية والأمان', 'النظام'],
                 'items' => [
                     'overview' => ['لوحة التحكم'],
-                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الرؤية والرسالة', 'الأهداف الاستراتيجية', 'دورات المجلس', 'أعضاء المجلس', 'المشاريع', 'الأخبار', 'قصص النجاح', 'دليل الشركاء', 'ألبوم الصور', 'مكتبة الوسائط', 'إعدادات الموقع'],
+                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الرؤية والرسالة', 'الأهداف الاستراتيجية', 'دورات المجلس', 'أعضاء المجلس', 'الإنجازات السنوية', 'المشاريع', 'الأخبار', 'قصص النجاح', 'دليل الشركاء', 'ألبوم الصور', 'مكتبة الوسائط', 'إعدادات الموقع'],
                     'communications' => ['الاستفسارات', 'الإشعارات', 'قوالب البريد الإلكتروني'],
                     'identity' => ['الأدوار والصلاحيات', 'المستخدمون', 'سجلات التدقيق', 'أرشيف سجلات التدقيق'],
                     'system' => ['إعدادات المنصة'],
@@ -181,7 +181,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['Overview', 'Content & Website', 'Communications', 'Identity & Security', 'System'],
                 'items' => [
                     'overview' => ['Dashboard'],
-                    'content' => ['Content dashboard', 'Content Management', 'Vision & Mission', 'Strategic Goals', 'Board terms', 'Board members', 'Projects', 'News', 'Success stories', 'Partners directory', 'Photo Gallery', 'Media library', 'Site settings'],
+                    'content' => ['Content dashboard', 'Content Management', 'Vision & Mission', 'Strategic Goals', 'Board terms', 'Board members', 'Annual achievements', 'Projects', 'News', 'Success stories', 'Partners directory', 'Photo Gallery', 'Media library', 'Site settings'],
                     'communications' => ['Inquiries', 'Notifications', 'Email templates'],
                     'identity' => ['Roles & Permissions', 'Users', 'Audit logs', 'Audit archives'],
                     'system' => ['Platform settings'],

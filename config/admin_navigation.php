@@ -36,6 +36,7 @@ return [
                 ['key' => 'pillars', 'label' => 'pillars', 'path' => '/cms/pillars', 'permission' => 'pillars.view'],
                 ['key' => 'board_terms', 'label' => 'board_terms', 'path' => '/admin/board/terms', 'permission' => 'board.view'],
                 ['key' => 'board_members', 'label' => 'board_members', 'path' => '/admin/board/members', 'permission' => 'board.view'],
+                ['key' => 'achievements', 'label' => 'achievements', 'path' => '/admin/achievements', 'permission' => 'achievements.view'],
                 ['key' => 'projects', 'label' => 'projects', 'path' => '/cms/projects', 'permission' => 'projects.view'],
                 ['key' => 'news', 'label' => 'news', 'path' => '/cms/news', 'permission' => 'news.view'],
                 ['key' => 'success_stories', 'label' => 'success_stories', 'path' => '/cms/success-stories', 'permission' => 'homepage.view'],

@@ -110,7 +110,17 @@ final class PublicChildPagesTest extends TestCase
 
                 $this->assertSame($definition['component'], $props['component'] ?? null);
                 $this->assertSame($locale, $props['locale'] ?? null);
-                $this->assertSame($definition['contentKeys'], array_keys($props['content'] ?? []));
+
+                if ($definition['path'] === '/about/achievements') {
+                    $this->assertSame([], array_keys($props['content'] ?? []));
+                    $this->assertArrayHasKey('years', $props);
+                    $this->assertArrayHasKey('selectedYear', $props);
+                    $this->assertArrayHasKey('reportType', $props);
+                    $this->assertArrayHasKey('metrics', $props);
+                } else {
+                    $this->assertSame($definition['contentKeys'], array_keys($props['content'] ?? []));
+                }
+
                 $this->assertStringContainsString(
                     $definition['labels'][$locale],
                     (string) ($props['meta']['og']['title'] ?? ''),

@@ -51,6 +51,7 @@ final class DemoDatabaseSeeder extends Seeder
         $this->call(DemoMediaSeeder::class);
         $this->call(DemoSettingsSeeder::class);
         $this->call(DemoContentSeeder::class);
+        $this->call(DemoAchievementsSeeder::class);
         $this->call(DemoEngagementSeeder::class);
         $this->call(DemoComplaintsSeeder::class);
         $this->call(DemoDirectorySeeder::class);

@@ -31,13 +31,6 @@ final class AboutChildController extends PublicController
             'title' => ['ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Goals'],
             'description' => ['ar' => 'الأهداف الاستراتيجية المعتمدة لعمل الجمعية كما تنشرها المصادر المعتمدة.', 'en' => 'The published strategic goals of PCDR.'],
         ],
-        'achievements' => [
-            'page' => 'about_achievements',
-            'component' => 'Public/About/Achievements',
-            'method' => 'aboutAchievements',
-            'title' => ['ar' => 'إنجازاتنا بالأرقام', 'en' => 'Our achievements in numbers'],
-            'description' => ['ar' => 'إنجازات الجمعية وأهدافها الاستراتيجية كما تنشرها المصادر المعتمدة.', 'en' => 'Published achievements and strategic goals of PCDR.'],
-        ],
         'board' => [
             'page' => 'about_board',
             'component' => 'Public/About/Board',
@@ -55,11 +48,6 @@ final class AboutChildController extends PublicController
     public function objectives(string $locale, PublicContentService $content): Response
     {
         return $this->render($locale, 'objectives', $content);
-    }
-
-    public function achievements(string $locale, PublicContentService $content): Response
-    {
-        return $this->render($locale, 'achievements', $content);
     }
 
     public function board(string $locale, PublicContentService $content): Response
