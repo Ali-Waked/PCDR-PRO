@@ -14,9 +14,15 @@ const logo = computed(() => site.value?.logo || '/assets/pcdr-homepage/logo/pcdr
 const chrome = computed(() => (locale.value === 'ar' ? {
     group: 'رسالتنا وأهدافنا ورؤيتنا',
     values: 'قيمنا المؤسسية',
+    emptyMission: 'لا توجد رسالة منشورة حالياً.',
+    emptyObjectives: 'لا توجد أهداف منشورة حالياً.',
+    emptyVision: 'لا توجد رؤية منشورة حالياً.',
 } : {
     group: 'Our mission, objectives and vision',
     values: 'Our institutional values',
+    emptyMission: 'No mission content is published yet.',
+    emptyObjectives: 'No strategic goals are published yet.',
+    emptyVision: 'No vision content is published yet.',
 }))
 
 const section = computed(() => content.section('about'))
@@ -32,17 +38,20 @@ const tabs = computed(() => [
 const allItems = computed(() => content.items('about'))
 
 function bodyFor(prefix) {
-    return content.text(allItems.value.find((item) => String(item.key || '').startsWith(prefix)
-        && content.text(item, 'body')), 'body')
+    const item = allItems.value.find((candidate) => content.text(candidate, 'key').startsWith(prefix))
+    return item ? content.text(item, 'body') : ''
 }
 
 const mission = computed(() => bodyFor('mission'))
 const vision = computed(() => bodyFor('vision'))
 
-const objectives = computed(() => content.items('about', 'objective-')
+// `pillar-*` items are hydrated by HomepageService from published StrategicPillar
+// records. The legacy `objective-*` rows are layout history, not the CMS source.
+const objectives = computed(() => content.items('about', 'pillar-')
     .map((item) => ({
         key: content.text(item, 'key'),
         title: content.text(item, 'title') || content.text(item, 'label'),
+        description: content.text(item, 'shortDescription'),
     }))
     .filter((item) => item.title))
 
@@ -119,41 +128,50 @@ function onKeydown(event, index) {
                 </div>
 
                 <div
-                    class="panel"
+                    class="panel about-panel"
                     role="tabpanel"
                     id="about-mission"
                     aria-labelledby="about-mission-t"
                     :hidden="active !== 'mission'"
+                    tabindex="0"
                 >
                     <div class="mission">
                         <div class="mark"><img :src="logo" alt="" width="210" height="210"></div>
                         <p v-if="mission">{{ mission }}</p>
+                        <p v-else class="empty" role="status">{{ chrome.emptyMission }}</p>
                     </div>
                 </div>
 
                 <div
-                    class="panel"
+                    class="panel about-panel"
                     role="tabpanel"
                     id="about-goals"
                     aria-labelledby="about-goals-t"
                     :hidden="active !== 'objectives'"
+                    tabindex="0"
                 >
                     <ol v-if="objectives.length" class="goals">
-                        <li v-for="objective in objectives" :key="objective.key">{{ objective.title }}</li>
+                        <li v-for="objective in objectives" :key="objective.key">
+                            <span class="goal-title">{{ objective.title }}</span>
+                            <small v-if="objective.description">{{ objective.description }}</small>
+                        </li>
                     </ol>
+                    <p v-else class="empty" role="status">{{ chrome.emptyObjectives }}</p>
                 </div>
 
                 <div
-                    class="panel"
+                    class="panel about-panel"
                     role="tabpanel"
                     id="about-vision"
                     aria-labelledby="about-vision-t"
                     :hidden="active !== 'vision'"
+                    tabindex="0"
                 >
                     <div class="mission">
                         <div class="mark"><img :src="logo" alt="" width="210" height="210"></div>
                         <div>
                             <p v-if="vision">{{ vision }}</p>
+                            <p v-else class="empty" role="status">{{ chrome.emptyVision }}</p>
                             <ul v-if="values.length" class="vals" :aria-label="chrome.values">
                                 <li v-for="value in values" :key="value.key">{{ value.title }}</li>
                             </ul>
@@ -164,3 +182,11 @@ function onKeydown(event, index) {
         </div>
     </section>
 </template>
+
+<style scoped>
+.about-panel{min-height:260px}
+.empty{margin:0;color:var(--ink-soft);text-align:center;line-height:1.8}
+.goals .goal-title{font-weight:700}
+.goals small{grid-column:2;display:block;color:var(--ink-soft);line-height:1.7;white-space:pre-line}
+@media (min-width: 760px){.about-panel{min-height:320px}}
+</style>

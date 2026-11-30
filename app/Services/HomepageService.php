@@ -355,7 +355,9 @@ final class HomepageService
     /**
      * Vision and mission have one authoritative source: WebsiteOrganization.
      * Inline records remain as layout labels, but their body always follows the
-     * shared identity record so the homepage cannot diverge from /about.
+     * shared identity record so the homepage cannot diverge from /about. An
+     * empty authoritative field clears the body instead of exposing seeded
+     * inline copy as a hidden fallback.
      *
      * @param  list<array<string, mixed>>  $sections
      * @return list<array<string, mixed>>
@@ -364,9 +366,10 @@ final class HomepageService
     {
         $organization = WebsiteOrganization::query()->with('translations')->first();
         $translation = $organization?->translate($locale);
-        if ($translation === null || (! filled($translation->vision) && ! filled($translation->mission))) {
-            return $sections;
-        }
+        $bodies = [
+            'vision' => filled($translation?->vision) ? (string) $translation->vision : null,
+            'mission' => filled($translation?->mission) ? (string) $translation->mission : null,
+        ];
 
         foreach ($sections as &$section) {
             if (! in_array((string) ($section['key'] ?? ''), ['about', 'vision_mission', 'about_identity'], true)) {
@@ -376,12 +379,12 @@ final class HomepageService
             foreach ($section['items'] as &$item) {
                 $key = (string) ($item['key'] ?? '');
                 $field = str_starts_with($key, 'vision') ? 'vision' : (str_starts_with($key, 'mission') ? 'mission' : null);
-                if ($field === null || ! filled($translation->{$field})) {
+                if ($field === null) {
                     continue;
                 }
 
-                $item['body'] = (string) $translation->{$field};
-                if (filled($translation->{$field.'_title'})) {
+                $item['body'] = $bodies[$field];
+                if ($bodies[$field] !== null && filled($translation?->{$field.'_title'})) {
                     $item['title'] = (string) $translation->{$field.'_title'};
                 }
             }
