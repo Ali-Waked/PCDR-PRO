@@ -50,23 +50,114 @@ function imageFailed(slide) {
 }
 
 const current = ref(0)
+const previous = ref(null)
 const playing = ref(true)
 const reduced = ref(false)
+const readyImages = ref({})
 let timer = null
 let touchStart = null
+let transitionToken = 0
+
+function normalizeIndex(index, length = slides.value.length) {
+    if (!length) {
+        return 0
+    }
+    return (index + length) % length
+}
+
+function imageReady(slide) {
+    return !slide?.media || readyImages.value[slide.key] === true || failedImages.value[slide.key] === true
+}
+
+function preloadSlide(slide) {
+    if (!slide?.media || readyImages.value[slide.key] || failedImages.value[slide.key]) {
+        return Promise.resolve()
+    }
+
+    return new Promise((resolve) => {
+        const img = new Image()
+        img.decoding = 'async'
+
+        const finish = (ok) => {
+            if (ok) {
+                readyImages.value = { ...readyImages.value, [slide.key]: true }
+            } else {
+                failedImages.value = { ...failedImages.value, [slide.key]: true }
+            }
+            resolve()
+        }
+
+        img.onload = async () => {
+            if (typeof img.decode === 'function') {
+                try {
+                    await img.decode()
+                } catch {
+                    // A decoded bitmap is preferred, but load success is sufficient.
+                }
+            }
+            finish(true)
+        }
+        img.onerror = () => finish(false)
+        img.src = slide.media
+
+        if (img.complete && img.naturalWidth > 0) {
+            finish(true)
+        }
+    })
+}
+
+function preloadUpcoming() {
+    const list = slides.value
+    if (!list.length) {
+        return
+    }
+
+    const next = list[normalizeIndex(current.value + 1)]
+    const afterNext = list[normalizeIndex(current.value + 2)]
+    void preloadSlide(next)
+    if (afterNext && afterNext.key !== next?.key) {
+        void preloadSlide(afterNext)
+    }
+}
 
 watch(slides, (value) => {
     failedImages.value = {}
-    if (current.value >= value.length) {
-        current.value = 0
+    readyImages.value = {}
+    previous.value = null
+    current.value = value.length ? Math.min(current.value, value.length - 1) : 0
+    if (value[current.value]) {
+        void preloadSlide(value[current.value]).then(preloadUpcoming)
     }
-})
+}, { immediate: true })
 
-function show(index) {
-    if (!slides.value.length) {
+async function show(index) {
+    const list = slides.value
+    if (!list.length) {
         return
     }
-    current.value = (index + slides.value.length) % slides.value.length
+
+    const nextIndex = normalizeIndex(index, list.length)
+    if (nextIndex === current.value) {
+        return
+    }
+
+    const target = list[nextIndex]
+    const token = ++transitionToken
+    await preloadSlide(target)
+    if (token !== transitionToken || !slides.value.some((slide) => slide.key === target.key)) {
+        return
+    }
+
+    previous.value = current.value
+    current.value = nextIndex
+    preloadUpcoming()
+
+    window.setTimeout(() => {
+        if (previous.value === nextIndex || current.value !== nextIndex) {
+            return
+        }
+        previous.value = null
+    }, reduced.value ? 0 : 950)
 }
 
 function stopTimer() {
@@ -81,7 +172,9 @@ function startTimer() {
     if (!playing.value || reduced.value || slides.value.length < 2) {
         return
     }
-    timer = setInterval(() => show(current.value + 1), 6500)
+    timer = setInterval(() => {
+        void show(current.value + 1)
+    }, 6500)
 }
 
 function toggle() {
@@ -90,7 +183,7 @@ function toggle() {
 }
 
 function select(index) {
-    show(index)
+    void show(index)
     if (playing.value) {
         startTimer()
     }
@@ -98,9 +191,9 @@ function select(index) {
 
 function onKeydown(event) {
     if (event.key === 'ArrowLeft') {
-        show(current.value + 1)
+        void show(current.value + 1)
     } else if (event.key === 'ArrowRight') {
-        show(current.value - 1)
+        void show(current.value - 1)
     }
 }
 
@@ -115,7 +208,7 @@ function onTouchEnd(event) {
     const distance = (event.changedTouches[0]?.clientX ?? touchStart) - touchStart
     touchStart = null
     if (Math.abs(distance) > 50) {
-        show(current.value + (distance < 0 ? 1 : -1))
+        void show(current.value + (distance < 0 ? 1 : -1))
         if (playing.value) {
             startTimer()
         }
@@ -126,9 +219,13 @@ onMounted(() => {
     reduced.value = typeof window !== 'undefined'
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     playing.value = !reduced.value
+    preloadUpcoming()
     startTimer()
 })
-onBeforeUnmount(stopTimer)
+onBeforeUnmount(() => {
+    transitionToken += 1
+    stopTimer()
+})
 </script>
 
 <template>
@@ -146,7 +243,7 @@ onBeforeUnmount(stopTimer)
             v-for="(slide, index) in slides"
             :key="slide.key || `slide-${index}`"
             class="slide"
-            :class="[{ on: current === index }, `s${(index % 5) + 1}`]"
+            :class="[{ on: current === index, prev: previous === index, ready: imageReady(slide) }, `s${(index % 5) + 1}`]"
             aria-roledescription="slide"
             :aria-hidden="current === index ? 'false' : 'true'"
         >
@@ -155,7 +252,10 @@ onBeforeUnmount(stopTimer)
                 class="hero__image"
                 :src="slide.media"
                 :alt="slide.alt"
+                :loading="index === 0 ? 'eager' : 'lazy'"
+                :fetchpriority="index === 0 ? 'high' : 'auto'"
                 decoding="async"
+                @load="readyImages = { ...readyImages, [slide.key]: true }"
                 @error="imageFailed(slide)"
             >
             <span v-else-if="slide.media" class="hero__image-fallback">{{ labels.imageUnavailable }}</span>
