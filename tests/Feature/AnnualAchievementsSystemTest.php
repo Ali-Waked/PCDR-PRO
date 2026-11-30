@@ -15,6 +15,8 @@ use App\Services\AccessManagementService;
 use App\Services\AchievementService;
 use App\Services\HomepageService;
 use Database\Seeders\Demo\DemoAchievementsSeeder;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Repository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -275,6 +277,32 @@ final class AnnualAchievementsSystemTest extends TestCase
         ], $metric);
 
         $this->assertSame('99.00', (string) $service->homepagePayload('en')['metrics'][0]['value']);
+    }
+
+    public function test_public_page_recovers_from_unserializable_legacy_cache_payloads(): void
+    {
+        $year = AchievementYear::factory()->create(['year' => 2037, 'is_default' => true]);
+        $metric = AchievementMetric::factory()->create([
+            'achievement_year_id' => $year->getKey(),
+            'key' => 'legacy-cache-metric',
+            'label_en' => 'Legacy cache metric',
+            'value' => 17,
+        ]);
+
+        Cache::swap(new Repository(new ArrayStore(true, false)));
+
+        Cache::put('achievements.published-years', AchievementYear::query()->published()->get());
+        Cache::put('achievements.year-'.$year->getKey(), AchievementYear::query()
+            ->published()
+            ->with(['metrics' => fn ($query) => $query->where('is_visible', true)])
+            ->findOrFail($year->getKey()));
+
+        $props = $this->inertiaProps($this->get('/en/about/achievements')->assertOk());
+
+        $this->assertSame([2037], array_column($props['years'], 'year'));
+        $this->assertSame(2037, $props['selectedYear']);
+        $this->assertSame([$metric->key], array_column($props['metrics'], 'key'));
+        $this->assertSame('17.00', (string) $props['metrics'][0]['value']);
     }
 
     public function test_2027_seeder_is_idempotent_and_never_overwrites_admin_values(): void

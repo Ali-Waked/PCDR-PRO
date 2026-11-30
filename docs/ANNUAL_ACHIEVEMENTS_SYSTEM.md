@@ -95,6 +95,8 @@ Public reads use short-lived cache keys:
 
 `AchievementService::flush()` forgets these keys after create, update, publish, unpublish, archive, default, delete, reorder, and metric changes. No manual cache clearing is needed after admin edits.
 
+Only plain arrays are written to these keys. Laravel 13 disables restoring PHP classes from cache by default, so storing Eloquent models there can produce `__PHP_Incomplete_Class` values on a cache hit. The service validates cached arrays, hydrates them back into Eloquent models, and discards any unreadable legacy payload before rebuilding it from the database.
+
 ## Initial 2027 seed data
 
 `database/seeders/Demo/DemoAchievementsSeeder.php` is called from `DemoDatabaseSeeder`.
@@ -121,6 +123,7 @@ The year is seeded as `report_type=target`, `status=draft`, `is_default=false`, 
 - public filtering of draft/archived years and hidden metrics;
 - year selector fallback behavior;
 - cache invalidation;
+- recovery from unserializable legacy cache payloads;
 - admin dashboard props;
 - homepage payload locale labels;
 - exact 2027 seeder contents as unpublished targets.

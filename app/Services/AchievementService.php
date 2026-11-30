@@ -176,10 +176,24 @@ final class AchievementService
     /** @return Collection<int, AchievementYear> */
     public function publishedYears(): Collection
     {
-        return Cache::remember($this->cacheKey('published-years'), self::CACHE_TTL, fn () => AchievementYear::query()
+        $key = $this->cacheKey('published-years');
+        $cached = Cache::get($key);
+
+        if ($this->isCachedYearList($cached)) {
+            /** @var list<array<string, mixed>> $cached */
+            return AchievementYear::query()->hydrate($cached);
+        }
+
+        Cache::forget($key);
+
+        $years = AchievementYear::query()
             ->published()
             ->orderByDesc('year')
-            ->get());
+            ->get();
+
+        Cache::put($key, $years->toArray(), self::CACHE_TTL);
+
+        return $years;
     }
 
     public function resolvePublicYear(?int $requestedYear = null): ?AchievementYear
@@ -203,10 +217,40 @@ final class AchievementService
 
     public function loadPublicYear(int $id): ?AchievementYear
     {
-        return Cache::remember($this->cacheKey('year-'.$id), self::CACHE_TTL, fn () => AchievementYear::query()
+        $key = $this->cacheKey('year-'.$id);
+        $cached = Cache::get($key);
+
+        if ($this->isCachedYearDetail($cached)) {
+            /** @var array<string, mixed> $cached */
+            $attributes = $cached;
+            /** @var list<array<string, mixed>> $metricAttributes */
+            $metricAttributes = $attributes['metrics'];
+            unset($attributes['metrics']);
+
+            $year = AchievementYear::query()->hydrate([$attributes])->first();
+
+            if ($year !== null) {
+                $year->setRelation('metrics', AchievementMetric::query()->hydrate($metricAttributes));
+
+                return $year;
+            }
+        }
+
+        Cache::forget($key);
+
+        $year = AchievementYear::query()
             ->published()
             ->with(['metrics' => fn ($q) => $q->where('is_visible', true)->orderBy('sort_order')->orderBy('id')])
-            ->find($id));
+            ->find($id);
+
+        if ($year !== null) {
+            Cache::put($key, [
+                ...$year->toArray(),
+                'metrics' => $year->metrics->toArray(),
+            ], self::CACHE_TTL);
+        }
+
+        return $year;
     }
 
     /** @return array<string, mixed>|null */
@@ -244,6 +288,59 @@ final class AchievementService
         foreach (AchievementYear::query()->pluck('id') as $id) {
             Cache::forget($this->cacheKey('year-'.$id));
         }
+    }
+
+    private function isCachedYearList(mixed $value): bool
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            return false;
+        }
+
+        foreach ($value as $item) {
+            if (! $this->isCachedYearAttributes($item)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isCachedYearDetail(mixed $value): bool
+    {
+        if (! $this->isCachedYearAttributes($value) || ! array_key_exists('metrics', $value)) {
+            return false;
+        }
+
+        $metrics = $value['metrics'];
+
+        if (! is_array($metrics) || ! array_is_list($metrics)) {
+            return false;
+        }
+
+        foreach ($metrics as $metric) {
+            if (! $this->isCachedMetricAttributes($metric)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isCachedYearAttributes(mixed $value): bool
+    {
+        return is_array($value)
+            && array_key_exists('id', $value)
+            && array_key_exists('year', $value)
+            && array_key_exists('report_type', $value)
+            && array_key_exists('is_default', $value);
+    }
+
+    private function isCachedMetricAttributes(mixed $value): bool
+    {
+        return is_array($value)
+            && array_key_exists('id', $value)
+            && array_key_exists('key', $value)
+            && array_key_exists('value', $value);
     }
 
     private function cacheKey(string $suffix): string
