@@ -98,6 +98,7 @@ const metrics = computed(() => [
 ])
 
 let filterTimer = null
+const savingOrder = ref(false)
 
 function applyFilters() {
     router.get(localePath('/admin/board/members'), {
@@ -185,15 +186,21 @@ function move(index, direction) {
 
 function saveOrder() {
     const activeTermId = termId.value || props.summary.current_term?.id
-    if (! activeTermId) {
+    if (! activeTermId || savingOrder.value) {
         return
     }
 
-    post(`/admin/board/members/${activeTermId}/reorder`, {
+    savingOrder.value = true
+    router.post(url(`/admin/board/members/${activeTermId}/reorder`), {
         orders: orderedMembers.value.map((member, index) => ({
             id: member.id,
             sort_order: index,
         })),
+    }, {
+        preserveScroll: true,
+        onFinish: () => {
+            savingOrder.value = false
+        },
     })
 }
 </script>

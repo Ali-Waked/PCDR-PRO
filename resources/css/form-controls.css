@@ -312,9 +312,12 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']::befo
     content: '';
     inline-size: 9px;
     block-size: 5px;
-    border-inline-start: 2px solid var(--pcdr-form-selected-contrast);
-    border-block-end: 2px solid var(--pcdr-form-selected-contrast);
+    /* Physical edges keep the tick's orientation identical in RTL and LTR.
+       Logical borders mirror the glyph and make it look tilted backwards. */
+    border-left: 2px solid var(--pcdr-form-selected-contrast);
+    border-bottom: 2px solid var(--pcdr-form-selected-contrast);
     transform: rotate(-45deg) scale(0);
+    transform-origin: center;
     transition: transform 140ms ease;
 }
 
@@ -433,25 +436,110 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
     color: var(--pcdr-form-invalid);
 }
 
-/* Selection system alignment: the existing DOM and keyboard contract stay. */
-html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth) .pc-selection__trigger {
+/* Selection system alignment: the existing DOM and keyboard contract stay.
+   This is the authority for dashboard/auth triggers. It must use logical
+   padding so the absolutely positioned chevron at `inset-inline-end: 11px`
+   never collides with RTL text, and it must set surface/color explicitly so a
+   stale `.pc-btn`/legacy token cannot make the control disappear. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
+    :is(.pc-selection--dashboard, .pc-selection--auth)
+    .pc-selection__trigger {
+    box-sizing: border-box;
     min-block-size: 44px;
+    padding-block: 12px;
     padding-inline: 12px 36px;
-    border-color: var(--pcdr-form-border);
+    border: 1px solid var(--pcdr-form-border);
     border-radius: var(--pcdr-form-radius);
+    background: var(--pcdr-form-surface);
     box-shadow: var(--pcdr-form-shadow);
+    color: var(--pcdr-form-text);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
+    :is(.pc-selection--dashboard, .pc-selection--auth)
+    .pc-selection__value.is-placeholder
+    .pc-selection__text {
+    color: var(--pcdr-form-placeholder);
+    opacity: 1;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
+    :is(.pc-selection--dashboard, .pc-selection--auth).is-open
+    .pc-selection__trigger,
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
+    :is(.pc-selection--dashboard, .pc-selection--auth)
+    .pc-selection__trigger:focus-visible {
+    outline: 0;
+    border-color: var(--pcdr-form-focus);
+    background: var(--pcdr-form-surface);
+    box-shadow: 0 0 0 3px var(--pcdr-form-focus-ring);
     color: var(--pcdr-form-text);
 }
 
-html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth).is-open .pc-selection__trigger,
-html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth) .pc-selection__trigger:focus-visible {
-    border-color: var(--pcdr-form-focus);
-    box-shadow: 0 0 0 3px var(--pcdr-form-focus-ring);
-}
-
-html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth).is-invalid .pc-selection__trigger {
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
+    :is(.pc-selection--dashboard, .pc-selection--auth).is-invalid
+    .pc-selection__trigger {
     border-color: var(--pcdr-form-invalid);
     background: var(--pcdr-form-invalid-surface);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
+    :is(.pc-selection--dashboard, .pc-selection--auth).pc-selection--sm
+    .pc-selection__trigger {
+    min-block-size: 36px;
+    padding-block: 6px;
+    font-size: 0.82rem;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
+    :is(.pc-selection--dashboard, .pc-selection--auth).pc-selection--lg
+    .pc-selection__trigger {
+    min-block-size: 48px;
+    padding-block: 13px;
+    font-size: 0.94rem;
+}
+
+/* Panels are teleported to <body>, outside `.pc-app`; give them the same
+   authoritative tokens so the search field, options and empty state remain
+   visible in light/dark themes. */
+html :is(.pc-selection__panel--dashboard, .pc-selection__panel--auth) {
+    --pcdr-form-surface: var(--pcdr-id-form-surface);
+    --pcdr-form-border: var(--pcdr-id-form-border);
+    --pcdr-form-focus: var(--pcdr-id-form-focus);
+    --pcdr-form-focus-ring: var(--pcdr-id-form-focus-ring);
+    --pcdr-form-text: var(--pcdr-id-form-text);
+    --pcdr-form-placeholder: var(--pcdr-id-form-placeholder);
+    --pcdr-form-shadow: var(--pcdr-id-form-shadow);
+    color-scheme: var(--pcdr-id-color-scheme);
+    background: var(--pcdr-form-surface);
+    color: var(--pcdr-form-text);
+}
+
+html :is(.pc-selection__panel--dashboard, .pc-selection__panel--auth) .pc-selection__search-input {
+    box-sizing: border-box;
+    min-block-size: 36px;
+    padding-block: 6px;
+    padding-inline: 8px;
+    border: 1px solid var(--pcdr-form-border);
+    border-radius: calc(var(--pcdr-form-radius) - 2px);
+    background: var(--pcdr-form-surface);
+    box-shadow: none;
+    color: var(--pcdr-form-text);
+    font: inherit;
+    font-size: 0.82rem;
+}
+
+html :is(.pc-selection__panel--dashboard, .pc-selection__panel--auth) .pc-selection__search-input::placeholder {
+    color: var(--pcdr-form-placeholder);
+    opacity: 1;
+}
+
+html :is(.pc-selection__panel--dashboard, .pc-selection__panel--auth) .pc-selection__search-input:focus {
+    outline: 0;
+    border-color: var(--pcdr-form-focus);
+    box-shadow: 0 0 0 3px var(--pcdr-form-focus-ring);
 }
 
 /* Rich text editors are form surfaces too. */

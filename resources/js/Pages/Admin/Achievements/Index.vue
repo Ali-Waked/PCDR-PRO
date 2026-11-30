@@ -21,7 +21,7 @@ const props = defineProps({
     can: { type: Object, default: () => ({}) },
 })
 
-const { t, localePath } = useLocale()
+const { t, locale, localePath } = useLocale()
 const { confirmDelete, finishConfirmation } = useAdminNotifications()
 
 const url = (path) => localePath(path)

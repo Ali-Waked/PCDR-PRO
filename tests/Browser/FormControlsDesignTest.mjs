@@ -159,6 +159,20 @@ async function assertToggleAndChoiceStates(page) {
     await input.check()
     const checked = await readStyles(input, ['background-color'])
     expect(checked['background-color'], `${name}: selected surface`).not.toBe(unfocused['background-color'])
+
+    if (name === 'checkbox') {
+      const tick = await input.evaluate((element) => {
+        const style = getComputedStyle(element, '::before')
+        return {
+          left: style.borderLeftWidth,
+          bottom: style.borderBottomWidth,
+          origin: style.transformOrigin,
+        }
+      })
+      expect(tick.left, 'checkbox tick: physical left edge').toBe('2px')
+      expect(tick.bottom, 'checkbox tick: physical bottom edge').toBe('2px')
+      expect(tick.origin, 'checkbox tick: centered transform').toContain(' ')
+    }
   }
 
   const toggleStyles = await readStyles(toggle, ['inline-size', 'block-size', 'border-top-left-radius'])
@@ -171,15 +185,44 @@ async function assertSelectionSystem(page) {
   const trigger = page.locator('.pc-selection--dashboard .pc-selection__trigger').first()
   await expect(trigger, 'dashboard selection trigger').toHaveCount(1)
 
-  const styles = await readStyles(trigger, ['min-block-size', 'border-top-width', 'border-top-color', 'border-top-left-radius'])
+  const styles = await readStyles(trigger, [
+    'min-block-size',
+    'padding-inline-start',
+    'padding-inline-end',
+    'border-top-width',
+    'border-top-color',
+    'border-top-left-radius',
+    'background-color',
+    'color',
+  ])
   expect(Number.parseFloat(styles['min-block-size']), 'selection: minimum height').toBeGreaterThanOrEqual(44)
+  expect(styles['padding-inline-start'], 'selection: logical start padding').toBe('12px')
+  expect(styles['padding-inline-end'], 'selection: chevron space').toBe('36px')
   expect(styles['border-top-width'], 'selection: border width').toBe('1px')
   expect(styles['border-top-left-radius'], 'selection: radius').not.toBe('0px')
 
+  const surface = parseColor(styles['background-color'])
+  const ink = parseColor(styles.color)
+  expect(surface, `selection: unreadable surface ${styles['background-color']}`).not.toBeNull()
+  expect(ink, `selection: unreadable text ${styles.color}`).not.toBeNull()
+  expect(surface.a, 'selection: opaque surface').toBeGreaterThan(0.95)
+  expect(contrastRatio(ink, surface), 'selection: text contrast').toBeGreaterThanOrEqual(4.5)
+
   await trigger.click()
-  await expect(page.locator('.pc-selection__panel--dashboard').first(), 'selection panel').toBeVisible()
+  const panel = page.locator('.pc-selection__panel--dashboard').first()
+  await expect(panel, 'selection panel').toBeVisible()
+  const search = panel.locator('.pc-selection__search-input').first()
+  await expect(search, 'teleported selection search').toBeVisible()
+  const searchStyles = await readStyles(search, ['background-color', 'color'])
+  const searchSurface = parseColor(searchStyles['background-color'])
+  const searchInk = parseColor(searchStyles.color)
+  expect(searchSurface, 'teleported search surface').not.toBeNull()
+  expect(searchInk, 'teleported search text').not.toBeNull()
+  expect(searchSurface.a, 'teleported search: opaque surface').toBeGreaterThan(0.95)
+  expect(contrastRatio(searchInk, searchSurface), 'teleported search: text contrast').toBeGreaterThanOrEqual(4.5)
+
   await page.keyboard.press('Escape')
-  await expect(page.locator('.pc-selection__panel--dashboard').first(), 'selection panel closes').toBeHidden()
+  await expect(panel, 'selection panel closes').toBeHidden()
 }
 
 async function injectMatrix(page) {

@@ -1079,6 +1079,66 @@
     background: var(--pc-danger-soft);
 }
 
+/* Identity bridge for the raw `.pc-btn--*` class family. The canonical
+   `.btn-primary` bridge above does not cover these buttons, so their icons
+   inherited a color that matched the background. Keep this authority here:
+   both the selector and the cascade beat the legacy token definitions. */
+html .pc-app .pc-btn--primary,
+html .pc-app .pc-btn--primary:focus-visible {
+    background: var(--pcdr-id-action);
+    border-color: var(--pcdr-id-action);
+    color: var(--pcdr-id-action-contrast);
+    box-shadow: var(--pcdr-id-shadow-sm);
+}
+
+html .pc-app .pc-btn--primary:hover {
+    background: var(--pcdr-id-action-hover);
+    border-color: var(--pcdr-id-action-hover);
+    color: var(--pcdr-id-action-contrast);
+}
+
+html .pc-app .pc-btn--secondary,
+html .pc-app .pc-btn--secondary:focus-visible {
+    background: var(--pcdr-id-surface);
+    border-color: var(--pcdr-id-border-strong);
+    color: var(--pcdr-id-text);
+}
+
+html .pc-app .pc-btn--secondary:hover {
+    background: var(--pcdr-id-surface-sunken);
+    border-color: var(--pcdr-id-action);
+    color: var(--pcdr-id-text);
+}
+
+html .pc-app .pc-btn--ghost,
+html .pc-app .pc-btn--ghost:focus-visible {
+    background: transparent;
+    color: var(--pcdr-id-text);
+}
+
+html .pc-app .pc-btn--ghost:hover {
+    background: var(--pcdr-id-surface-sunken);
+    color: var(--pcdr-id-text);
+}
+
+html .pc-app .pc-btn--danger,
+html .pc-app .pc-btn--danger:focus-visible {
+    background: var(--pcdr-id-surface);
+    border-color: var(--pcdr-id-state-danger-border);
+    color: var(--pcdr-id-state-danger);
+}
+
+html .pc-app .pc-btn--danger:hover {
+    background: var(--pcdr-id-state-danger-surface);
+    border-color: var(--pcdr-id-state-danger);
+    color: var(--pcdr-id-state-danger);
+}
+
+html .pc-app :is(.pc-btn--primary, .pc-btn--secondary, .pc-btn--ghost, .pc-btn--danger):focus-visible {
+    outline: 2px solid var(--pcdr-id-action);
+    outline-offset: 2px;
+}
+
 .pc-btn--sm {
     min-block-size: 32px;
     padding-inline: 11px;
