@@ -34,6 +34,7 @@ class HomepageSectionItem extends Model
         'display_start_at',
         'display_end_at',
         'numeric_value',
+        'url',
         'sort_order',
     ];
 

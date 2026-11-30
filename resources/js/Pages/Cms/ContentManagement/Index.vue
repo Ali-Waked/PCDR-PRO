@@ -22,7 +22,7 @@ const canManageContent = computed(() => props.can?.contentUpdate === true)
 
 const copy = computed(() => locale.value === 'ar' ? {
     title: 'إدارة محتوى الموقع',
-    subtitle: 'تحكم واحد في ظهور الصفحات والأقسام، وفي المحتوى المعروض في الموقع.',
+    subtitle: 'عرض منظم حسب الصفحات لإدارة ظهور الأقسام ومحتواها الفعلي في الموقع العام.',
     hint: 'إخفاء أي عنصر يحفظ محتواه بالكامل؛ إظهاره مرة أخرى يستعيد العرض دون فقدان البيانات.',
     pages: 'الصفحات',
     sections: 'الأقسام',
@@ -34,7 +34,7 @@ const copy = computed(() => locale.value === 'ar' ? {
     scheduledRecords: 'سجلات مجدولة',
     expiredRecords: 'سجلات منتهية',
     slideRecords: 'شرائح البطل',
-    eligibleShort: 'ظاهرة',
+    eligibleShort: 'ظاهر',
     hiddenShort: 'مخفي',
     scheduledShort: 'مجدول',
     expiredShort: 'منتهٍ',
@@ -48,19 +48,24 @@ const copy = computed(() => locale.value === 'ar' ? {
     path: 'المسار',
     pageVisibility: 'ظهور الصفحة',
     sectionVisibility: 'ظهور القسم',
-    manage: 'إدارة المحتوى',
+    manage: 'تعديل المحتوى',
+    preview: 'معاينة الصفحة',
+    status: 'الحالة',
+    fields: 'الحقول المتاحة',
+    sharedFields: 'حقول مشتركة',
+    localizedFields: 'حقول نصية ثنائية اللغة',
     moveUp: 'تحريك للأعلى',
     moveDown: 'تحريك للأسفل',
     hideTitle: 'إخفاء العنصر؟',
-    hideMessage: 'سيختفي العنصر من الموقع العام وسيبقى محتواه محفوظاً بالكامل.',
+    hideMessage: 'سيختفي العنصر من الموقع العام وسيبقى محتواه محفوظاً بالكامل. يمكنك إظهاره مرة أخرى دون فقدان البيانات.',
     confirmHide: 'إخفاء',
     cancel: 'إلغاء',
-    noSections: 'لا توجد أقسام معرفة لهذه الصفحة.',
+    noSections: 'لا توجد أقسام معتمدة لهذه الصفحة.',
     noResults: 'لا توجد نتائج مطابقة للبحث أو التصفية.',
     showing: 'عرض',
 } : {
     title: 'Content Management',
-    subtitle: 'One place to control page visibility, section visibility and homepage display.',
+    subtitle: 'A page-oriented view for managing section visibility and the actual content shown on the public website.',
     hint: 'Hiding anything keeps its content intact. Re-enabling restores presentation without data loss.',
     pages: 'Pages',
     sections: 'Sections',
@@ -72,7 +77,7 @@ const copy = computed(() => locale.value === 'ar' ? {
     scheduledRecords: 'Scheduled records',
     expiredRecords: 'Expired records',
     slideRecords: 'Hero slides',
-    eligibleShort: 'Eligible',
+    eligibleShort: 'Visible',
     hiddenShort: 'Hidden',
     scheduledShort: 'Scheduled',
     expiredShort: 'Expired',
@@ -86,14 +91,19 @@ const copy = computed(() => locale.value === 'ar' ? {
     path: 'Path',
     pageVisibility: 'Page visibility',
     sectionVisibility: 'Section visibility',
-    manage: 'Manage content',
+    manage: 'Edit content',
+    preview: 'Preview page',
+    status: 'Status',
+    fields: 'Available fields',
+    sharedFields: 'Shared fields',
+    localizedFields: 'Bilingual text fields',
     moveUp: 'Move up',
     moveDown: 'Move down',
     hideTitle: 'Hide this item?',
-    hideMessage: 'The item will disappear from the public website while all of its content is preserved.',
+    hideMessage: 'The item will disappear from the public website while all of its content is preserved. You can re-enable it without losing data.',
     confirmHide: 'Hide',
     cancel: 'Cancel',
-    noSections: 'No predefined sections belong to this page.',
+    noSections: 'No approved sections are defined for this page.',
     noResults: 'No results match the search or filter.',
     showing: 'Showing',
 })
@@ -172,6 +182,35 @@ const visibleSectionCount = computed(() => filteredPages.value.reduce(
     (total, page) => total + page.sections.length,
     0,
 ))
+
+function pagePreviewUrl(page) {
+    const path = typeof page?.path === 'string' ? page.path : '/'
+    const normalized = path.startsWith('/') ? path : `/${path}`
+    return `/${locale.value}${normalized === '/' ? '' : normalized}`
+}
+
+function fieldSummary(section) {
+    const key = section?.key ?? ''
+    const content = section?.content ?? ''
+    if (['hero', 'slides', 'ticker', 'announcements'].includes(key) || content === 'announcements') {
+        return locale.value === 'ar'
+            ? 'عناوين/نصوص ثنائية اللغة + رابط وصورة وترتيب وظهور وجدولة مشتركة'
+            : 'Bilingual titles/text + shared URL, image, order, visibility and schedule'
+    }
+    if (content === 'organization') {
+        return locale.value === 'ar'
+            ? 'نصوص هوية ثنائية اللغة + شعار ورابط وجهة مشترك'
+            : 'Bilingual identity text + shared logo and destination URL'
+    }
+    if (key === 'albums' || content === 'albums') {
+        return locale.value === 'ar'
+            ? 'عنوان ووصف ثنائي اللغة + وسائط وتواريخ وحالة وظهور مشتركة'
+            : 'Bilingual title/description + shared media, dates, status and visibility'
+    }
+    return locale.value === 'ar'
+        ? 'محتوى نصي ثنائي اللغة + إعدادات مشتركة للوسائط/الروابط/الظهور حسب القسم'
+        : 'Bilingual text content + shared media/link/visibility settings as applicable'
+}
 
 async function setVisibility(url, current, enabled, event) {
     if (! canUpdate.value) {
@@ -264,21 +303,24 @@ function moveSection(page, section, direction) {
                         <h2 class="pc-card__title">{{ page.name }}</h2>
                         <p class="pc-hint"><code>{{ page.path }}</code></p>
                     </div>
-                    <label class="pc-toggle">
-                        <input
-                            type="checkbox"
-                            :checked="page.enabled"
-                            :disabled="!canUpdate"
-                            :aria-label="`${page.name} — ${copy.pageVisibility}`"
-                            @change="setVisibility(
-                                localPath(`cms/content-management/pages/${page.key}/toggle`),
-                                page.enabled,
-                                $event.target.checked,
-                                $event,
-                            )"
-                        >
-                        <span>{{ page.enabled ? copy.visible : copy.hidden }}</span>
-                    </label>
+                    <div class="pc-row-actions">
+                        <a class="pc-btn pc-btn--ghost pc-btn--sm" :href="pagePreviewUrl(page)" target="_blank" rel="noopener noreferrer">{{ copy.preview }}</a>
+                        <label class="pc-toggle">
+                            <input
+                                type="checkbox"
+                                :checked="page.enabled"
+                                :disabled="!canUpdate"
+                                :aria-label="`${page.name} — ${copy.pageVisibility}`"
+                                @change="setVisibility(
+                                    localPath(`cms/content-management/pages/${page.key}/toggle`),
+                                    page.enabled,
+                                    $event.target.checked,
+                                    $event,
+                                )"
+                            >
+                            <span>{{ page.enabled ? copy.visible : copy.hidden }}</span>
+                        </label>
+                    </div>
                 </header>
 
                 <p v-if="!page.sections.length" class="pc-empty">{{ copy.noSections }}</p>
@@ -288,6 +330,7 @@ function moveSection(page, section, direction) {
                             <span class="cms-cell-label">{{ copy.sections }}</span>
                             <strong>{{ section.name }}</strong>
                             <span class="pc-hint"><code>{{ section.key }}</code></span>
+                            <span class="pc-hint">{{ fieldSummary(section) }}</span>
                         </div>
                         <div class="cms-section-row__records">
                             <span class="cms-cell-label">{{ copy.records }}</span>

@@ -135,6 +135,7 @@ final class SectionContentService
                 'display_start_at' => $this->preserved($data, $previous, 'display_start_at'),
                 'display_end_at' => $this->preserved($data, $previous, 'display_end_at'),
                 'numeric_value' => $this->preserved($data, $previous, 'numeric_value'),
+                'url' => $this->preserved($data, $previous, 'url'),
                 'sort_order' => (int) ($data['sort_order'] ?? 0),
             ];
 
@@ -151,6 +152,10 @@ final class SectionContentService
                 $translation = $item->translations()->where('locale', $locale)->first();
                 $translationValues = [];
 
+                $sharedUrl = array_key_exists('url', $data)
+                    ? ($data['url'] ?: null)
+                    : ($item->url ?? $translation?->url);
+
                 foreach ([
                     'label', 'title', 'alt_text', 'body', 'summary', 'display_value',
                     'url', 'date_label', 'cta_label', 'caption', 'unit',
@@ -164,6 +169,7 @@ final class SectionContentService
                         'summary' => is_string($value)
                             ? trim(strip_tags(RichText::render($value)))
                             : $value,
+                        'url' => $sharedUrl,
                         default => $value,
                     };
                 }
@@ -422,6 +428,13 @@ final class SectionContentService
     /** @return array<string, mixed> */
     private function serializeItem(HomepageSectionItem $item, string $locale): array
     {
+        $sharedUrl = $item->url;
+        if ($sharedUrl === null || $sharedUrl === '') {
+            $sharedUrl = $item->translations
+                ->first(fn ($translation) => is_string($translation->url) && trim($translation->url) !== '')
+                ?->url;
+        }
+
         $translations = [];
         foreach ($item->translations as $translation) {
             $translations[$translation->locale] = [
@@ -431,7 +444,7 @@ final class SectionContentService
                 'body' => RichText::render($translation->body, $locale),
                 'summary' => $translation->summary,
                 'display_value' => $translation->display_value,
-                'url' => $translation->url,
+                'url' => $sharedUrl ?: $translation->url,
                 'date_label' => $translation->date_label,
                 'cta_label' => $translation->cta_label,
                 'caption' => $translation->caption,
@@ -441,6 +454,7 @@ final class SectionContentService
 
         return [
             'id' => (int) $item->id,
+            'url' => $sharedUrl,
             'itemKey' => $item->item_key,
             'itemType' => $item->item_type,
             'itemId' => $item->item_id,

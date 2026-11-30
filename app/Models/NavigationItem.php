@@ -17,12 +17,30 @@ class NavigationItem extends Model
 
     protected $fillable = [
         'navigation_menu_id', 'parent_id', 'link_type', 'link_value',
-        'is_enabled', 'display_order', 'icon',
+        'location', 'style', 'is_enabled', 'is_active', 'open_in_new_tab',
+        'display_order', 'sort_order', 'icon',
     ];
 
     protected function casts(): array
     {
-        return ['is_enabled' => 'boolean', 'display_order' => 'integer'];
+        return [
+            'is_enabled' => 'boolean',
+            'is_active' => 'boolean',
+            'open_in_new_tab' => 'boolean',
+            'display_order' => 'integer',
+            'sort_order' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (NavigationItem $item): void {
+            if ($item->isDirty('sort_order') && ! $item->isDirty('display_order')) {
+                $item->display_order = $item->sort_order;
+            } elseif ($item->isDirty('display_order') && ! $item->isDirty('sort_order')) {
+                $item->sort_order = $item->display_order;
+            }
+        });
     }
 
     public function translationModel(): string
@@ -42,7 +60,7 @@ class NavigationItem extends Model
 
     public function children(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_id')->orderBy('display_order');
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order');
     }
 
     /**

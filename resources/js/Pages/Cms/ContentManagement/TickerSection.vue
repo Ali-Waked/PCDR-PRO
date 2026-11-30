@@ -131,6 +131,7 @@ function emptyValues() {
     return {
         item_type: 'inline',
         item_id: '',
+        url: '',
         is_published: true,
         sort_order: props.items.length,
         display_start_at: '',
@@ -176,6 +177,7 @@ function editItem(item) {
     setFormValues({
         item_type: item.itemType === 'article' ? 'article' : 'inline',
         item_id: item.itemId ?? '',
+        url: item.url ?? item.translations?.ar?.url ?? item.translations?.en?.url ?? '',
         is_published: item.enabled !== false,
         sort_order: item.sortOrder ?? 0,
         display_start_at: dateValue(item.displayStartAt),
@@ -365,16 +367,16 @@ const previewItems = computed(() => {
                     </div>
 
                     <template v-if="!isArticle">
+                        <label class="pc-field">
+                            <span>{{ copy.urlField }}</span>
+                            <input v-model="form.url" type="text" maxlength="255">
+                            <small v-if="form.errors.url" class="pc-error">{{ form.errors.url }}</small>
+                        </label>
                         <div v-for="code in locales" :key="code" class="pc-fieldset">
                             <span class="pc-eyebrow">{{ code.toUpperCase() }}</span>
                             <label class="pc-field">
                                 <span>{{ copy.titleField }}</span>
                                 <input v-model="form.translations[code].title" type="text" maxlength="255">
-                            </label>
-                            <label class="pc-field">
-                                <span>{{ copy.urlField }}</span>
-                                <input v-model="form.translations[code].url" type="text" maxlength="255">
-                                <small v-if="form.errors[`translations.${code}.url`]" class="pc-error">{{ form.errors[`translations.${code}.url`] }}</small>
                             </label>
                         </div>
                     </template>
@@ -411,7 +413,7 @@ const previewItems = computed(() => {
                         <div class="ticker-item-card__body">
                             <span class="pc-eyebrow">#{{ index + 1 }} · {{ item.itemKey || `${item.itemType}-${item.itemId || item.id}` }}</span>
                             <h3>{{ item.translations?.[activeLocale]?.title || item.title || `#${item.id}` }}</h3>
-                            <p v-if="item.itemType === 'inline' && item.translations?.[activeLocale]?.url" class="pc-hint">{{ item.translations[activeLocale].url }}</p>
+                            <p v-if="item.itemType === 'inline' && (item.url || item.translations?.[activeLocale]?.url)" class="pc-hint">{{ item.url || item.translations?.[activeLocale]?.url }}</p>
                             <p class="pc-hint">{{ scheduleSummary(item) }}</p>
                             <div class="ticker-item-card__actions">
                                 <button class="pc-btn pc-btn--secondary pc-btn--sm" type="button" :disabled="!canUpdate" @click="editItem(item)">{{ copy.edit }}</button>

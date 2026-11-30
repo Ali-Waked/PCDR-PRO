@@ -84,6 +84,7 @@ final class SaveSectionContentRequest extends FormRequest
             'display_start_at' => ['nullable', 'date'],
             'display_end_at' => ['nullable', 'date', 'after_or_equal:display_start_at'],
             'numeric_value' => ['nullable', 'numeric'],
+            'url' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:999'],
             'translations' => ['required', 'array', 'min:1'],
             'translations.*' => ['array'],
@@ -165,6 +166,10 @@ final class SaveSectionContentRequest extends FormRequest
                 if (! $belongs) {
                     $validator->errors()->add('parent_item_id', 'The parent image must belong to this section.');
                 }
+            }
+
+            if (! $this->isSafeLink($this->input('url'))) {
+                $validator->errors()->add('url', 'Links must be an internal path, an anchor, or an https:// URL.');
             }
 
             foreach ($this->input('translations', []) as $locale => $values) {

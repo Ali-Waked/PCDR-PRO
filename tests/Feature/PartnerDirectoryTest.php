@@ -483,7 +483,7 @@ final class PartnerDirectoryTest extends TestCase
         $this->assertSame('all', ((array) ($invalidProps['directory'] ?? []))['activeCategory'] ?? null);
 
         $props = $this->inertiaProps($this->get('/en/partners'));
-        $this->assertSame('Institutional Partners Directory', $props['meta']['title'] ?? null);
+        $this->assertSame('Partners', $props['meta']['title'] ?? null);
     }
 
     public function test_public_directory_tracks_the_cms_publication_workflow(): void

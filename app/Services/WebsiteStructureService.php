@@ -36,6 +36,7 @@ final class WebsiteStructureService
 
         $pages = WebsitePage::query()
             ->with('translations')
+            ->whereIn('key', array_keys($pageRegistry))
             ->orderBy('display_order')
             ->orderBy('id')
             ->get()
@@ -51,6 +52,7 @@ final class WebsiteStructureService
                     'order' => (int) $page->display_order,
                     'sections' => $sections
                         ->where('page_key', $key)
+                        ->filter(fn (HomepageSection $section): bool => array_key_exists((string) $section->key, $registry))
                         ->values()
                         ->map(fn (HomepageSection $section): array => $this->serializeSection(
                             $section,
@@ -62,7 +64,12 @@ final class WebsiteStructureService
                         ->all(),
                 ];
             })
+            ->values()
             ->all();
+
+        $sections = $sections
+            ->filter(fn (HomepageSection $section): bool => array_key_exists((string) $section->key, $registry))
+            ->values();
 
         return [
             'pages' => $pages,
@@ -74,6 +81,7 @@ final class WebsiteStructureService
                     $allPageKeys,
                     $visiblePageKeys,
                 ))
+                ->values()
                 ->all(),
         ];
     }

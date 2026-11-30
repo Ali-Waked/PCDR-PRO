@@ -314,12 +314,12 @@ $definitions = [
     'website_structure.view' => ['View website pages and sections', false],
     'website_structure.update' => ['Manage website page and section visibility', false],
 
-    'directory_partners.view' => ['View partners directory', false],
-    'directory_partners.create' => ['Create partners directory entries', false],
-    'directory_partners.update' => ['Edit partners directory entries', false],
-    'directory_partners.delete' => ['Delete partners directory entries', false],
-    'directory_partners.publish' => ['Publish partners directory entries', false],
-    'directory_partners.unpublish' => ['Unpublish partners directory entries', false],
+    'directory_partners.view' => ['View partners', false],
+    'directory_partners.create' => ['Create partners entries', false],
+    'directory_partners.update' => ['Edit partners entries', false],
+    'directory_partners.delete' => ['Delete partners entries', false],
+    'directory_partners.publish' => ['Publish partners entries', false],
+    'directory_partners.unpublish' => ['Unpublish partners entries', false],
 
     'inquiries.view' => ['View contact inquiries', false],
     'inquiries.view_all' => ['View all inquiries', false],

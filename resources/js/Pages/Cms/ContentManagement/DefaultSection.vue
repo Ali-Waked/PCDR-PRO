@@ -187,6 +187,7 @@ function emptyForm() {
         display_start_at: '',
         display_end_at: '',
         sort_order: props.items.length,
+        url: '',
         translations: { ar: emptyTranslation(), en: emptyTranslation() },
     }
 }
@@ -236,6 +237,7 @@ function editItem(item) {
         display_start_at: item.displayStartAt ? String(item.displayStartAt).slice(0, 10) : '',
         display_end_at: item.displayEndAt ? String(item.displayEndAt).slice(0, 10) : '',
         sort_order: item.sortOrder ?? 0,
+        url: item.url ?? item.translations?.ar?.url ?? item.translations?.en?.url ?? '',
         translations: {
             ar: { ...emptyTranslation(), ...(item.translations?.ar ?? {}) },
             en: { ...emptyTranslation(), ...(item.translations?.en ?? {}) },
@@ -452,6 +454,11 @@ const visibleFields = computed(() => ({
                             <small v-if="form.errors.display_end_at" class="pc-error">{{ form.errors.display_end_at }}</small>
                         </label>
                         <p id="section-schedule-help" class="pc-hint" role="note">{{ copy.scheduleHelp }}</p>
+                        <label v-if="visibleFields.url" class="pc-field">
+                            <span>{{ copy.urlField }}</span>
+                            <input v-model="form.url" type="text" maxlength="255">
+                            <small v-if="form.errors.url" class="pc-error">{{ form.errors.url }}</small>
+                        </label>
                         <label v-if="isLinks || isStories" class="pc-check">
                             <input v-model="form.is_featured" type="checkbox">
                             <span>{{ copy.featured }}</span>
@@ -491,11 +498,7 @@ const visibleFields = computed(() => ({
                                 <span>{{ copy.altField }}</span>
                                 <input v-model="form.translations[code].alt_text" type="text" maxlength="255">
                             </label>
-                            <label v-if="visibleFields.url" class="pc-field">
-                                <span>{{ copy.urlField }}</span>
-                                <input v-model="form.translations[code].url" type="text" maxlength="255">
-                                <small v-if="form.errors[`translations.${code}.url`]" class="pc-error">{{ form.errors[`translations.${code}.url`] }}</small>
-                            </label>
+
                             <label v-if="visibleFields.cta" class="pc-field">
                                 <span>{{ copy.ctaField }}</span>
                                 <input v-model="form.translations[code].cta_label" type="text" maxlength="120">

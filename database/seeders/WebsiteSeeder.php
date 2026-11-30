@@ -101,14 +101,16 @@ final class WebsiteSeeder extends Seeder
             ->whereIn('link_value', ['about', 'media'])
             ->update(['is_enabled' => false]);
 
-        // Older seeds exposed retired pages. Keep their rows for history, but
-        // stop presenting them in the public menus.
+        // Older seeds exposed retired pages and previously removed public links.
+        // Keep their rows for history, but stop presenting them in the public menus.
         NavigationItem::query()
             ->whereHas('menu', fn ($query) => $query->whereIn('key', ['primary', 'footer']))
             ->where('link_type', 'internal')
-            ->whereNull('parent_id')
-            ->whereIn('link_value', ['pillars', 'news', 'publications', 'transparency', 'partnerships', 'involve'])
-            ->update(['is_enabled' => false]);
+            ->whereIn('link_value', [
+                'pillars', 'news', 'publications', 'transparency', 'partnerships', 'involve',
+                'tenders', 'jobs', 'volunteer', 'media_publications',
+            ])
+            ->update(['is_enabled' => false, 'is_active' => false]);
     }
 
     private function migrateLegacyChildLinks(): void
@@ -163,7 +165,11 @@ final class WebsiteSeeder extends Seeder
             ],
             [
                 'is_enabled' => true,
+                'is_active' => true,
                 'display_order' => $order,
+                'sort_order' => $order,
+                'location' => $definition['location'] ?? 'primary',
+                'style' => $definition['style'] ?? null,
             ],
         );
 
