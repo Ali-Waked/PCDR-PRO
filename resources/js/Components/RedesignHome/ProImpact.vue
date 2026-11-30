@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import FingerprintMark from '../Public/FingerprintMark.vue'
 import { useHomepageContent } from '../../composables/useHomepageContent'
 import { useI18n } from '../../composables/useI18n'
 
@@ -12,6 +13,8 @@ const props = defineProps({
 const content = useHomepageContent(() => props.sections)
 const { locale, localPath, t } = useI18n()
 const impactSection = computed(() => content.section('impact'))
+const eyebrow = computed(() => content.sectionNumber('impact') || content.text(impactSection.value, 'eyebrow'))
+const introStarted = ref(false)
 
 // Annual achievements are the only source of public figures. The CMS section
 // still owns visibility, heading text and the introductory copy.
@@ -60,20 +63,11 @@ function formatValue(value) {
 <template>
     <section class="sec" id="impact">
         <div class="wrap">
-            <div class="imprint-head">
-                <svg class="rings" viewBox="0 0 160 184" fill="none" stroke-width="3" aria-hidden="true">
-                    <ellipse cx="80" cy="92" rx="72" ry="86" class="ra" stroke-dasharray="46 7 14 7" />
-                    <ellipse cx="80" cy="92" rx="63" ry="76" class="rb" stroke-dasharray="20 6" />
-                    <ellipse cx="80" cy="92" rx="55" ry="66" class="ra" stroke-dasharray="60 8 10 8" />
-                    <ellipse cx="80" cy="92" rx="47" ry="57" class="rb" stroke-dasharray="26 6 8 6" />
-                    <ellipse cx="80" cy="92" rx="39" ry="48" class="ra" stroke-dasharray="34 7" />
-                    <ellipse cx="80" cy="92" rx="31" ry="39" class="rb" stroke-dasharray="16 6 30 6" />
-                    <ellipse cx="80" cy="92" rx="23" ry="30" class="ra" stroke-dasharray="40 6" />
-                    <ellipse cx="80" cy="92" rx="15" ry="20" class="rb" />
-                    <ellipse cx="80" cy="92" rx="7" ry="10" class="ra" />
-                </svg>
+            <div class="imprint-head" :class="{ 'is-intro': introStarted }">
+                <FingerprintMark class="impact-fingerprint" @intro-start="introStarted = true" />
                 <h2 v-if="heading"><span>{{ heading }}</span></h2>
             </div>
+            <div v-if="eyebrow" class="eyebrow"><b>{{ eyebrow }}</b></div>
 
             <p v-if="caveat" class="impact-lead">{{ caveat }}</p>
 
@@ -101,6 +95,12 @@ function formatValue(value) {
 </template>
 
 <style scoped>
+.imprint-head :deep(.impact-fingerprint) {
+    inline-size: clamp(96px, 22vw, 150px);
+    block-size: auto;
+    aspect-ratio: 200 / 260;
+}
+
 .impact-lead {
     max-inline-size: 72ch;
     margin-block-start: 12px;

@@ -6,6 +6,7 @@ import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../Components/Public/PageHero.vue'
+import { sectionNumbers } from '../../Support/sectionNumbering'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -117,6 +118,9 @@ const details = computed(() => {
 const socialLinks = computed(() => Array.isArray(props.contact?.socialLinks) ? props.contact.socialLinks : [])
 const mapLink = computed(() => typeof props.contact?.mapLink === 'string' && props.contact.mapLink !== '' ? props.contact.mapLink : null)
 
+const sectionKeys = ['details', 'form']
+const numbers = sectionNumbers(sectionKeys.map((key) => ({ key })), sectionKeys)
+
 const form = useForm({
     name: '',
     email: '',
@@ -186,7 +190,7 @@ function submit() {
                     <aside class="contact-aside" aria-labelledby="contact-details-title">
                         <div class="panel contact-details">
                             <header class="contact-aside__head">
-                                <p class="eyebrow"><b>02</b> {{ copy.details }}</p>
+                                <p class="eyebrow"><b>{{ numbers.details }}</b> {{ copy.details }}</p>
                                 <h2 id="contact-details-title" class="contact-section-title">{{ copy.details }}</h2>
                                 <p class="fine">{{ copy.detailsHint }}</p>
                             </header>
@@ -248,7 +252,7 @@ function submit() {
 
                         <form v-else id="contact-form" class="panel contact-form" novalidate @submit.prevent="submit">
                             <header class="contact-form__head">
-                                <p class="eyebrow"><b>03</b> {{ copy.formTitle }}</p>
+                                <p class="eyebrow"><b>{{ numbers.form }}</b> {{ copy.formTitle }}</p>
                                 <h2 class="contact-section-title">{{ copy.formTitle }}</h2>
                                 <p class="fine">{{ copy.formHint }}</p>
                             </header>

@@ -12,7 +12,7 @@ const content = useHomepageContent(() => props.sections)
 const storySection = computed(() => content.section('stories'))
 const minutesLabel = computed(() => locale.value === 'ar' ? 'دقيقة قراءة' : 'min read')
 
-const eyebrow = computed(() => content.text(storySection.value, 'eyebrow'))
+const eyebrow = computed(() => content.sectionNumber('stories') || content.text(storySection.value, 'eyebrow'))
 const heading = computed(() => content.text(storySection.value, 'title'))
 
 const GRADIENTS = ['g3', 'g2', 'g4', 'g1', 'g5']

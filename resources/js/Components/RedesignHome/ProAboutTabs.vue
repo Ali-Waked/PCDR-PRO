@@ -26,7 +26,7 @@ const chrome = computed(() => (locale.value === 'ar' ? {
 }))
 
 const section = computed(() => content.section('about'))
-const eyebrow = computed(() => content.text(section.value, 'eyebrow'))
+const eyebrow = computed(() => content.sectionNumber('about') || content.text(section.value, 'eyebrow'))
 const heading = computed(() => content.text(section.value, 'title'))
 
 const tabs = computed(() => [
@@ -51,7 +51,6 @@ const objectives = computed(() => content.items('about', 'pillar-')
     .map((item) => ({
         key: content.text(item, 'key'),
         title: content.text(item, 'title') || content.text(item, 'label'),
-        description: content.text(item, 'shortDescription'),
     }))
     .filter((item) => item.title))
 
@@ -153,7 +152,6 @@ function onKeydown(event, index) {
                     <ol v-if="objectives.length" class="goals">
                         <li v-for="objective in objectives" :key="objective.key">
                             <span class="goal-title">{{ objective.title }}</span>
-                            <small v-if="objective.description">{{ objective.description }}</small>
                         </li>
                     </ol>
                     <p v-else class="empty" role="status">{{ chrome.emptyObjectives }}</p>
@@ -187,6 +185,5 @@ function onKeydown(event, index) {
 .about-panel{min-height:260px}
 .empty{margin:0;color:var(--ink-soft);text-align:center;line-height:1.8}
 .goals .goal-title{font-weight:700}
-.goals small{grid-column:2;display:block;color:var(--ink-soft);line-height:1.7;white-space:pre-line}
 @media (min-width: 760px){.about-panel{min-height:320px}}
 </style>

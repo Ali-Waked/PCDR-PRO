@@ -15,6 +15,7 @@ defineOptions({
         titleKey: 'ui.board_page.form_member',
         subtitleKey: 'ui.board_page.form_member_subtitle',
         eyebrowKey: 'ui.admin_nav.board',
+        showHeader: false,
     }, () => page),
 })
 

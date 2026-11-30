@@ -232,12 +232,22 @@
 
 /* imprint / stats */
 .pcdr-prototype .imprint-head{display:flex;align-items:center;gap:20px}
-.pcdr-prototype .rings .ra{stroke:var(--sand)}
-.pcdr-prototype .rings .rb{stroke:var(--ink-soft);stroke-opacity:.4}
-.pcdr-prototype .rings{width:clamp(96px,22vw,150px);height:auto;flex:none}
+.pcdr-prototype .imprint-head .impact-fingerprint{inline-size:clamp(96px,22vw,150px);block-size:auto;aspect-ratio:200/260;flex:none}
 .pcdr-prototype .imprint-head h2{flex:1;display:flex;align-items:center;gap:14px;font:800 clamp(26px,5vw,40px)/1.3 var(--f-head);color:var(--rule)}
 .pcdr-prototype .imprint-head h2::before,
-.pcdr-prototype .imprint-head h2::after{content:"";height:3px;flex:0 1 60px;min-width:18px;background:var(--sand)}
+.pcdr-prototype .imprint-head h2::after{content:"";height:3px;flex:0 1 60px;min-width:18px;background:var(--sand);transform-origin:left center}
+.pcdr-prototype[dir="rtl"] .imprint-head h2::before,
+.pcdr-prototype[dir="rtl"] .imprint-head h2::after{transform-origin:right center}
+.pcdr-prototype .imprint-head.is-intro h2::before,
+.pcdr-prototype .imprint-head.is-intro h2::after{animation:pcdr-line-grow .6s ease-out .7s both}
+.pcdr-prototype .imprint-head.is-intro h2 > span{animation:pcdr-title-rise .6s ease-out .9s both}
+@keyframes pcdr-line-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pcdr-title-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .pcdr-prototype .imprint-head.is-intro h2::before,
+  .pcdr-prototype .imprint-head.is-intro h2::after,
+  .pcdr-prototype .imprint-head.is-intro h2 > span{animation:none!important;transform:none!important;opacity:1!important}
+}
 .pcdr-prototype .stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:34px;border-top:6px solid var(--rule)}
 .pcdr-prototype .stat{display:block;text-decoration:none;padding:26px clamp(8px,3vw,36px) 30px}
 .pcdr-prototype .stat + .stat{border-inline-start:1px solid var(--line)}

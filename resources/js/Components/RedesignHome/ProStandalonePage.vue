@@ -6,6 +6,7 @@ import ProPrototypeFooter from './ProPrototypeFooter.vue'
 import ProPrototypeSprite from './ProPrototypeSprite.vue'
 import ProTopStrip from './ProTopStrip.vue'
 import PageHero from '../Public/PageHero.vue'
+import { padSectionNumber, sectionNumber } from '../../Support/sectionNumbering'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -41,9 +42,21 @@ const heroCategory = computed(() => (
 ))
 const heroPublishedAt = computed(() => props.page?.publicationDate || props.page?.publishedAt || '')
 const blocks = computed(() => Array.isArray(props.page?.blocks) ? props.page.blocks : [])
+const numberedSections = computed(() => blocks.value
+    .map((block, index) => ({
+        ...block,
+        key: String(block?.key ?? `block-${index}`),
+    }))
+    .filter((block) => block.enabled !== false
+        && block.visible !== false
+        && block.published !== false
+        && block.status !== 'draft'))
 
-function pad(value) {
-    return String(value).padStart(2, '0')
+function blockNumber(index) {
+    const block = blocks.value[index]
+    const key = String(block?.key ?? `block-${index}`)
+
+    return sectionNumber(numberedSections.value, key, numberedSections.value.map((section) => section.key))
 }
 
 function items(block) {
@@ -138,7 +151,7 @@ function date(value) {
                     :aria-labelledby="`standalone-block-${index}`"
                 >
                     <div class="wrap">
-                        <p v-if="block.kicker" class="eyebrow"><b>{{ pad(index + 2) }}</b> {{ block.kicker }}</p>
+                        <p v-if="block.kicker" class="eyebrow"><b>{{ blockNumber(index) }}</b> {{ block.kicker }}</p>
                         <h2 :id="`standalone-block-${index}`" class="standalone-title">{{ block.title }}</h2>
                         <p v-if="block.intro" class="standalone-intro">{{ block.intro }}</p>
 
@@ -244,7 +257,7 @@ function date(value) {
                                 :key="keyFor(item, itemIndex)"
                                 class="panel standalone-card standalone-goal"
                             >
-                                <b aria-hidden="true">{{ pad(itemIndex + 1) }}</b>
+                                <b aria-hidden="true">{{ padSectionNumber(itemIndex + 1) }}</b>
                                 <h3>{{ item.title }}</h3>
                                 <p v-if="item.description">{{ item.description }}</p>
                             </article>

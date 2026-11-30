@@ -6,6 +6,7 @@ import ProPillHeader from '../../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
+import { sectionNumbers } from '../../../Support/sectionNumbering'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -57,6 +58,8 @@ const yearLabel = computed(() => props.reportType === 'target'
 const unavailableYear = computed(() => props.requestedYear !== null
     && props.selectedYear !== null
     && props.requestedYear !== props.selectedYear)
+const sectionKeys = ['achievements']
+const numbers = sectionNumbers(sectionKeys.map((key) => ({ key })), sectionKeys)
 const allowedIcons = ['arrow', 'cal', 'chev', 'clock', 'mail', 'pin', 'play']
 
 function iconHref(icon) {
@@ -113,7 +116,7 @@ function selectYear(event) {
                 <div class="wrap">
                     <div class="achievement-toolbar">
                         <div>
-                            <p class="eyebrow"><b>02</b> {{ copy.eyebrow }}</p>
+                            <p class="eyebrow"><b>{{ numbers.achievements }}</b> {{ copy.eyebrow }}</p>
                             <h2 id="achievements-year-label" class="achievement-year-title">{{ yearLabel }}</h2>
                         </div>
                         <label v-if="years.length" class="achievement-select">

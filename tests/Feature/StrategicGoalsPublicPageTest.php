@@ -75,12 +75,13 @@ final class StrategicGoalsPublicPageTest extends TestCase
         $component = (string) file_get_contents(resource_path('js/Components/RedesignHome/ProStandalonePage.vue'));
         $this->assertStringContainsString('<PageHero', $component);
         $this->assertStringNotContainsString('<b>01</b>', $component);
-        $this->assertStringContainsString('{{ pad(index + 2) }}', $component);
+        $this->assertStringContainsString("import { padSectionNumber, sectionNumber } from '../../Support/sectionNumbering'", $component);
+        $this->assertStringContainsString('function blockNumber(index)', $component);
         $this->assertStringContainsString('function goals(block)', $component);
         $this->assertStringContainsString('Number(left?.order ?? 0) - Number(right?.order ?? 0)', $component);
         $this->assertStringContainsString('goals(block)', $component);
         $this->assertStringContainsString(':id="`goal-${item.id}`"', $component);
-        $this->assertStringContainsString('{{ pad(itemIndex + 1) }}', $component);
+        $this->assertStringContainsString('{{ padSectionNumber(itemIndex + 1) }}', $component);
         $this->assertStringContainsString('<h3>{{ item.title }}</h3>', $component);
         $this->assertStringContainsString('<p v-if="item.description">{{ item.description }}</p>', $component);
         $this->assertStringContainsString('.standalone-goal p{white-space:pre-line}', $component);

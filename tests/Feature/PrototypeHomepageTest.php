@@ -10,6 +10,7 @@ use App\Models\HomepageSection;
 use App\Services\HomepageService;
 use Database\Seeders\HomepagePrototypeContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -43,6 +44,36 @@ final class PrototypeHomepageTest extends TestCase
             'is_enabled' => true,
             'status' => 'published',
         ]);
+    }
+
+    public function test_seeder_retires_stored_numbers_without_overwriting_descriptive_eyebrows(): void
+    {
+        $this->seed(HomepagePrototypeContentSeeder::class);
+
+        foreach (['ar', 'en'] as $locale) {
+            foreach (['areas', 'news', 'albums', 'about', 'stories'] as $key) {
+                $section = HomepageSection::query()->where('key', $key)->firstOrFail();
+                $this->assertNull($section->t('eyebrow', $locale));
+            }
+        }
+
+        $about = HomepageSection::query()->where('key', 'about')->firstOrFail();
+
+        DB::table('homepage_section_translations')
+            ->where('homepage_section_id', $about->getKey())
+            ->where('locale', 'ar')
+            ->update(['eyebrow' => '04']);
+
+        $this->seed(HomepagePrototypeContentSeeder::class);
+        $this->assertNull($about->fresh()->t('eyebrow', 'ar'));
+
+        DB::table('homepage_section_translations')
+            ->where('homepage_section_id', $about->getKey())
+            ->where('locale', 'ar')
+            ->update(['eyebrow' => 'قيمنا المؤسسية']);
+
+        $this->seed(HomepagePrototypeContentSeeder::class);
+        $this->assertSame('قيمنا المؤسسية', $about->fresh()->t('eyebrow', 'ar'));
     }
 
     public function test_public_homepage_receives_only_enabled_prototype_sections(): void

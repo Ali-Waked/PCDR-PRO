@@ -6,6 +6,7 @@ import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../Components/Public/PageHero.vue'
+import { sectionNumbers } from '../../Support/sectionNumbering'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -83,6 +84,9 @@ const anchors = computed(() => [
     { id: 'achievements', label: copy.value.achievementsAnchor },
     { id: 'board', label: copy.value.boardAnchor },
 ])
+
+const sectionKeys = ['overview', 'vision', 'mission', 'objectives', 'achievements', 'board']
+const numbers = sectionNumbers(sectionKeys.map((key) => ({ key })), sectionKeys)
 </script>
 
 <template>
@@ -133,7 +137,7 @@ const anchors = computed(() => [
                         <figcaption v-if="image?.caption">{{ image.caption }}</figcaption>
                     </figure>
                     <div>
-                        <p class="eyebrow"><b>02</b> {{ copy.overview }}</p>
+                        <p class="eyebrow"><b>{{ numbers.overview }}</b> {{ copy.overview }}</p>
                         <h2 id="about-overview-title" class="about-section-title">{{ overview.title || copy.overview }}</h2>
                         <p class="about-prose">{{ overview.body || heroBody }}</p>
                         <div class="about-actions">
@@ -147,12 +151,12 @@ const anchors = computed(() => [
             <section id="vision" class="sec about-statement" aria-labelledby="about-vision-title">
                 <div class="wrap about-statement__grid">
                     <article class="panel about-card">
-                        <p class="eyebrow"><b>03</b> {{ copy.vision }}</p>
+                        <p class="eyebrow"><b>{{ numbers.vision }}</b> {{ copy.vision }}</p>
                         <h2 id="about-vision-title" class="about-section-title">{{ vision.title || copy.vision }}</h2>
                         <p class="about-prose">{{ vision.body || copy.empty }}</p>
                     </article>
                     <article class="panel about-card">
-                        <p class="eyebrow"><b>04</b> {{ copy.mission }}</p>
+                        <p class="eyebrow"><b>{{ numbers.mission }}</b> {{ copy.mission }}</p>
                         <h2 class="about-section-title">{{ mission.title || copy.mission }}</h2>
                         <p class="about-prose">{{ mission.body || copy.empty }}</p>
                     </article>
@@ -161,7 +165,7 @@ const anchors = computed(() => [
 
             <section id="objectives" class="sec about-objectives" aria-labelledby="about-objectives-title">
                 <div class="wrap">
-                    <p class="eyebrow"><b>05</b> {{ copy.objectives }}</p>
+                    <p class="eyebrow"><b>{{ numbers.objectives }}</b> {{ copy.objectives }}</p>
                     <h2 id="about-objectives-title" class="about-section-title">{{ copy.objectives }}</h2>
                     <ol v-if="objectives.length" class="goals about-goals">
                         <li v-for="(objective, index) in objectives" :key="objective.key || objective.id || index">
@@ -174,7 +178,7 @@ const anchors = computed(() => [
 
             <section id="achievements" class="sec about-achievements" aria-labelledby="about-achievements-title">
                 <div class="wrap">
-                    <p class="eyebrow"><b>06</b> {{ copy.achievements }}</p>
+                    <p class="eyebrow"><b>{{ numbers.achievements }}</b> {{ copy.achievements }}</p>
                     <h2 id="about-achievements-title" class="about-section-title">{{ copy.achievements }}</h2>
                     <p class="fine">{{ copy.goalsIntro }}</p>
                     <div v-if="achievements.length" class="about-pillars">
@@ -188,7 +192,7 @@ const anchors = computed(() => [
 
             <section id="board" class="sec about-board" aria-labelledby="about-board-title">
                 <div class="wrap">
-                    <p class="eyebrow"><b>07</b> {{ copy.board }}</p>
+                    <p class="eyebrow"><b>{{ numbers.board }}</b> {{ copy.board }}</p>
                     <h2 id="about-board-title" class="about-section-title">{{ copy.board }}</h2>
                     <div v-if="board.length" class="about-board__grid">
                         <article v-for="(member, index) in board" :key="member.key || member.id || index" class="panel about-member">

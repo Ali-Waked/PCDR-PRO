@@ -171,7 +171,9 @@ test('first hero Swiper renders CMS media and keeps its empty state, controls an
         'class="pp"',
         'class="bars"',
         'role="group"',
-        "setInterval(() => show(current.value + 1), 6500)",
+        'setInterval(() => {',
+        'void show(current.value + 1)',
+        '}, 6500)',
         '@touchstart.passive="onTouchStart"',
         '@keydown="onKeydown"',
     ]) {
@@ -194,7 +196,7 @@ test('first hero Swiper renders CMS media and keeps its empty state, controls an
 
     const css = source('resources/css/pcdr-prototype.css')
     for (const needle of [
-        '.pcdr-prototype .hero__image{position:absolute;inset:0;z-index:0;inline-size:100%;block-size:100%;object-fit:cover;object-position:center}',
+        '.pcdr-prototype .hero__image{position:absolute;inset:0;z-index:0;inline-size:100%;block-size:100%;object-fit:cover;object-position:center;backface-visibility:hidden;transform:translateZ(0)}',
         '.pcdr-prototype .hero__image-fallback',
         '.pcdr-prototype .bars button[aria-current="true"]',
         'min-height:clamp(520px,78vh,720px)',
@@ -217,4 +219,27 @@ test('useHomepageContent exposes visibility-aware ordered sections', () => {
     assert.equal(content.visibleSection('early')?.key, 'early')
     assert.equal(content.visibleSection('hidden'), null)
     assert.equal(content.isVisibleSection({ key: 'draft', status: 'draft' }), false)
+})
+
+test('useHomepageContent honours backend order and exposes shared visible numbering', () => {
+    const content = useHomepageContent([
+        { key: 'hero', order: 0 },
+        { key: 'ticker', order: 1 },
+        { key: 'news', order: 2, sortOrder: 99, status: 'draft' },
+        { key: 'albums', order: 3, sortOrder: 50 },
+        { key: 'impact', order: 4, sortOrder: 1 },
+        { key: 'about', order: 5 },
+        { key: 'stories', order: 6 },
+        { key: 'footer', order: 7 },
+    ])
+
+    assert.deepEqual(content.orderedSections().map((section) => section.key), [
+        'hero', 'ticker', 'albums', 'impact', 'about', 'stories', 'footer',
+    ])
+    assert.equal(content.sectionNumber('albums'), '01')
+    assert.equal(content.sectionNumber('impact'), '02')
+    assert.equal(content.sectionNumber('about'), '03')
+    assert.equal(content.sectionNumber('stories'), '04')
+    assert.equal(content.sectionNumber('news'), '')
+    assert.equal(content.sectionNumber('hero'), '')
 })

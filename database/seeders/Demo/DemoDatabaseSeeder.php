@@ -7,6 +7,7 @@ namespace Database\Seeders\Demo;
 use App\Support\DemoSeedManifest;
 use Database\Seeders\CmsRolesSeeder;
 use Database\Seeders\EmailTemplatesSeeder;
+use Database\Seeders\HeroMediaRepairSeeder;
 use Database\Seeders\HomepageContentSeeder;
 use Database\Seeders\HomepagePrototypeContentSeeder;
 use Database\Seeders\RedesignHomepageContentSeeder;
@@ -33,10 +34,7 @@ final class DemoDatabaseSeeder extends Seeder
 
         $manifest = app(DemoSeedManifest::class);
 
-        Artisan::call('pcdr:permissions:sync', [
-            '--force' => true,
-            '--no-interaction' => true,
-        ]);
+        Artisan::call('pcdr:permissions:sync');
 
         $this->call(CmsRolesSeeder::class);
         $this->call(SiteSettingsSeeder::class);
@@ -52,6 +50,7 @@ final class DemoDatabaseSeeder extends Seeder
         $this->call(DemoSettingsSeeder::class);
         $this->call(DemoContentSeeder::class);
         $this->call(DemoAchievementsSeeder::class);
+        $this->call(DemoSuccessStoriesSeeder::class);
         $this->call(DemoEngagementSeeder::class);
         $this->call(DemoComplaintsSeeder::class);
         $this->call(DemoDirectorySeeder::class);

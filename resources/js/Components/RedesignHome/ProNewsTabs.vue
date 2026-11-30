@@ -25,7 +25,7 @@ const chrome = computed(() => (locale.value === 'ar' ? {
 }))
 
 const section = computed(() => content.section('news'))
-const eyebrow = computed(() => content.text(section.value, 'eyebrow'))
+const eyebrow = computed(() => content.sectionNumber('news') || content.text(section.value, 'eyebrow'))
 const heading = computed(() => content.text(section.value, 'title'))
 
 const tabs = computed(() => TAB_KEYS

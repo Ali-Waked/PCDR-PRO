@@ -1,4 +1,5 @@
 import { computed, toValue } from 'vue'
+import { isVisibleSection, sectionNumber } from '../Support/sectionNumbering.js'
 
 /**
  * Reads CMS-provided homepage sections and items without inventing content.
@@ -31,12 +32,8 @@ export function useHomepageContent(sectionsSource) {
     }
 
     function sortOrder(record) {
-        const value = Number(record?.sortOrder ?? record?.sort_order ?? 0)
+        const value = Number(record?.order ?? record?.sortOrder ?? record?.sort_order ?? 0)
         return Number.isFinite(value) ? value : 0
-    }
-
-    function isVisibleSection(value) {
-        return Boolean(value) && value.status !== 'draft' && value.enabled !== false
     }
 
     function visibleSections() {
@@ -49,7 +46,17 @@ export function useHomepageContent(sectionsSource) {
     }
 
     function orderedSections() {
-        return [...visibleSections()].sort((first, second) => sortOrder(first) - sortOrder(second))
+        return visibleSections()
+            .map((value, index) => ({ value, index }))
+            .sort((first, second) => (
+                sortOrder(first.value) - sortOrder(second.value)
+                || first.index - second.index
+            ))
+            .map(({ value }) => value)
+    }
+
+    function numberForSection(key) {
+        return sectionNumber(sections.value, key)
     }
 
     function items(key, prefix = '') {
@@ -145,6 +152,7 @@ export function useHomepageContent(sectionsSource) {
         visibleSection,
         isVisibleSection,
         orderedSections,
+        sectionNumber: numberForSection,
         text,
         items,
         itemsByTab,

@@ -112,6 +112,13 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 $translation->setAttribute($field, $value);
             }
 
+            // Visible numbering is derived at render time. Retire only the old
+            // two-digit stored values, leaving CMS-authored descriptive copy.
+            $eyebrow = $translation->getAttribute('eyebrow');
+            if (is_string($eyebrow) && preg_match('/^\d{2}$/', trim($eyebrow)) === 1) {
+                $translation->setAttribute('eyebrow', null);
+            }
+
             if ($translation->isDirty()) {
                 $translation->save();
             }
@@ -199,13 +206,12 @@ final class HomepagePrototypeContentSeeder extends Seeder
             ],
             'areas' => [
                 'order' => 3,
-                'ar' => ['eyebrow' => '01', 'title' => 'مجالات عملنا', 'body' => 'محاور عملنا'],
-                'en' => ['eyebrow' => '01', 'title' => 'Our areas of work', 'body' => 'Our areas of work'],
+                'ar' => ['title' => 'مجالات عملنا', 'body' => 'محاور عملنا'],
+                'en' => ['title' => 'Our areas of work', 'body' => 'Our areas of work'],
             ],
             'news' => [
                 'order' => 4,
                 'ar' => [
-                    'eyebrow' => '02',
                     'title' => 'آخر الأخبار',
                     'tab_labels' => [
                         'news' => 'أخبار وأنشطة',
@@ -213,7 +219,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
                     ],
                 ],
                 'en' => [
-                    'eyebrow' => '02',
                     'title' => 'Latest news',
                     'tab_labels' => [
                         'news' => 'News and activities',
@@ -223,13 +228,12 @@ final class HomepagePrototypeContentSeeder extends Seeder
             ],
             'albums' => [
                 'order' => 5,
-                'ar' => ['eyebrow' => '03', 'title' => 'ألبوم الصور'],
-                'en' => ['eyebrow' => '03', 'title' => 'Photo album'],
+                'ar' => ['title' => 'ألبوم الصور'],
+                'en' => ['title' => 'Photo album'],
             ],
             'about' => [
                 'order' => 6,
                 'ar' => [
-                    'eyebrow' => '04',
                     'title' => 'رسالتنا ورؤيتنا',
                     'tab_labels' => [
                         'mission' => 'رسالتنا',
@@ -238,7 +242,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
                     ],
                 ],
                 'en' => [
-                    'eyebrow' => '04',
                     'title' => 'Our mission and vision',
                     'tab_labels' => [
                         'mission' => 'Our mission',
@@ -249,8 +252,8 @@ final class HomepagePrototypeContentSeeder extends Seeder
             ],
             'stories' => [
                 'order' => 7,
-                'ar' => ['eyebrow' => '05', 'title' => 'قصص نجاح'],
-                'en' => ['eyebrow' => '05', 'title' => 'Success stories'],
+                'ar' => ['title' => 'قصص نجاح'],
+                'en' => ['title' => 'Success stories'],
             ],
             'footer' => [
                 'order' => 8,

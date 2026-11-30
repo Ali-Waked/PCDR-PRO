@@ -13,7 +13,7 @@ const content = useHomepageContent(() => props.sections)
 const albumSection = computed(() => content.section('albums'))
 const photoLabel = computed(() => locale.value === 'ar' ? 'صورة' : 'photos')
 
-const eyebrow = computed(() => content.text(albumSection.value, 'eyebrow'))
+const eyebrow = computed(() => content.sectionNumber('albums') || content.text(albumSection.value, 'eyebrow'))
 const heading = computed(() => content.text(albumSection.value, 'title'))
 
 const GRADIENTS = ['g1', 'g2', 'g3', 'g4', 'g5']

@@ -13,6 +13,7 @@ defineOptions({
         titleKey: 'ui.board_page.form_term',
         subtitleKey: 'ui.board_page.form_term_subtitle',
         eyebrowKey: 'ui.admin_nav.board',
+        showHeader: false,
     }, () => page),
 })
 

@@ -16,6 +16,7 @@ defineOptions({
         titleKey: 'ui.board_page.terms_title',
         subtitleKey: 'ui.board_page.terms_subtitle',
         eyebrowKey: 'ui.admin_nav.board',
+        showHeader: false,
     }, () => page),
 })
 
