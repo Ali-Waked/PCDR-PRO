@@ -481,8 +481,12 @@ function previewStyle() {
     overflow: hidden;
     border-radius: var(--pc-radius);
     background-color: var(--pc-navy);
-    background-image: linear-gradient(120deg, rgb(0 0 0 / 55%), rgb(0 0 0 / 10%));
-    color: #fff;
+    background-image: linear-gradient(
+        120deg,
+        color-mix(in srgb, var(--pcdr-navy-900) 55%, transparent),
+        color-mix(in srgb, var(--pcdr-navy-900) 10%, transparent)
+    );
+    color: var(--pcdr-white);
 }
 
 .hero-preview::before {
@@ -508,7 +512,7 @@ function previewStyle() {
     justify-self: start;
     padding: 4px 10px;
     border-radius: 999px;
-    background: rgb(255 255 255 / 20%);
+    background: color-mix(in srgb, var(--pcdr-white) 20%, transparent);
     font-size: 0.75rem;
 }
 
@@ -540,7 +544,7 @@ function previewStyle() {
     inset-inline-start: 16px;
     padding: 5px 9px;
     border-radius: 8px;
-    background: rgb(0 0 0 / 55%);
+    background: color-mix(in srgb, var(--pcdr-navy-900) 55%, transparent);
     font-size: 0.75rem;
 }
 

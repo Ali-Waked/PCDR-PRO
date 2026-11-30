@@ -84,10 +84,10 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 <style scoped>
 .pc-footer-video-preview__frame {
     overflow: hidden;
-    border: 1px solid rgba(62, 81, 114, 0.22);
+    border: 1px solid var(--pcdr-id-form-border);
     border-radius: 12px;
-    background: #0b1220;
-    box-shadow: 0 10px 26px rgba(8, 13, 26, 0.14);
+    background: var(--pcdr-id-brand-navy-deep);
+    box-shadow: var(--pcdr-id-shadow-sm);
 }
 
 .pc-footer-video-preview__frame iframe {

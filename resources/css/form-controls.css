@@ -1,0 +1,525 @@
+/* PCDR dashboard/auth form-control design system.
+ *
+ * One authoritative stylesheet for text, search, number, date/time, file,
+ * textarea, select, multi-select, checkbox, radio, switch, editor and validation
+ * states. It consumes only the semantic --pcdr-id-form-* tokens declared in
+ * pcdr-identity-tokens.css, so light/dark and RTL/LTR are handled in one place.
+ * Public-site styles are untouched: every selector is scoped to dashboard,
+ * auth or a teleported dashboard overlay.
+ */
+
+:where(.pc-app, .pc-auth, .pc-modal, .pc-confirm, .pc-selection__panel--dashboard, .pc-selection__panel--auth) {
+    --pcdr-form-surface: var(--pcdr-id-form-surface);
+    --pcdr-form-surface-hover: var(--pcdr-id-form-surface-hover);
+    --pcdr-form-surface-readonly: var(--pcdr-id-form-surface-readonly);
+    --pcdr-form-surface-disabled: var(--pcdr-id-form-surface-disabled);
+    --pcdr-form-border: var(--pcdr-id-form-border);
+    --pcdr-form-border-hover: var(--pcdr-id-form-border-hover);
+    --pcdr-form-focus: var(--pcdr-id-form-focus);
+    --pcdr-form-focus-ring: var(--pcdr-id-form-focus-ring);
+    --pcdr-form-text: var(--pcdr-id-form-text);
+    --pcdr-form-placeholder: var(--pcdr-id-form-placeholder);
+    --pcdr-form-disabled-text: var(--pcdr-id-form-disabled-text);
+    --pcdr-form-invalid: var(--pcdr-id-form-invalid);
+    --pcdr-form-invalid-surface: var(--pcdr-id-form-invalid-surface);
+    --pcdr-form-selected: var(--pcdr-id-form-selected);
+    --pcdr-form-selected-contrast: var(--pcdr-id-form-selected-contrast);
+    --pcdr-form-selected-soft: var(--pcdr-id-form-selected-soft);
+    --pcdr-form-accent: var(--pcdr-id-form-accent);
+    --pcdr-form-accent-soft: var(--pcdr-id-form-accent-soft);
+    --pcdr-form-sand-soft: var(--pcdr-id-form-sand-soft);
+    --pcdr-form-radius: var(--pcdr-id-form-radius);
+    --pcdr-form-shadow: var(--pcdr-id-form-shadow);
+    --pcdr-form-shadow-strong: var(--pcdr-id-shadow-lg);
+    --pcdr-form-scrim: var(--pcdr-id-surface-scrim);
+    color-scheme: var(--pcdr-id-color-scheme);
+}
+
+/* Text, email, password, number, search, date, time, select and textarea. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+    textarea,
+    select,
+    .pcdr-input,
+    .pc-input,
+    .cms-input,
+    .input,
+    .pcdr-form-control,
+    .pc-select,
+    .pcdr-select,
+    .cms-select,
+    .select,
+    .pc-textarea,
+    .pcdr-textarea,
+    .cms-textarea,
+    .textarea
+) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding-block: 10px;
+    padding-inline: 12px;
+    border: 1px solid var(--pcdr-form-border);
+    border-radius: var(--pcdr-form-radius);
+    background: var(--pcdr-form-surface);
+    box-shadow: var(--pcdr-form-shadow);
+    color: var(--pcdr-form-text);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+    textarea,
+    select,
+    .pcdr-input,
+    .pc-input,
+    .cms-input,
+    .input,
+    .pcdr-form-control,
+    .pc-select,
+    .pcdr-select,
+    .cms-select,
+    .select,
+    .pc-textarea,
+    .pcdr-textarea,
+    .cms-textarea,
+    .textarea
+)::placeholder {
+    color: var(--pcdr-form-placeholder);
+    opacity: 1;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(textarea, .pc-textarea, .pcdr-textarea, .cms-textarea, .textarea) {
+    min-block-size: 118px;
+    resize: vertical;
+    line-height: 1.65;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input[type='date'], input[type='datetime-local'], input[type='month'], input[type='time'], input[type='week']) {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Firefox does not resolve the two-value padding-inline shorthand. Custom
+   properties keep the minifier from folding these logical longhands back into
+   that shorthand; the importance flag beats the broad base-control selector. */
+html .pc-app :is(.pc-search, .pdd-toolbar .pc-field) input {
+    --pcdr-form-search-start: 38px;
+    --pcdr-form-search-end: 12px;
+    padding-inline-start: var(--pcdr-form-search-start) !important;
+    padding-inline-end: var(--pcdr-form-search-end) !important;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+    textarea,
+    select,
+    .pcdr-input,
+    .pc-input,
+    .cms-input,
+    .input,
+    .pcdr-form-control,
+    .pc-select,
+    .pcdr-select,
+    .cms-select,
+    .select,
+    .pc-textarea,
+    .pcdr-textarea,
+    .cms-textarea,
+    .textarea
+):hover:not(:disabled):not([aria-disabled='true']) {
+    border-color: var(--pcdr-form-border-hover);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+    textarea,
+    select,
+    .pcdr-input,
+    .pc-input,
+    .cms-input,
+    .input,
+    .pcdr-form-control,
+    .pc-select,
+    .pcdr-select,
+    .cms-select,
+    .select,
+    .pc-textarea,
+    .pcdr-textarea,
+    .cms-textarea,
+    .textarea
+):focus {
+    outline: 0;
+    border-color: var(--pcdr-form-focus);
+    box-shadow: 0 0 0 3px var(--pcdr-form-focus-ring);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+    textarea,
+    select,
+    .pcdr-input,
+    .pc-input,
+    .cms-input,
+    .input,
+    .pcdr-form-control,
+    .pc-select,
+    .pcdr-select,
+    .cms-select,
+    .select,
+    .pc-textarea,
+    .pcdr-textarea,
+    .cms-textarea,
+    .textarea
+):disabled,
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+    textarea,
+    select,
+    .pcdr-input,
+    .pc-input,
+    .cms-input,
+    .input,
+    .pcdr-form-control,
+    .pc-select,
+    .pcdr-select,
+    .cms-select,
+    .select,
+    .pc-textarea,
+    .pcdr-textarea,
+    .cms-textarea,
+    .textarea
+)[aria-disabled='true'] {
+    background: var(--pcdr-form-surface-disabled);
+    box-shadow: none;
+    color: var(--pcdr-form-disabled-text);
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+    textarea,
+    select,
+    .pcdr-input,
+    .pc-input,
+    .cms-input,
+    .input,
+    .pcdr-form-control,
+    .pc-select,
+    .pcdr-select,
+    .cms-select,
+    .select,
+    .pc-textarea,
+    .pcdr-textarea,
+    .cms-textarea,
+    .textarea
+):read-only:not(:disabled) {
+    background: var(--pcdr-form-surface-readonly);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    input[aria-invalid='true'],
+    textarea[aria-invalid='true'],
+    select[aria-invalid='true'],
+    .pcdr-input[aria-invalid='true'],
+    .pc-input[aria-invalid='true'],
+    .input[aria-invalid='true'],
+    .pc-select[aria-invalid='true'],
+    .pcdr-select[aria-invalid='true'],
+    .cms-select[aria-invalid='true'],
+    .select[aria-invalid='true'],
+    .pc-textarea[aria-invalid='true'],
+    .pcdr-textarea[aria-invalid='true'],
+    .cms-textarea[aria-invalid='true'],
+    .textarea[aria-invalid='true'],
+    .is-invalid
+) {
+    border-color: var(--pcdr-form-invalid);
+    background: var(--pcdr-form-invalid-surface);
+}
+
+/* File controls keep the native picker behaviour but adopt the same shell. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input[type='file'], .pc-input[type='file'], .pcdr-input[type='file']) {
+    padding-block: 8px;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input[type='file'], .pc-input[type='file'], .pcdr-input[type='file'])::file-selector-button {
+    margin-inline-end: 10px;
+    padding: 6px 10px;
+    border: 1px solid var(--pcdr-form-border);
+    border-radius: calc(var(--pcdr-form-radius) - 3px);
+    background: var(--pcdr-form-sand-soft);
+    box-shadow: none;
+    color: var(--pcdr-form-text);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input[type='file'], .pc-input[type='file'], .pcdr-input[type='file'])::file-selector-button:hover {
+    background: var(--pcdr-form-surface-hover);
+    border-color: var(--pcdr-form-border-hover);
+}
+
+/* Checkboxes and radios. The same tokens drive native and appearance-none
+   rendering, so validation and v-model behaviour stay untouched. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    .pc-check,
+    .pc-toggle,
+    .pc-checkbox,
+    .pcdr-check-control,
+    .checkbox-row
+) {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-inline-size: 0;
+    color: var(--pcdr-form-text);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input[type='checkbox'], input[type='radio']) {
+    appearance: none;
+    flex: 0 0 auto;
+    position: relative;
+    display: inline-grid;
+    place-content: center;
+    inline-size: 18px;
+    block-size: 18px;
+    margin: 0;
+    border: 1.5px solid var(--pcdr-form-border-hover);
+    background: var(--pcdr-form-surface);
+    box-shadow: var(--pcdr-form-shadow);
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox'] {
+    border-radius: 5px;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio'] {
+    border-radius: 50%;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']::before {
+    content: '';
+    inline-size: 9px;
+    block-size: 5px;
+    border-inline-start: 2px solid var(--pcdr-form-selected-contrast);
+    border-block-end: 2px solid var(--pcdr-form-selected-contrast);
+    transform: rotate(-45deg) scale(0);
+    transition: transform 140ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']::before {
+    content: '';
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--pcdr-form-selected-contrast);
+    transform: scale(0);
+    transition: transform 140ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']:checked,
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']:checked {
+    border-color: var(--pcdr-form-selected);
+    background: var(--pcdr-form-selected);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']:checked::before,
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']:checked::before {
+    transform: rotate(-45deg) scale(1);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']:checked::before {
+    transform: scale(1);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']:disabled,
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']:disabled {
+    background: var(--pcdr-form-surface-disabled);
+    border-color: var(--pcdr-form-border);
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']:focus-visible,
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']:focus-visible {
+    outline: 3px solid var(--pcdr-form-focus);
+    outline-offset: 2px;
+}
+
+/* Toggle switches reuse the checkbox input and keep its checked semantics. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox'] {
+    inline-size: 38px;
+    block-size: 22px;
+    border: 0;
+    border-radius: var(--pcdr-id-radius-pill);
+    background: var(--pcdr-form-surface-disabled);
+    box-shadow: inset 0 0 0 1px var(--pcdr-form-border);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox']::before {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    inline-size: 17px;
+    block-size: 17px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--pcdr-form-surface);
+    box-shadow: var(--pcdr-form-shadow);
+    transform: none;
+    transition: inset-inline-start 160ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox']:checked {
+    border-color: transparent;
+    background: var(--pcdr-form-accent);
+    box-shadow: none;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox']:checked::before {
+    inset-inline-start: calc(100% - 19px);
+    transform: none;
+}
+
+/* Labels, hints and validation copy. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    .pc-label,
+    .pcdr-label,
+    .pcdr-form-label,
+    .cms-label,
+    .pc-field > label,
+    .pc-selection__label
+) {
+    display: block;
+    margin-block-end: 7px;
+    color: var(--pcdr-form-text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pcdr-check-label {
+    color: var(--pcdr-form-text);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    .pc-hint,
+    .pc-field__hint,
+    .pc-selection__hint,
+    .pc-required,
+    .text-muted
+) {
+    color: var(--pcdr-form-placeholder);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    .pc-required,
+    .pc-error,
+    .pcdr-form-error,
+    .pc-selection__label span,
+    .text-danger
+) {
+    color: var(--pcdr-form-invalid);
+}
+
+/* Selection system alignment: the existing DOM and keyboard contract stay. */
+html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth) .pc-selection__trigger {
+    min-block-size: 44px;
+    padding-inline: 12px 36px;
+    border-color: var(--pcdr-form-border);
+    border-radius: var(--pcdr-form-radius);
+    box-shadow: var(--pcdr-form-shadow);
+    color: var(--pcdr-form-text);
+}
+
+html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth).is-open .pc-selection__trigger,
+html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth) .pc-selection__trigger:focus-visible {
+    border-color: var(--pcdr-form-focus);
+    box-shadow: 0 0 0 3px var(--pcdr-form-focus-ring);
+}
+
+html .pc-app :is(.pc-selection--dashboard, .pc-selection--auth).is-invalid .pc-selection__trigger {
+    border-color: var(--pcdr-form-invalid);
+    background: var(--pcdr-form-invalid-surface);
+}
+
+/* Rich text editors are form surfaces too. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(.pc-editor, .pc-rte) {
+    border-color: var(--pcdr-form-border);
+    border-radius: var(--pcdr-form-radius);
+    background: var(--pcdr-form-surface);
+    box-shadow: var(--pcdr-form-shadow);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(.pc-editor, .pc-rte):focus-within {
+    border-color: var(--pcdr-form-focus);
+    box-shadow: 0 0 0 3px var(--pcdr-form-focus-ring);
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(.pc-editor, .pc-rte).has-error {
+    border-color: var(--pcdr-form-invalid);
+}
+
+/* Modal-level controls inherit the same shell even when teleported. */
+html .pc-app .pc-media-picker__backdrop {
+    background: var(--pcdr-form-scrim);
+}
+
+html .pc-app .pc-media-picker__panel {
+    background: var(--pcdr-form-surface);
+    box-shadow: var(--pcdr-form-shadow-strong);
+}
+
+html .pc-app .pc-media-picker__item.is-selected {
+    border-color: var(--pcdr-form-accent);
+    background: var(--pcdr-form-accent-soft);
+}
+
+@media (max-width: 639px) {
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+        input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+        textarea,
+        select,
+        .pcdr-input,
+        .pc-input,
+        .cms-input,
+        .input,
+        .pcdr-form-control,
+        .pc-select,
+        .pcdr-select,
+        .cms-select,
+        .select,
+        .pc-textarea,
+        .pcdr-textarea,
+        .cms-textarea,
+        .textarea
+    ) {
+        min-block-size: 46px;
+        font-size: 16px;
+    }
+
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox'] {
+        min-block-size: 22px;
+        font-size: inherit;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input, textarea, select, .pcdr-input, .pc-input, .pc-select, .pc-textarea),
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']::before,
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']::before,
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox']::before {
+        transition: none;
+    }
+}

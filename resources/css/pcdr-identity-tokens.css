@@ -138,6 +138,29 @@
     --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, var(--pcdr-navy-900) 14%, transparent);
     --pcdr-id-notify-scrollbar: color-mix(in srgb, var(--pcdr-id-action) 45%, var(--pcdr-id-border));
 
+    /* Dashboard form controls — official palette stays Navy/Teal/Sand/Beige. */
+    --pcdr-id-form-surface: var(--pcdr-id-surface);
+    --pcdr-id-form-surface-hover: color-mix(in srgb, var(--pcdr-id-brand-sand) 8%, var(--pcdr-id-surface));
+    --pcdr-id-form-surface-readonly: color-mix(in srgb, var(--pcdr-id-brand-sand) 12%, var(--pcdr-id-surface));
+    --pcdr-id-form-surface-disabled: var(--pcdr-id-surface-sunken);
+    --pcdr-id-form-border: var(--pcdr-id-border-strong);
+    --pcdr-id-form-border-hover: color-mix(in srgb, var(--pcdr-id-brand-navy) 35%, var(--pcdr-id-border));
+    --pcdr-id-form-focus: var(--pcdr-id-brand-navy);
+    --pcdr-id-form-focus-ring: color-mix(in srgb, var(--pcdr-id-brand-navy) 22%, transparent);
+    --pcdr-id-form-text: var(--pcdr-id-text);
+    --pcdr-id-form-placeholder: var(--pcdr-id-text-muted);
+    --pcdr-id-form-disabled-text: var(--pcdr-id-text-muted);
+    --pcdr-id-form-invalid: var(--pcdr-id-state-danger);
+    --pcdr-id-form-invalid-surface: var(--pcdr-id-state-danger-surface);
+    --pcdr-id-form-valid: var(--pcdr-id-state-success);
+    --pcdr-id-form-selected: var(--pcdr-id-brand-navy);
+    --pcdr-id-form-selected-contrast: var(--pcdr-id-text-inverse);
+    --pcdr-id-form-selected-soft: var(--pcdr-id-brand-navy-soft);
+    --pcdr-id-form-accent: var(--pcdr-id-action);
+    --pcdr-id-form-accent-soft: var(--pcdr-id-surface-teal);
+    --pcdr-id-form-sand-soft: var(--pcdr-id-surface-accent);
+    --pcdr-id-form-radius: var(--pcdr-id-radius-md);
+    --pcdr-id-form-shadow: 0 1px 2px color-mix(in srgb, var(--pcdr-navy-900) 8%, transparent);
 }
 
 /* Explicit dark preference plus legacy html.dark compatibility. */
@@ -201,6 +224,11 @@ html.dark {
     --pcdr-id-notify-scrim: color-mix(in srgb, black 42%, transparent);
     --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, black 42%, transparent);
 
+    --pcdr-id-form-focus: color-mix(in srgb, var(--pcdr-white) 70%, var(--pcdr-navy));
+    --pcdr-id-form-focus-ring: color-mix(in srgb, var(--pcdr-white) 26%, transparent);
+    --pcdr-id-form-selected: color-mix(in srgb, var(--pcdr-white) 70%, var(--pcdr-navy));
+    --pcdr-id-form-selected-contrast: var(--pcdr-navy-900);
+    --pcdr-id-form-shadow: 0 1px 2px color-mix(in srgb, black 32%, transparent);
 }
 
 /* System preference applies only when the visitor has not chosen an explicit
@@ -265,6 +293,11 @@ html.dark {
         --pcdr-id-notify-scrim: color-mix(in srgb, black 42%, transparent);
         --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, black 42%, transparent);
 
+        --pcdr-id-form-focus: color-mix(in srgb, var(--pcdr-white) 70%, var(--pcdr-navy));
+        --pcdr-id-form-focus-ring: color-mix(in srgb, var(--pcdr-white) 26%, transparent);
+        --pcdr-id-form-selected: color-mix(in srgb, var(--pcdr-white) 70%, var(--pcdr-navy));
+        --pcdr-id-form-selected-contrast: var(--pcdr-navy-900);
+        --pcdr-id-form-shadow: 0 1px 2px color-mix(in srgb, black 32%, transparent);
     }
 }
 
@@ -332,4 +365,9 @@ html.light {
     --pcdr-id-notify-scrim: color-mix(in srgb, var(--pcdr-navy-900) 38%, transparent);
     --pcdr-id-notify-shadow: 0 12px 32px color-mix(in srgb, var(--pcdr-navy-900) 14%, transparent);
 
+    --pcdr-id-form-focus: var(--pcdr-id-brand-navy);
+    --pcdr-id-form-focus-ring: color-mix(in srgb, var(--pcdr-id-brand-navy) 22%, transparent);
+    --pcdr-id-form-selected: var(--pcdr-id-brand-navy);
+    --pcdr-id-form-selected-contrast: var(--pcdr-id-text-inverse);
+    --pcdr-id-form-shadow: 0 1px 2px color-mix(in srgb, var(--pcdr-navy-900) 8%, transparent);
 }

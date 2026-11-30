@@ -531,7 +531,7 @@ function statusLabel(status) {
     align-items: center;
     gap: 12px;
     padding: 8px;
-    border: 1px solid rgba(62, 81, 114, 0.16);
+    border: 1px solid var(--pcdr-id-form-border);
     border-radius: 12px;
 }
 

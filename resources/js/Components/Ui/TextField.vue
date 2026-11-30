@@ -22,7 +22,7 @@ const inputId = computed(() => `field-${props.name}-${generatedId}`)
 
 <template>
     <div>
-        <label class="pcdr-label" :for="inputId">
+        <label class="pcdr-label pcdr-form-label" :for="inputId">
             {{ label }}
             <span v-if="required" aria-hidden="true">*</span>
         </label>
@@ -36,11 +36,11 @@ const inputId = computed(() => `field-${props.name}-${generatedId}`)
             :inputmode="inputmode"
             :dir="dir"
             :disabled="disabled"
-            class="pcdr-input disabled:opacity-60"
+            class="pcdr-input pcdr-form-control disabled:opacity-60"
             :aria-invalid="error ? 'true' : 'false'"
             :aria-describedby="error ? `${inputId}-error` : undefined"
             @input="$emit('update:modelValue', $event.target.value)"
         />
-        <p v-if="error" :id="`${inputId}-error`" class="mt-1.5 text-sm text-danger" role="alert">{{ error }}</p>
+        <p v-if="error" :id="`${inputId}-error`" class="pcdr-form-error mt-1.5 text-sm text-danger" role="alert">{{ error }}</p>
     </div>
 </template>

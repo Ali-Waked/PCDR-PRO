@@ -357,10 +357,11 @@ final class UserManagementWorkflowTest extends TestCase
     public function test_search_inputs_share_logical_icon_padding_in_both_directions(): void
     {
         $css = (string) file_get_contents(base_path('resources/css/dashboard.css'));
+        $formControls = (string) file_get_contents(base_path('resources/css/form-controls.css'));
 
         $this->assertMatchesRegularExpression(
-            '/\.pc-search input\s*\{[^}]*padding-inline:\s*38px 12px/s',
-            $css,
+            '/html \.pc-app :is\(\.pc-search,\s*\.pdd-toolbar \.pc-field\) input\s*\{[^}]*--pcdr-form-search-start:\s*38px;[^}]*--pcdr-form-search-end:\s*12px;[^}]*padding-inline-start:\s*var\(--pcdr-form-search-start\)[^}]*padding-inline-end:\s*var\(--pcdr-form-search-end\)/s',
+            $formControls,
         );
         $this->assertMatchesRegularExpression(
             '/\.pc-nav-find input\s*\{[^}]*padding-inline:\s*38px 12px/s',
@@ -371,6 +372,7 @@ final class UserManagementWorkflowTest extends TestCase
             $css,
         );
         $this->assertStringNotContainsString("[dir='rtl'] .pc-search input", $css);
+        $this->assertStringNotContainsString("[dir='rtl'] .pc-search input", $formControls);
         $this->assertStringNotContainsString("[dir='rtl'] .pc-nav-find input", $css);
         $this->assertStringNotContainsString("[dir='rtl'] .pc-content-filters__search input", $css);
 

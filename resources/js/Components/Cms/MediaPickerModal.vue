@@ -231,15 +231,15 @@ function close() {
 
 <style scoped>
 .pc-media-picker { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 1rem; }
-.pc-media-picker__backdrop { position: absolute; inset: 0; background: rgba(8, 16, 30, 0.68); }
-.pc-media-picker__panel { position: relative; width: min(960px, 100%); max-height: min(86vh, 760px); overflow: auto; background: #fff; border-radius: 18px; box-shadow: 0 28px 80px rgba(8, 16, 30, 0.32); }
+.pc-media-picker__backdrop { position: absolute; inset: 0; background: var(--pcdr-id-surface-scrim); }
+.pc-media-picker__panel { position: relative; width: min(960px, 100%); max-height: min(86vh, 760px); overflow: auto; background: var(--pcdr-id-surface-modal); border-radius: 18px; box-shadow: var(--pcdr-id-shadow-lg); }
 .pc-media-picker__head, .pc-media-picker__foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; }
 .pc-media-picker__filters { display: flex; gap: .75rem; padding: 0 1.25rem 1rem; }
-.pc-media-picker__filters input, .pc-media-picker__filters select { min-width: 0; padding: .55rem .7rem; border: 1px solid rgba(62, 81, 114, .24); border-radius: 10px; }
+.pc-media-picker__filters input, .pc-media-picker__filters select { min-width: 0; padding: .55rem .7rem; border: 1px solid var(--pcdr-id-form-border); border-radius: 10px; }
 .pc-media-picker__filters input { flex: 1; }
 .pc-media-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .75rem; padding: 0 1.25rem 1rem; }
-.pc-media-picker__item { display: grid; gap: .4rem; padding: .5rem; border: 2px solid transparent; border-radius: 12px; background: #f7f8fb; cursor: pointer; text-align: start; }
-.pc-media-picker__item.is-selected { border-color: #71BCB7; background: #eef9f7; }
+.pc-media-picker__item { display: grid; gap: .4rem; padding: .5rem; border: 2px solid transparent; border-radius: 12px; background: var(--pcdr-id-form-surface-hover); cursor: pointer; text-align: start; }
+.pc-media-picker__item.is-selected { border-color: var(--pcdr-id-form-selected); background: var(--pcdr-id-form-accent-soft); }
 .pc-media-picker__item:disabled { opacity: .5; cursor: not-allowed; }
 .pc-media-picker__name { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-media-picker__pages, .pc-media-picker__actions { display: flex; align-items: center; gap: .5rem; }

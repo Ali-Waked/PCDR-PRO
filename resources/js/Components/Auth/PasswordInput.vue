@@ -24,7 +24,7 @@ const inputType = computed(() => revealed.value ? 'text' : 'password')
 
 <template>
     <div class="auth-password">
-        <label class="pcdr-label" :for="inputId">
+        <label class="pcdr-label pcdr-form-label" :for="inputId">
             {{ label }}
             <span v-if="required" aria-hidden="true">*</span>
         </label>
@@ -37,7 +37,7 @@ const inputType = computed(() => revealed.value ? 'text' : 'password')
                 :required="required"
                 :autocomplete="autocomplete"
                 :disabled="disabled"
-                class="pcdr-input disabled:opacity-60"
+                class="pcdr-input pcdr-form-control disabled:opacity-60"
                 :aria-invalid="error ? 'true' : 'false'"
                 :aria-describedby="error ? errorId : undefined"
                 @input="emit('update:modelValue', $event.target.value)"
@@ -52,6 +52,6 @@ const inputType = computed(() => revealed.value ? 'text' : 'password')
                 {{ revealed ? hideLabel : showLabel }}
             </button>
         </div>
-        <p v-if="error" :id="errorId" class="mt-1.5 text-sm text-danger" role="alert">{{ error }}</p>
+        <p v-if="error" :id="errorId" class="pcdr-form-error mt-1.5 text-sm text-danger" role="alert">{{ error }}</p>
     </div>
 </template>

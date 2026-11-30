@@ -672,9 +672,9 @@
 }
 
 .pc-theme-selector__option.is-selected {
-    border-color: var(--pc-teal);
-    background: var(--pc-teal-soft);
-    color: var(--pc-teal);
+    border-color: var(--pcdr-id-form-selected);
+    background: var(--pcdr-id-form-selected-soft);
+    color: var(--pcdr-id-form-selected);
     font-weight: 700;
 }
 
@@ -712,8 +712,8 @@
     display: none;
 }
 
-[dir='rtl'] .pc-theme-selector__option {
-    text-align: right;
+.pc-theme-selector__option {
+    text-align: start;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1085,53 +1085,8 @@
     min-inline-size: 0;
 }
 
-/* Inline editors use bare controls inside .pc-field / .pc-fieldset, so give
-   them the same base styling as the explicit .pc-input / .pc-select helpers. */
-.pc-form-grid .pc-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-.pc-form-grid .pc-fieldset > :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-    inline-size: 100%;
-    min-inline-size: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font: inherit;
-    font-size: 0.86rem;
-}
-
-.pc-form-grid .pc-field textarea,
-.pc-form-grid .pc-fieldset > textarea {
-    min-block-size: 90px;
-    resize: vertical;
-    line-height: 1.65;
-}
-
-.pc-form-grid .pc-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus,
-.pc-form-grid .pc-fieldset > :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus {
-    outline: none;
-    border-color: var(--pc-teal);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-teal-bright) 25%, transparent);
-}
-
-.pc-check,
-.pc-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    min-inline-size: 0;
-    font-size: 0.82rem;
-    cursor: pointer;
-}
-
-.pc-check input,
-.pc-toggle input {
-    flex: 0 0 auto;
-    inline-size: 17px;
-    block-size: 17px;
-    margin: 0;
-    accent-color: var(--pc-teal);
-}
+/* Shared control shape, states and focus treatment live in form-controls.css.
+   Layout-only rules remain here. */
 
 .pc-field--full {
     grid-column: 1 / -1;
@@ -1141,73 +1096,22 @@
     align-self: end;
 }
 
-.pc-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--pc-text);
-}
-
 .pc-label__optional {
     font-weight: 500;
-    color: var(--pc-muted);
+    color: var(--pcdr-id-form-placeholder);
     font-size: 0.72rem;
-}
-
-.pc-required {
-    color: var(--pc-danger);
-}
-
-.pc-input,
-.pc-select,
-.pc-textarea {
-    inline-size: 100%;
-    min-block-size: 42px;
-    padding: 10px 12px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font: inherit;
-    font-size: 0.86rem;
-    transition: border-color var(--motion-duration-fast), box-shadow var(--motion-duration-fast), background var(--motion-duration-fast);
-}
-
-.pc-textarea {
-    min-block-size: 118px;
-    resize: vertical;
-    line-height: 1.65;
-}
-
-.pc-input:focus,
-.pc-select:focus,
-.pc-textarea:focus {
-    outline: none;
-    border-color: var(--pc-teal);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-teal-bright) 25%, transparent);
-}
-
-.pc-input:disabled,
-.pc-select:disabled,
-.pc-textarea:disabled {
-    background: var(--pc-surface-2);
-    color: var(--pc-muted);
-    cursor: not-allowed;
-}
-
-.pc-input[aria-invalid='true'],
-.pc-select[aria-invalid='true'],
-.pc-textarea[aria-invalid='true'] {
-    border-color: var(--pc-danger);
 }
 
 .pc-hint {
     font-size: 0.72rem;
-    color: var(--pc-muted);
+    color: var(--pcdr-id-form-placeholder);
+}
+
 }
 
 .pc-error {
     font-size: 0.74rem;
-    color: var(--pc-danger);
+    color: var(--pcdr-id-form-invalid);
     font-weight: 600;
 }
 
@@ -1252,19 +1156,21 @@
     border-block-start: 1px solid var(--pc-border);
 }
 
-.pc-checkbox {
+.pc-check {
     display: inline-flex;
     align-items: flex-start;
-    gap: 9px;
-    font-size: 0.82rem;
-    cursor: pointer;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--pc-text);
+}
+
+.pc-check input[type='checkbox'] {
+    margin-block-start: 2px;
+    accent-color: var(--pc-teal);
 }
 
 .pc-checkbox input {
-    inline-size: 17px;
-    block-size: 17px;
     margin-block-start: 2px;
-    accent-color: var(--pc-teal);
 }
 
 .pc-tabs {
@@ -1365,18 +1271,6 @@
 
 .pc-search input {
     inline-size: 100%;
-    min-block-size: 38px;
-    padding-inline: 38px 12px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: 9px;
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font: inherit;
-    font-size: 0.82rem;
-}
-
-.pc-search input::placeholder {
-    color: var(--pc-placeholder);
 }
 
 .pc-toolbar__spacer {
@@ -3235,13 +3129,13 @@ html[lang='ar'] .pc-auth__heading h1 {
 
 .pc-auth .pcdr-input {
     min-block-size: 48px;
-    border-color: var(--auth-line);
-    border-radius: var(--auth-radius-control);
+    border-color: var(--pcdr-id-form-border);
+    border-radius: var(--pcdr-id-form-radius);
 }
 
 .pc-auth .pcdr-input:focus-visible {
-    border-color: var(--auth-teal-700);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-focus-ring) 28%, transparent);
+    border-color: var(--pcdr-id-form-focus);
+    box-shadow: 0 0 0 3px var(--pcdr-id-form-focus-ring);
 }
 
 .pc-auth__links button[type='submit'] {
@@ -4050,31 +3944,7 @@ html[lang='ar'] .auth-intro__region {
 }
 
 .pc-auth .pcdr-label {
-    display: block;
-    margin-block-end: 7px;
-    color: var(--pc-text);
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-.pc-auth .pcdr-input,
-.pc-auth .input {
-    inline-size: 100%;
-    min-block-size: 44px;
-    padding: 11px 13px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font: inherit;
-    font-size: 0.88rem;
-}
-
-.pc-auth .pcdr-input:focus,
-.pc-auth .input:focus {
-    outline: none;
-    border-color: var(--pc-teal);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-teal-bright) 25%, transparent);
+    color: var(--pcdr-id-form-text);
 }
 
 .pc-auth .btn {
@@ -4093,32 +3963,9 @@ html[lang='ar'] .auth-intro__region {
     cursor: pointer;
 }
 
-.pc-auth .checkbox-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 0.82rem;
-    color: var(--pc-text-soft);
-}
-
 /* ---------- Editorial workspace surfaces ---------- */
 
-.pc-app .pc-input[type='file'] {
-    padding: 9px 11px;
-    font-size: 0.78rem;
-}
-
-.pc-app .pc-input[type='file']::file-selector-button {
-    margin-inline-end: 10px;
-    padding: 6px 10px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: 7px;
-    background: var(--pc-surface-2);
-    color: var(--pc-text-soft);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
+/* File control shell and picker button come from form-controls.css. */
 
 .pc-token-list {
     display: flex;
@@ -4345,47 +4192,7 @@ html[lang='ar'] .auth-intro__region {
     padding: 20px;
 }
 
-.pc-app .pcdr-label,
-.pc-app .cms-label {
-    display: block;
-    margin-block-end: 7px;
-    color: var(--pc-text);
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-.pc-app .pcdr-input,
-.pc-app .pcdr-select,
-.pc-app .pcdr-textarea,
-.pc-app .cms-input,
-.pc-app .cms-select,
-.pc-app .cms-textarea {
-    inline-size: 100%;
-    min-block-size: 42px;
-    padding: 10px 12px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font-size: 0.86rem;
-    transition: border-color var(--motion-duration-fast), box-shadow var(--motion-duration-fast);
-}
-
-.pc-app .pcdr-input:focus,
-.pc-app .pcdr-select:focus,
-.pc-app .pcdr-textarea:focus,
-.pc-app .cms-input:focus,
-.pc-app .cms-select:focus,
-.pc-app .cms-textarea:focus {
-    outline: none;
-    border-color: var(--pc-teal);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-teal-bright) 25%, transparent);
-}
-
-.pc-app .pcdr-input[aria-invalid='true'],
-.pc-app .pcdr-select[aria-invalid='true'] {
-    border-color: var(--pc-danger);
-}
+/* Labels, fields and validation styling are owned by form-controls.css. */
 
 .pc-app .btn,
 .pc-app .btn-primary,
@@ -4588,53 +4395,16 @@ html[lang='ar'] .auth-intro__region {
 
 .pc-app .field > .label,
 .pc-app .label {
-    display: block;
-    color: var(--pc-text);
-    font-size: 0.76rem;
-    font-weight: 700;
-}
-
-.pc-app .input,
-.pc-app .textarea,
-.pc-app .select {
-    inline-size: 100%;
-    min-block-size: 42px;
-    padding: 10px 12px;
-    border: 1px solid var(--pc-border-strong);
-    border-radius: var(--pc-radius-sm);
-    background: var(--pc-surface);
-    color: var(--pc-text);
-    font: inherit;
-    font-size: 0.85rem;
-}
-
-.pc-app .textarea {
-    min-block-size: 120px;
-    resize: vertical;
-    line-height: 1.7;
-}
-
-.pc-app .input:focus,
-.pc-app .textarea:focus,
-.pc-app .select:focus {
-    outline: none;
-    border-color: var(--pc-teal);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-teal-bright) 25%, transparent);
-}
-
-.pc-app .input[aria-invalid='true'],
-.pc-app .textarea[aria-invalid='true'],
-.pc-app .select[aria-invalid='true'] {
-    border-color: var(--pc-danger);
+    color: var(--pcdr-id-form-text);
 }
 
 .pc-app .hint {
-    color: var(--pc-muted);
+    color: var(--pcdr-id-form-placeholder);
     font-size: 0.72rem;
 }
 
 .pc-app .error {
-    color: var(--pc-danger);
+    color: var(--pcdr-id-form-invalid);
     font-size: 0.74rem;
     font-weight: 650;
 }
@@ -4701,15 +4471,7 @@ html[lang='ar'] .auth-intro__region {
 }
 
 .pc-app .checkbox-row {
-    display: flex;
     align-items: flex-start;
-    gap: 8px;
-    color: var(--pc-text-soft);
-    font-size: 0.8rem;
-}
-
-.pc-app .checkbox-row input {
-    accent-color: var(--pc-teal);
 }
 
 .pc-app .media-picker__current,
@@ -5467,7 +5229,7 @@ html[lang='ar'] .auth-intro__region {
 }
 
 .pc-workflow-dialog__option input {
-    accent-color: var(--pc-teal);
+    accent-color: var(--pcdr-id-form-selected);
     flex: none;
 }
 
@@ -5714,9 +5476,9 @@ html.dark .pc-audit-page,
 
 .pc-audit-page .pcdr-input,
 .pc-audit-page .pc-audit-inline-filter select {
-    background: var(--audit-surface);
-    border-color: var(--audit-border-strong);
-    color: var(--audit-text);
+    background: var(--pcdr-id-form-surface);
+    border-color: var(--pcdr-id-form-border);
+    color: var(--pcdr-id-form-text);
 }
 
 .pc-audit-page .pc-table th,
@@ -5831,7 +5593,7 @@ html.dark .pc-audit-page,
 }
 
 .pc-audit-check input {
-    accent-color: var(--audit-teal);
+    accent-color: var(--pcdr-id-form-selected);
 }
 
 .pc-audit-chips {
@@ -7063,10 +6825,6 @@ html.dark .pc-audit-page,
     flex: 1 1 220px;
 }
 
-.pc-settings-image__actions .pc-input[type='file'] {
-    padding-block: 8px;
-}
-
 img.pc-avatar {
     object-fit: cover;
     inline-size: 34px;
@@ -7141,12 +6899,6 @@ img.pc-avatar {
 
     .pc-overview-hero__mark {
         display: none;
-    }
-
-    .pc-site-settings .pc-input,
-    .pc-site-settings .pc-textarea {
-        inline-size: 100%;
-        font-size: 16px;
     }
 
     .pc-settings-locale,
@@ -7353,24 +7105,7 @@ html .pc-app .pc-theme-selector__option:focus-visible {
     outline-offset: var(--pcdr-id-focus-offset);
 }
 
-html .pc-app .pc-input:focus,
-html .pc-app .pc-select:focus,
-html .pc-app .pc-textarea:focus,
-html .pc-app .pcdr-input:focus,
-html .pc-app .pcdr-select:focus,
-html .pc-app .pcdr-textarea:focus,
-html .pc-app .cms-input:focus,
-html .pc-app .cms-select:focus,
-html .pc-app .cms-textarea:focus,
-html .pc-app .input:focus,
-html .pc-app .textarea:focus,
-html .pc-app .select:focus,
-html .pc-app .pc-pillars-search input:focus,
-html .pc-auth .pcdr-input:focus,
-html .pc-auth .input:focus {
-    border-color: var(--pcdr-id-focus-ring);
-    box-shadow: 0 0 0 3px var(--pcdr-id-focus-halo);
-}
+/* Form focus is centralized in form-controls.css. */
 
 /* Tokenized overrides for previously hardcoded operational colors. */
 html .pc-app .btn-primary,

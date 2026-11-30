@@ -161,9 +161,9 @@ async function toggleSection(section, event) {
     display: grid;
     gap: 12px;
     padding: 14px;
-    border: 1px solid rgba(62, 81, 114, .16);
+    border: 1px solid var(--pcdr-id-form-border);
     border-radius: 14px;
-    background: #fff;
+    background: var(--pcdr-id-form-surface);
 }
 
 .homepage-settings__head,
@@ -186,7 +186,7 @@ async function toggleSection(section, event) {
     justify-content: space-between;
     gap: 8px;
     padding-block: 4px;
-    border-block-end: 1px solid rgba(62, 81, 114, .12);
+    border-block-end: 1px solid var(--pcdr-id-border-subtle);
 }
 
 .homepage-settings__stats dt,
@@ -196,6 +196,6 @@ async function toggleSection(section, event) {
 }
 
 .homepage-settings__stats dt {
-    color: rgba(62, 81, 114, .72);
+    color: var(--pcdr-id-form-placeholder);
 }
 </style>
