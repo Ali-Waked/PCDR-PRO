@@ -73,6 +73,7 @@ final class DeleteMedia
             'homepage_section_items' => ['media_id'],
             'gallery_album_images' => ['media_id'],
             'gallery_albums' => ['cover_media_id'],
+            'board_members' => ['photo_media_id'],
             'users' => ['avatar_media_id'],
         ];
 

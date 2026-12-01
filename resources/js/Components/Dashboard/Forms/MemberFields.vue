@@ -1,9 +1,10 @@
 <script setup>
+import { ref, watch } from 'vue'
 import CheckboxField from '../../Ui/CheckboxField.vue'
-import ContentMediaField from '../../Cms/ContentMediaField.vue'
 import RichTextEditor from '../../Cms/RichTextEditor.vue'
 import SelectField from '../../Ui/SelectField.vue'
 import TextField from '../../Ui/TextField.vue'
+import MemberPhotoField from './MemberPhotoField.vue'
 import { useLocale } from '../../../Composables/useLocale'
 
 const props = defineProps({
@@ -24,6 +25,18 @@ const termOptions = props.terms.map((term) => ({
 }))
 
 const languages = ['ar', 'en']
+
+const photoChoices = ref([...props.photoOptions])
+
+watch(() => props.photoOptions, (options) => {
+    photoChoices.value = [...options]
+})
+
+function addUploadedPhoto(media) {
+    if (! photoChoices.value.some((item) => String(item.id) === String(media.id))) {
+        photoChoices.value.push(media)
+    }
+}
 </script>
 
 <template>
@@ -44,7 +57,13 @@ const languages = ['ar', 'en']
 
         <fieldset class="pc-form-section">
             <legend class="pc-form-section__title">{{ t('ui.board_page.biography') }}</legend>
-            <ContentMediaField v-model="props.form.photo_media_id" :label="t('ui.board_page.photo')" :options="props.photoOptions" />
+            <MemberPhotoField
+                v-model="props.form.photo_media_id"
+                :label="t('ui.board_page.photo')"
+                :options="photoChoices"
+                :alt-text="props.form.translations.ar?.name || ''"
+                @uploaded="addUploadedPhoto"
+            />
             <div class="pc-board-translations">
                 <div v-for="code in languages" :key="code" class="pc-board-translation">
                     <h3>{{ t(`ui.board_page.language_${code}`) }}</h3>

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Board;
 
+use App\Actions\DeleteMedia;
 use App\Enums\BoardPosition;
+use App\Exceptions\MediaInUseException;
 use App\Models\BoardMember;
 use App\Models\BoardTerm;
+use App\Models\Media;
 use App\Services\AuditService;
 use App\Services\BoardCache;
 use App\Services\TranslationSaver;
@@ -25,6 +28,7 @@ final class SaveBoardMember
         private readonly AuditService $audit,
         private readonly BoardCache $cache,
         private readonly TranslationSaver $translations,
+        private readonly DeleteMedia $deleteMedia,
     ) {}
 
     /**
@@ -57,6 +61,7 @@ final class SaveBoardMember
         $translations = $this->mergeLocalizedColumns($data, $translations);
 
         $before = $member === null ? null : $this->snapshot($member);
+        $previousPhotoId = $member?->photo_media_id;
 
         $saved = DB::transaction(function () use ($member, $term, $data, $position, $translations): BoardMember {
             $attributes = [
@@ -114,6 +119,17 @@ final class SaveBoardMember
             $this->snapshot($saved),
         );
         $this->cache->flush();
+
+        if ($previousPhotoId !== null && (int) $previousPhotoId !== (int) $saved->photo_media_id) {
+            $previousPhoto = Media::query()->find($previousPhotoId);
+            if ($previousPhoto instanceof Media) {
+                try {
+                    $this->deleteMedia->handle($previousPhoto);
+                } catch (MediaInUseException) {
+                    // Keep the file when another record still references it.
+                }
+            }
+        }
 
         return $saved;
     }

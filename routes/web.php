@@ -580,6 +580,8 @@ Route::prefix('{locale}')
                         ->middleware('permission:board.create')->name('members.create');
                     Route::post('members', [BoardMemberController::class, 'store'])
                         ->middleware('permission:board.create')->name('members.store');
+                    Route::post('members/photo', [BoardMemberController::class, 'uploadPhoto'])
+                        ->middleware('permission:board.create')->name('members.photo');
                     Route::post('members/{term}/reorder', [BoardMemberController::class, 'reorder'])
                         ->middleware('permission:board.reorder')->name('members.reorder');
                     Route::get('members/{member}/edit', [BoardMemberController::class, 'edit'])

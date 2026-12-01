@@ -9,7 +9,29 @@ export function useI18n() {
     const direction = computed(() => page.props.direction || (locale.value === 'ar' ? 'rtl' : 'ltr'))
     const isRtl = computed(() => direction.value === 'rtl')
     const ui = computed(() => page.props.ui || {})
+    const dashboardUi = computed(() => page.props.translations?.ui || {})
     const nav = computed(() => page.props.nav || {})
+
+    function resolve(source, path) {
+        if (! source || typeof source !== 'object') {
+            return undefined
+        }
+
+        return path.split('.').reduce((value, key) => (
+            value && typeof value === 'object' ? value[key] : undefined
+        ), source)
+    }
+
+    function pick(candidates) {
+        for (const [source, path] of candidates) {
+            const value = resolve(source, path)
+            if (value !== undefined && value !== null && value !== '') {
+                return value
+            }
+        }
+
+        return undefined
+    }
 
     function t(key, fallback = '') {
         if (typeof key !== 'string' || key === '') {
@@ -20,17 +42,28 @@ export function useI18n() {
         let value
 
         if (parts[0] === 'ui') {
-            value = parts.length > 2
-                ? parts.slice(1).reduce((carry, part) => carry?.[part], ui.value)
-                : ui.value[parts.slice(1).join('.')]
+            const path = parts.slice(1).join('.')
+            value = pick([
+                [ui.value, path],
+                [dashboardUi.value, path],
+            ])
         } else if (parts[0] === 'nav') {
-            value = parts.length > 2
-                ? parts.slice(1).reduce((carry, part) => carry?.[part], nav.value)
-                : nav.value[parts.slice(1).join('.')]
+            const path = parts.slice(1).join('.')
+            value = pick([
+                [nav.value, path],
+                [ui.value, key],
+            ])
         } else if (parts.length > 1) {
-            value = parts.reduce((carry, part) => carry?.[part], page.props)
+            value = pick([
+                [page.props, key],
+                [ui.value, key],
+                [dashboardUi.value, key],
+            ])
         } else {
-            value = ui.value[key]
+            value = pick([
+                [ui.value, key],
+                [dashboardUi.value, key],
+            ])
         }
 
         return value ?? fallback ?? key

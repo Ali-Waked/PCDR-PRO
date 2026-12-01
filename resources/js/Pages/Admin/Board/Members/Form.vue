@@ -1,9 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AppLayout from '../../../../Layouts/AppLayout.vue'
 import CheckboxField from '../../../../Components/Ui/CheckboxField.vue'
-import ContentMediaField from '../../../../Components/Cms/ContentMediaField.vue'
+import MemberPhotoField from '../../../../Components/Dashboard/Forms/MemberPhotoField.vue'
 import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import RichTextEditor from '../../../../Components/Cms/RichTextEditor.vue'
 import SelectField from '../../../../Components/Ui/SelectField.vue'
@@ -82,9 +82,25 @@ const termOptions = computed(() => props.terms.map((item) => ({
     label: item.title ?? `${item.start_year}–${item.end_year}`,
 })))
 
-const photoOptions = computed(() => props.member?.photo
-    ? [{ id: props.member.photo.id, name: props.member.photo.alt ?? t('ui.board_page.photo'), url: props.member.photo.url }]
-    : [])
+const uploadedPhotos = ref([])
+
+const photoOptions = computed(() => {
+    const existing = props.member?.photo
+        ? [{ id: props.member.photo.id, name: props.member.photo.alt ?? t('ui.board_page.photo'), url: props.member.photo.url }]
+        : []
+
+    for (const media of uploadedPhotos.value) {
+        if (! existing.some((item) => String(item.id) === String(media.id))) {
+            existing.push(media)
+        }
+    }
+
+    return existing
+})
+
+function addUploadedPhoto(media) {
+    uploadedPhotos.value = [...uploadedPhotos.value, media]
+}
 
 const membersUrl = computed(() => localePath('/admin/board/members'))
 const formUrl = computed(() => props.member
@@ -140,7 +156,13 @@ function submit() {
                     <p class="pc-card__subtitle">{{ t('ui.board_page.biography_hint') }}</p>
                 </div>
                 <div class="pc-card__body pc-stack">
-                    <ContentMediaField v-model="form.photo_media_id" :label="t('ui.board_page.photo')" :options="photoOptions" />
+                    <MemberPhotoField
+                        v-model="form.photo_media_id"
+                        :label="t('ui.board_page.photo')"
+                        :options="photoOptions"
+                        :alt-text="form.translations.ar?.name || ''"
+                        @uploaded="addUploadedPhoto"
+                    />
                     <div class="pc-board-translations">
                         <div v-for="localeCode in ['ar', 'en']" :key="localeCode" class="pc-board-translation">
                             <h3>{{ t(`ui.board_page.language_${localeCode}`) }}</h3>

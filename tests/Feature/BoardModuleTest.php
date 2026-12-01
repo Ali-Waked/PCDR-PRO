@@ -13,6 +13,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AuditLog;
 use App\Models\BoardMember;
 use App\Models\BoardTerm;
+use App\Models\Media;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -20,10 +21,12 @@ use App\Services\AccessManagementService;
 use Database\Seeders\BoardSeeder;
 use Database\Seeders\CmsRolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -262,6 +265,25 @@ final class BoardModuleTest extends TestCase
 
         $this->assertSame(2, BoardMember::query()->forTerm($term->getKey())->count());
         $this->assertNotSame($first->slug, BoardMember::query()->forTerm($term->getKey())->whereKeyNot($first->getKey())->value('slug'));
+    }
+
+    public function test_member_photo_endpoint_stores_public_media_and_returns_its_id(): void
+    {
+        Storage::fake('public');
+        $editor = $this->userWithPermissions(self::ALL_BOARD_PERMISSIONS);
+
+        $response = $this->actingAs($editor)->postJson($this->adminRoute('members.photo'), [
+            'photo' => $this->memberPhotoUpload(),
+            'alt_text' => 'صورة عضو',
+        ]);
+
+        $response->assertOk()->assertJsonStructure(['id', 'url', 'alt']);
+
+        $media = Media::query()->findOrFail($response->json('id'));
+        $this->assertFalse((bool) $media->is_restricted);
+        $this->assertSame(config('website.uploads.public_disk'), $media->disk);
+        Storage::disk($media->disk)->assertExists($media->path);
+        $this->assertSame('صورة عضو', $media->t('alt_text', 'ar'));
     }
 
     public function test_publish_requires_documented_consent(): void
@@ -623,6 +645,20 @@ final class BoardModuleTest extends TestCase
         }
 
         return route('admin.board.'.$name, ['locale' => self::LOCALE, ...$parameters]);
+    }
+
+    private function memberPhotoUpload(string $name = 'member.png'): UploadedFile
+    {
+        $png = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAIAAAAiOjnJAAABeElEQVR42u3SMQ0AAAgEsXeENByhFRMMDE2q4HKpHjgXCTAWxsJYYCyMhbHAWBgLY4GxMBbGAmNhLIwFxsJYGAuMhbEwFhgLY2EsMBbGwlhgLIyFscBYGAtjgbEwFsYCY2EsjAXGwlgYC4yFsTAWGAtjYSwwFsbCWGAsjIWxwFgYC2OBsTAWxgJjYSyMBcbCWBgLjIWxMBYYC2NhLDAWxsJYYCyMhbHAWBgLY4GxMBbGAmNhLIyFsVTAWBgLY4GxMBbGAmNhLIwFxsJYGAuMhbEwFhgLY2EsMBbGwlhgLIyFscBYGAtjgbEwFsYCY2EsjAXGwlgYC4yFsTAWGAtjYSwwFsbCWGAsjIWxwFgYC2OBsTAWxgJjYSyMBcbCWBgLjIWxMBYYC2NhLDAWxsJYYCyMhbHAWBgLY4GxMBbGAmNhLIwFxsJYGAtjqYCxMBbGAmNhLIwFxsJYGAuMhbEwFhgLY2EsMBbGwlhgLIyFscBYGAtjgbH4ZgGB7OpBnQKsjQAAAABJRU5ErkJggg==',
+            true,
+        );
+        self::assertNotFalse($png);
+
+        /** @var UploadedFile $file */
+        $file = UploadedFile::fake()->createWithContent($name, $png)->mimeType('image/png');
+
+        return $file;
     }
 
     /** @return list<array<string, mixed>> */

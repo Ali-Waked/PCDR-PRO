@@ -9,7 +9,7 @@
     );
 @endphp
 
-@if (! $authSurfaceRoute && app()->environment('local') && config('app.debug'))
+@if (! $authSurfaceRoute && app()->environment('local') && config('app.debug') && request()->boolean('devtools'))
     <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
     <script>
         eruda.init();

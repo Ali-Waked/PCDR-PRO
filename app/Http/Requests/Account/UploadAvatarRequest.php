@@ -17,7 +17,7 @@ final class UploadAvatarRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'avatar' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048'],
+            'avatar' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048', 'dimensions:min_width=128,min_height=128'],
         ];
     }
 
@@ -28,6 +28,7 @@ final class UploadAvatarRequest extends FormRequest
             'avatar.required' => (string) __('ui.account_profile.avatar_invalid'),
             'avatar.file' => (string) __('ui.account_profile.avatar_invalid'),
             'avatar.mimetypes' => (string) __('ui.account_profile.avatar_invalid'),
+            'avatar.dimensions' => (string) __('ui.account_profile.avatar_invalid'),
             'avatar.max' => (string) __('ui.account_profile.avatar_too_large'),
         ];
     }

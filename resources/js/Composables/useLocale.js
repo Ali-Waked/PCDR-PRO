@@ -7,12 +7,37 @@ export function useLocale() {
     const direction = computed(() => page.props.direction || (locale.value === 'ar' ? 'rtl' : 'ltr'))
     const isRtl = computed(() => direction.value === 'rtl')
     const strings = computed(() => page.props.translations?.ui ?? {})
+    const siteStrings = computed(() => page.props.ui ?? {})
+
+    function resolve(source, path) {
+        if (! source || typeof source !== 'object') {
+            return undefined
+        }
+
+        return path.split('.').reduce((value, key) => (
+            value && typeof value === 'object' ? value[key] : undefined
+        ), source)
+    }
 
     function t(path, fallback = '') {
-        return (
-            path.split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), strings.value) ??
-            fallback
-        )
+        if (typeof path !== 'string' || path === '') {
+            return fallback
+        }
+
+        // Dashboard strings live in `translations.ui` (`lang/{locale}/ui.php`)
+        // while older public-site strings live in `props.ui`. Callers use both
+        // the bare key and the historical `ui.` prefix, so both must resolve.
+        const key = path.startsWith('ui.') ? path.slice(3) : path
+        const sources = [strings.value, siteStrings.value]
+
+        for (const source of sources) {
+            const value = resolve(source, key)
+            if (value !== undefined && value !== null && value !== '') {
+                return value
+            }
+        }
+
+        return fallback
     }
 
     function localePath(path = '') {

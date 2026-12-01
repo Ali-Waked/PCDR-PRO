@@ -10,6 +10,7 @@ use App\Actions\Board\PublishBoardMember;
 use App\Actions\Board\ReorderBoardMembers;
 use App\Actions\Board\RestoreBoardMember;
 use App\Actions\Board\SaveBoardMember;
+use App\Actions\UploadMedia;
 use App\Enums\BoardPosition;
 use App\Enums\BoardStatus;
 use App\Http\Controllers\Controller;
@@ -20,8 +21,10 @@ use App\Http\Resources\Board\BoardMemberAdminResource;
 use App\Models\BoardMember;
 use App\Models\BoardTerm;
 use App\Services\BoardQueryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -85,6 +88,35 @@ final class BoardMemberController extends Controller
         }
 
         return $this->redirectAfterSave($locale, $request)->with('flash', ['success' => __('website.cms.saved')]);
+    }
+
+    /**
+     * Store a cropped member photo immediately so the dialog can reference the
+     * media id without uploading the whole member payload.
+     */
+    public function uploadPhoto(string $locale, Request $request, UploadMedia $uploadMedia): JsonResponse
+    {
+        Gate::authorize('create', BoardMember::class);
+
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=160,min_height=160'],
+            'alt_text' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $file = $request->file('photo');
+        abort_if(! $file instanceof UploadedFile, 422);
+
+        $alt = $validated['alt_text'] ?? null;
+        $media = $uploadMedia->handle($file, false, $request->user(), [
+            'ar' => ['alt_text' => $alt],
+            'en' => ['alt_text' => $alt],
+        ]);
+
+        return response()->json([
+            'id' => (int) $media->getKey(),
+            'url' => $media->url(),
+            'alt' => $media->t('alt_text', $locale),
+        ]);
     }
 
     public function edit(string $locale, BoardMember $member, BoardQueryService $boards): Response
