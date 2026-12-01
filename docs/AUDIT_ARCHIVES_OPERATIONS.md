@@ -2,30 +2,30 @@
 
 Status: implemented operator runbook
 Audience: platform operators, deployment engineers and on-call maintainers
-Applies to: `pcdr:audit:automation:check`, `GenerateAuditArchiveJob` and the audit archive UI
+Applies to: `GenerateAuditArchiveJob`, `pcdr:audit:cleanup-due` and the audit archive UI
 
 ## 1. Runtime model
 
-HTTP requests never generate archives. `POST /{locale}/admin/audit-archives` creates a durable `pending` row and dispatches `App\Jobs\GenerateAuditArchiveJob` to the `audit` queue. The same is true for automatic archiving: the scheduler only runs the lightweight due-check; it never builds a ZIP.
+HTTP requests never generate archives. `POST /{locale}/admin/audit-archives` creates a durable `pending` row and dispatches `App\Jobs\GenerateAuditArchiveJob` to the `audit` queue. Archive generation is manual from the audit archive page; the retired automatic monthly archive checker is no longer scheduled or configurable.
+
+The remaining scheduled operation is retention cleanup. It evaluates the configured retention window and dispatches cleanup work without building archives inline.
 
 Two long-running pieces are required in production:
 
 1. A scheduler invocation at least once per minute.
 2. A queue worker consuming the `audit` queue with a timeout longer than the job timeout.
 
-The job itself declares `$tries = 3`, `$timeout = 540` seconds and `$uniqueFor = 600` seconds. The worker timeout below is intentionally slightly longer than the job timeout.
+The archive job declares `$tries = 3`, `$timeout = 540` seconds and `$uniqueFor = 600` seconds. The worker timeout below is intentionally slightly longer than the job timeout.
 
 ## 2. Required commands
 
 ### Scheduler cron
 
-Install this single cron entry for the PHP application user:
-
 ```cron
 * * * * * php artisan schedule:run >> /dev/null 2>&1
 ```
 
-The registered schedule is every 15 minutes with `withoutOverlapping(30)`, `onOneServer()` and `runInBackground()`. Laravel's `schedule:run` must still be called every minute so the 15-minute slot is evaluated.
+`pcdr:audit:cleanup-due` runs daily at the configured cleanup time with `withoutOverlapping`, `onOneServer()` and background execution. Laravel's `schedule:run` must be called every minute so that daily slot is evaluated.
 
 ### Queue worker
 
@@ -33,19 +33,17 @@ The registered schedule is every 15 minutes with `withoutOverlapping(30)`, `onOn
 php artisan queue:work database --queue=audit --tries=3 --timeout=600
 ```
 
-Run this under Supervisor/systemd in production. Do not rely on `queue:work --stop-when-empty` for scheduled automatic archives. If the default database queue connection is changed, keep the `database` argument aligned with `QUEUE_CONNECTION`.
+Run this under Supervisor/systemd in production. Do not rely on `queue:work --stop-when-empty` for archive jobs. If the default database queue connection is changed, keep the `database` argument aligned with `QUEUE_CONNECTION`.
 
 ### Manual commands
 
 ```bash
-php artisan pcdr:audit:automation:check
-php artisan pcdr:audit:automation:check --force
 php artisan pcdr:audit:cleanup-due
 php artisan schedule:list
 php artisan route:list --name=audit-archives
 ```
 
-`--force` is the only way the scheduler will retry a `failed` automatic period. Without it, failed periods are skipped and remain visible in the archive list for manual review.
+Create archives from the admin UI. Failed archives can be retried or verified after inspecting a valid file; verified and pruned archives are final except for retention cleanup.
 
 ## 3. Environment variables
 
@@ -84,21 +82,9 @@ The private disk must be writable and must not be publicly served. The download 
 
 ## 4. Website Settings catalogue
 
-Automatic archiving is configured in the CMS at **Site Settings → Audit archive automation**, backed by these private `website_settings` keys:
+The dedicated archive automation Website Settings keys and the CMS automation status section were removed. Archive creation, status transitions, lifecycle notifications, audit logs, retention and historical archives are unchanged.
 
-| Key | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `audit_automation.enabled` | boolean | `false` | Master switch. |
-| `audit_automation.interval_months` | interval | `1` | Normal cadence: 1, 2 or 3 months. |
-| `audit_automation.execution_day` | integer | `2` | Day of month, clamped to 1–28. |
-| `audit_automation.execution_time` | time | `02:30` | Local execution time. |
-| `audit_automation.timezone` | timezone | app timezone | Timezone for the day/time check. |
-| `audit_automation.notifications_enabled` | boolean | `true` | Reserved for lifecycle notification preferences. |
-| `audit_automation.lookback_months` | integer | `3` | Missed-run recovery window, 1–12. |
-
-All seven are marked `public => false` in `SiteSettingsCatalog` and excluded from `SiteSettings::publicValues()`. They can only be changed by a CMS user with `settings.update`.
-
-An interval of `N` means each of the previous `lookback_months` completed calendar months is archived as its own monthly ZIP when the current local month is divisible by `N`. The lookback window deliberately recovers missed scheduler runs. `verified`, `pending` and `processing` periods are skipped; `failed` periods are skipped unless `--force` is supplied.
+Private email automation switches remain in Website Settings under `email_automation`. They are marked `public => false` and excluded from `SiteSettings::publicValues()`.
 
 ## 5. Verification and failure handling
 
@@ -118,12 +104,12 @@ Central status rules are enforced in `AuditArchiveStatusService`: `verified → 
 
 ## 6. Deployment checklist
 
-1. Run `php artisan migrate` and confirm `audit_archives` has `source`, `format`, `operation_key`, `queued_at`, `started_at`, `finished_at` and `failed_at`, plus the `audit_archive_status_transitions` table.
+1. Run `php artisan migrate` and confirm `audit_archives` has `source`, `format`, `operation_key`, `queued_at`, `started_at`, `finished_at` and `failed_at`, plus `audit_archive_status_transitions`.
 2. Run `php artisan config:clear && php artisan config:cache`.
 3. Set the environment values above, especially `DB_QUEUE_RETRY_AFTER=660`.
 4. Start the `audit` queue worker under a process supervisor.
 5. Install the cron entry for `schedule:run`.
-6. Confirm `php artisan schedule:list` shows `pcdr:audit:automation:check` every 15 minutes and `pcdr:audit:cleanup-due` daily.
+6. Confirm `php artisan schedule:list` shows `pcdr:audit:cleanup-due` daily and no automatic archive checker.
 7. Confirm `php artisan route:list --name=audit-archives` lists index, store, show, update, download, transition and verify routes.
 8. Log in as an administrator, open **Audit archives**, read the blue info alert, open **Help / User guide** and queue a test archive for the previous complete month.
 9. Watch the queue worker log until the row becomes `verified`, then download once and confirm the `audit_archives.download` audit event.
@@ -135,7 +121,6 @@ Central status rules are enforced in `AuditArchiveStatusService`: `verified → 
 | Rows stay `pending` | Worker not running, wrong queue name, or failed connection. Check `queue:work --queue=audit`. |
 | Rows stay `processing` | Worker timeout below 540 seconds, or job killed before verification. Check `DB_QUEUE_RETRY_AFTER=660` and worker logs. |
 | Repeated duplicate attempts | `retry_after` shorter than the job timeout, or multiple workers on the same period. Job uniqueness lasts 600 seconds. |
-| Automatic archiving does nothing | `audit_automation.enabled` false, local day before `execution_day`, or current month not divisible by `interval_months`. Run the check command manually and read its output. |
-| Failed automatic period never retries | Run `pcdr:audit:automation:check --force`, or retry manually from the UI with a reason. |
+| No archive was created | Automatic scheduling was removed; create the archive from the audit archive page. |
 | Download refused | Status is not `verified`, file missing from private disk, or checksum/manifest mismatch. Open **View details** for the recorded error. |
 | Settings not visible in CMS | User lacks `settings.view`; private settings never reach the public site payload. |

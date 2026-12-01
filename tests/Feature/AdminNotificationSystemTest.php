@@ -280,12 +280,12 @@ final class AdminNotificationSystemTest extends TestCase
         $old = now()->subDays(120)->toDateTimeString();
         $recent = now()->subDay()->toDateTimeString();
 
-        $expired = $this->insertNotification($user, $this->safeData('task'), $old, true);
+        $expired = $this->insertNotification($user, $this->safeData('system'), $old, true);
         $contact = $this->insertNotification($user, $this->safeData('contact'), $old, true);
         $complaint = $this->insertNotification($user, $this->safeData('complaint'), $old, true);
         $content = $this->insertNotification($user, $this->safeData('content'), $old, true);
-        $unread = $this->insertNotification($user, $this->safeData('task'), $old, false);
-        $fresh = $this->insertNotification($user, $this->safeData('task'), $recent, true);
+        $unread = $this->insertNotification($user, $this->safeData('system'), $old, false);
+        $fresh = $this->insertNotification($user, $this->safeData('system'), $recent, true);
 
         Artisan::call('notifications:cleanup', ['--dry-run' => true, '--days' => 90]);
         $this->assertSame(6, DB::table('notifications')->count());
@@ -302,12 +302,12 @@ final class AdminNotificationSystemTest extends TestCase
 
     public function test_destination_urls_are_hidden_when_permission_is_missing(): void
     {
-        $allowed = $this->userWith(['notifications.view', 'tasks.view']);
+        $allowed = $this->userWith(['notifications.view', 'inquiries.view']);
         $denied = $this->userWith(['notifications.view']);
-        $data = $this->safeData('task', 7);
-        $data['resource_type'] = 'task';
-        $data['title_key'] = 'phase5.notification.task_created';
-        $data['url'] = '/ar/operations/phase5/tasks/7';
+        $data = $this->safeData('contact', 7);
+        $data['resource_type'] = 'contact';
+        $data['title_key'] = 'notifications_center.contact_received_title';
+        $data['url'] = '/ar/cms/inquiries';
 
         $this->insertNotification($allowed, $data);
         $this->insertNotification($denied, $data);

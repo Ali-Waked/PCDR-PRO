@@ -1,8 +1,6 @@
 <?php
 
 declare(strict_types=1);
-use App\Services\Phase5\DisabledNotificationAdapter;
-use App\Services\Phase5\MailNotificationAdapter;
 
 /**
  * Phase 5 institutional operating layer contract.
@@ -19,7 +17,6 @@ return [
         'beneficiary_records_enabled' => env('PHASE5_BENEFICIARY_RECORDS_ENABLED', false),
         'sensitive_feedback_categories_enabled' => env('PHASE5_SENSITIVE_FEEDBACK_CATEGORIES_ENABLED', false),
         'complaint_public_tracking_enabled' => env('PHASE5_COMPLAINT_PUBLIC_TRACKING_ENABLED', false),
-        'external_channels_enabled' => env('PHASE5_EXTERNAL_CHANNELS_ENABLED', false),
         'webhooks_enabled' => env('PHASE5_WEBHOOKS_ENABLED', false),
     ],
 
@@ -163,15 +160,9 @@ return [
     ],
 
     'notification' => [
-        'categories' => ['task', 'workflow', 'collaboration', 'document', 'accountability', 'referral', 'automation', 'integration', 'contact', 'complaint', 'content', 'system'],
+        'categories' => ['contact', 'complaint', 'content', 'system'],
         'priorities' => ['low', 'normal', 'high', 'urgent'],
-        'delivery_statuses' => ['pending', 'queued', 'sending', 'sent', 'delivered', 'failed', 'unknown', 'disabled'],
-        'channels' => ['database', 'mail', 'sms', 'whatsapp'],
-        'default_preferences' => ['database' => true, 'mail' => true, 'sms' => false, 'whatsapp' => false],
-        'mandatory_categories' => ['system'],
-        'digest_options' => ['instant', 'daily', 'weekly'],
-        'quiet_hours_enabled' => true,
-        'safe_preview_max_chars' => 160,
+        'channels' => ['database', 'mail'],
         /*
          * Internal notification destinations. Routes are resolved with the
          * current locale at dispatch time; permissions are rechecked when the
@@ -210,11 +201,6 @@ return [
             'project' => 'project',
             'strategicpillar' => 'pillar',
             'pillar' => 'pillar',
-        ],
-        'adapters' => [
-            'mail' => MailNotificationAdapter::class,
-            'sms' => DisabledNotificationAdapter::class,
-            'whatsapp' => DisabledNotificationAdapter::class,
         ],
     ],
 

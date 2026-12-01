@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Phase5;
 
-use App\Exceptions\Phase5GovernanceException;
-use App\Jobs\Phase5\DispatchExternalNotificationJob;
-use App\Models\Phase5\NotificationDelivery;
-use App\Models\Phase5\NotificationPreference;
 use App\Models\User;
 use App\Notifications\Phase5\InAppNotification;
-use App\Services\AuditService;
 use App\Services\RbacService;
 use App\Support\Phase5Support;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class NotificationCenterService
@@ -41,8 +37,6 @@ final class NotificationCenterService
 
     public function __construct(
         private readonly Phase5Authorization $authorization,
-        private readonly ExternalNotificationDispatcher $dispatcher,
-        private readonly AuditService $audit,
         private readonly RbacService $rbac,
     ) {}
 
@@ -57,6 +51,9 @@ final class NotificationCenterService
             $ids = array_slice($ids, 0, 50);
         }
 
+        $message['category'] = $this->category($message['category'] ?? null);
+        $message['priority'] = $this->priority($message['priority'] ?? null);
+
         $users = User::query()->whereIn('id', $ids)->orderBy('id')->get();
         $notified = 0;
         $resourceType = isset($message['resource_type']) ? (string) $message['resource_type'] : null;
@@ -70,7 +67,7 @@ final class NotificationCenterService
             }
 
             $key = $dedupeKey ?? hash('sha256', implode('|', [
-                $message['category'] ?? '',
+                $message['category'],
                 $message['title_key'] ?? '',
                 $message['resource_type'] ?? '',
                 (string) ($message['resource_id'] ?? ''),
@@ -88,74 +85,35 @@ final class NotificationCenterService
     /** @param array<string, mixed> $message */
     public function notifyUser(User $user, array $message, ?string $dedupeKey = null): bool
     {
-        $category = (string) ($message['category'] ?? 'system');
-        $preferences = $this->preferences($user);
-
-        if (! isset($preferences[$category]['database']['enabled'])
-            || $preferences[$category]['database']['enabled'] !== true) {
-            return false;
-        }
-
-        $resourceType = isset($message['resource_type']) ? (string) $message['resource_type'] : null;
-        $resourceId = isset($message['resource_id']) && $message['resource_id'] !== null
-            ? (int) $message['resource_id']
-            : null;
-
         $notification = new InAppNotification(
-            $category,
-            (string) ($message['priority'] ?? 'normal'),
+            $this->category($message['category'] ?? null),
+            $this->priority($message['priority'] ?? null),
             (string) ($message['title_key'] ?? ''),
             (string) ($message['preview_key'] ?? ''),
-            $resourceType,
-            $resourceId,
-            $this->messageUrl($message, $resourceType, $resourceId),
+            isset($message['resource_type']) ? (string) $message['resource_type'] : null,
+            isset($message['resource_id']) && $message['resource_id'] !== null
+                ? (int) $message['resource_id']
+                : null,
+            $this->messageUrl($message),
             $dedupeKey,
         );
 
         try {
-            return DB::transaction(function () use ($user, $notification, $message, $dedupeKey): bool {
-                if (DB::table('notifications')
-                    ->where('type', $notification->databaseType($user))
-                    ->where('notifiable_type', User::class)
-                    ->where('notifiable_id', $user->id)
-                    ->exists()) {
-                    return false;
-                }
+            if (DB::table('notifications')
+                ->where('type', $notification->databaseType($user))
+                ->where('notifiable_type', User::class)
+                ->where('notifiable_id', $user->id)
+                ->exists()) {
+                return false;
+            }
 
-                $user->notify($notification);
-                $now = now();
+            $user->notify($notification);
 
-                DispatchExternalNotificationJob::dispatch($user->id, [
-                    'category' => (string) ($message['category'] ?? 'system'),
-                    'priority' => (string) ($message['priority'] ?? 'normal'),
-                    'title_key' => (string) ($message['title_key'] ?? ''),
-                    'preview_key' => (string) ($message['preview_key'] ?? ''),
-                ], $dedupeKey)->afterCommit();
-
-                NotificationDelivery::query()->create([
-                    'user_id' => $user->id,
-                    'channel' => 'database',
-                    'provider' => 'local',
-                    'status' => 'sent',
-                    'provider_reference' => null,
-                    'attempts' => 1,
-                    'error_code' => null,
-                    'queued_at' => $now,
-                    'sent_at' => $now,
-                    'delivered_at' => null,
-                ]);
-
-                return true;
-            });
-        } catch (Phase5GovernanceException $exception) {
-            throw $exception;
+            return true;
         } catch (Throwable $exception) {
-            NotificationDelivery::query()->create([
+            Log::warning('phase5.notification.store_failed', [
                 'user_id' => $user->id,
-                'channel' => 'database',
-                'provider' => 'local',
-                'status' => 'failed',
-                'attempts' => 1,
+                'category' => $notification->category,
                 'error_code' => Phase5Support::errorCode($exception),
             ]);
 
@@ -253,105 +211,6 @@ final class NotificationCenterService
             ->update(['read_at' => now()]);
     }
 
-    /** @param array<string, mixed> $filters @return LengthAwarePaginator<int, mixed> */
-    public function deliveries(User $user, array $filters = []): LengthAwarePaginator
-    {
-        $query = NotificationDelivery::query()->where('user_id', $user->id);
-
-        if (! empty($filters['channel'])) {
-            $query->where('channel', (string) $filters['channel']);
-        }
-
-        if (! empty($filters['status'])) {
-            $query->where('status', (string) $filters['status']);
-        }
-
-        $perPage = min(max((int) ($filters['per_page'] ?? 15), 1), 50);
-
-        $paginator = $query
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate($perPage, ['*'], 'page', max(1, (int) ($filters['page'] ?? 1)))
-            ->withQueryString();
-
-        $paginator->setCollection($paginator->getCollection()->map(
-            fn (NotificationDelivery $delivery): array => [
-                'id' => $delivery->id,
-                'channel' => $delivery->channel,
-                'provider' => $delivery->provider,
-                'status' => $delivery->status,
-                'attempts' => $delivery->attempts,
-                'error_code' => $delivery->error_code,
-                'created_at' => $delivery->created_at?->toIso8601String(),
-                'delivered_at' => $delivery->delivered_at?->toIso8601String(),
-            ],
-        ));
-
-        return $paginator;
-    }
-
-    /** @return array<string, array<string, array<string, mixed>>> */
-    public function preferences(User $user): array
-    {
-        $rows = NotificationPreference::query()->where('user_id', $user->id)->get();
-        $mandatory = (array) config('phase5.notification.mandatory_categories', []);
-        $defaults = (array) config('phase5.notification.default_preferences', []);
-        $result = [];
-
-        foreach ((array) config('phase5.notification.categories', []) as $category) {
-            foreach ((array) config('phase5.notification.channels', []) as $channel) {
-                $row = $rows->first(
-                    fn (NotificationPreference $preference): bool => $preference->category === $category
-                        && $preference->channel === $channel,
-                );
-                $result[$category][$channel] = [
-                    'enabled' => in_array($category, $mandatory, true)
-                        ? true
-                        : ($row?->enabled ?? (bool) ($defaults[$channel] ?? false)),
-                    'digest' => $row?->digest ?? 'instant',
-                    'quiet_start' => $row?->quiet_start,
-                    'quiet_end' => $row?->quiet_end,
-                ];
-            }
-        }
-
-        return $result;
-    }
-
-    /** @param list<array<string, mixed>> $preferences @return array<string, array<string, array<string, mixed>>> */
-    public function updatePreferences(User $user, array $preferences): array
-    {
-        $mandatory = (array) config('phase5.notification.mandatory_categories', []);
-
-        DB::transaction(function () use ($user, $preferences, $mandatory): void {
-            foreach ($preferences as $item) {
-                $category = (string) $item['category'];
-                $channel = (string) $item['channel'];
-                $enabled = in_array($category, $mandatory, true) ? true : (bool) $item['enabled'];
-
-                NotificationPreference::query()->updateOrCreate(
-                    ['user_id' => $user->id, 'category' => $category, 'channel' => $channel],
-                    [
-                        'enabled' => $enabled,
-                        'digest' => (string) ($item['digest'] ?? 'instant'),
-                        'quiet_start' => $item['quiet_start'] ?? null,
-                        'quiet_end' => $item['quiet_end'] ?? null,
-                    ],
-                );
-
-                $this->audit->record(
-                    'phase5.notification_preferences.updated',
-                    'user',
-                    (string) $user->id,
-                    null,
-                    ['category' => $category, 'channel' => $channel, 'enabled' => $enabled],
-                );
-            }
-        });
-
-        return $this->preferences($user);
-    }
-
     /** @return array<string, mixed> */
     private function presentNotification(User $user, object $row): array
     {
@@ -367,12 +226,8 @@ final class NotificationCenterService
 
         return [
             'id' => (string) $row->id,
-            'category' => in_array($data['category'] ?? null, (array) config('phase5.notification.categories', []), true)
-                ? (string) $data['category']
-                : 'system',
-            'priority' => in_array($data['priority'] ?? null, (array) config('phase5.notification.priorities', []), true)
-                ? (string) $data['priority']
-                : 'normal',
+            'category' => $this->category($data['category'] ?? null),
+            'priority' => $this->priority($data['priority'] ?? null),
             'title_key' => $this->safeKey($titleKey),
             'preview_key' => $this->safeKey($previewKey),
             'resource_type' => $this->safeKey((string) ($data['resource_type'] ?? '')),
@@ -389,10 +244,26 @@ final class NotificationCenterService
         return preg_match('/^[a-z0-9][a-z0-9_.-]{0,119}$/i', $key) ? $key : '';
     }
 
-    /**
-     * @param  array<string, mixed>  $message
-     */
-    private function messageUrl(array $message, ?string $type, ?int $id): ?string
+    private function category(mixed $category): string
+    {
+        $value = is_string($category) ? $category : '';
+
+        return in_array($value, (array) config('phase5.notification.categories', []), true)
+            ? $value
+            : 'system';
+    }
+
+    private function priority(mixed $priority): string
+    {
+        $value = is_string($priority) ? $priority : '';
+
+        return in_array($value, (array) config('phase5.notification.priorities', []), true)
+            ? $value
+            : 'normal';
+    }
+
+    /** @param array<string, mixed> $message */
+    private function messageUrl(array $message): ?string
     {
         $url = $message['url'] ?? null;
 
@@ -400,11 +271,10 @@ final class NotificationCenterService
             return str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null;
         }
 
-        if ($type !== null && isset(self::ROUTES[$type])) {
-            return $this->urlFor($type, $id);
-        }
+        $type = isset($message['resource_type']) ? (string) $message['resource_type'] : null;
+        $id = isset($message['resource_id']) ? (int) $message['resource_id'] : null;
 
-        return null;
+        return $this->urlFor($type, $id);
     }
 
     private function mayViewDestination(User $user, string $resourceType): bool

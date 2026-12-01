@@ -338,18 +338,15 @@ final class HomepageBackendIntegrationTest extends TestCase
             $this->assertNull($settings->get($key)?->t('value', 'en'));
         }
 
-        foreach ([
-            'audit_automation.enabled', 'audit_automation.interval_months',
-            'audit_automation.execution_day', 'audit_automation.execution_time',
-            'audit_automation.timezone', 'audit_automation.notifications_enabled',
-            'audit_automation.lookback_months',
-        ] as $key) {
-            $setting = $settings->get($key);
-            $this->assertNotNull($setting, "{$key} must be initialized.");
-            $this->assertFalse((bool) $setting->is_public, "{$key} must remain private.");
-        }
+        $this->assertFalse($settings->keys()->contains(
+            fn (string $key): bool => str_starts_with($key, 'audit_automation.'),
+        ));
+        $this->assertFalse(collect(SiteSettingsCatalog::keys())->contains(
+            fn (string $key): bool => str_starts_with($key, 'audit_automation.'),
+        ));
 
         $source = (string) file_get_contents(database_path('seeders/SiteSettingsSeeder.php'));
+        $this->assertStringNotContainsString('audit_automation.', $source);
         $this->assertDoesNotMatchRegularExpression('/(?:password|api[_-]?key|secret|token)\s*=>/i', $source);
         $this->assertStringNotContainsString('@example', $source);
         $this->assertStringNotContainsString('mailto:', $source);

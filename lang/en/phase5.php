@@ -16,7 +16,6 @@ return [
 
     'case_created' => 'Case recorded with a safe reference number.',
     'referral_created' => 'Referral created with a safe reference number.',
-    'notification_preferences_saved' => 'Notification preferences saved.',
     'notification_marked_read' => 'Notification marked as read.',
     'notifications_marked_read' => 'Notifications marked as read.',
 

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Console\Commands\AuditCleanupDue;
-use App\Console\Commands\CheckAuditArchiveAutomation;
 use App\Console\Commands\CleanupNotifications;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -14,19 +13,13 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 /*
- * The due-check command is intentionally lightweight: it reads Website
- * Settings, determines completed unarchived months, and dispatches queue jobs.
- * Archive generation never runs inside the scheduler request.
+ * Archive cleanup is intentionally lightweight: it evaluates the configured
+ * retention window and dispatches queue jobs. Cleanup never runs inline with
+ * the scheduler request.
  *
  * Production must run a scheduler (schedule:work or cron schedule:run) and a
  * dedicated queue worker for the "audit" queue.
  */
-Schedule::command(CheckAuditArchiveAutomation::class)
-    ->everyFifteenMinutes()
-    ->withoutOverlapping(30)
-    ->onOneServer()
-    ->runInBackground();
-
 Schedule::command(AuditCleanupDue::class)
     ->dailyAt((string) config('audit_archive.schedule.cleanup_time', '03:30'))
     ->withoutOverlapping(60)

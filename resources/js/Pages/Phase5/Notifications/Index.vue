@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Link, router, useForm } from '@inertiajs/vue3'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Link, router } from '@inertiajs/vue3'
 import Phase5Shell from '../../../Components/Phase5/Phase5Shell.vue'
 import Phase5Section from '../../../Components/Phase5/Phase5Section.vue'
 import Phase5Table from '../../../Components/Phase5/Phase5Table.vue'
@@ -16,10 +16,6 @@ const props = defineProps({
     unreadCount: { type: Number, default: 0 },
     categories: { type: Array, default: () => [] },
     priorities: { type: Array, default: () => [] },
-    preferences: { type: [Object, Array], default: () => ({}) },
-    channels: { type: Array, default: () => [] },
-    mandatoryCategories: { type: Array, default: () => [] },
-    can: { type: Object, default: () => ({}) },
 })
 
 const { page, locale, formatDate } = useI18n()
@@ -31,45 +27,6 @@ let stopFinish = null
 const title = computed(() => nt('title', label('notifications', locale.value)))
 const rows = computed(() => rowsOf(props.notifications))
 const serverError = computed(() => String(page.props.flash?.error ?? ''))
-
-const preferenceRows = computed(() => {
-    const categories = props.categories ?? []
-    const channels = props.channels ?? []
-    const prefs = props.preferences ?? {}
-    return categories.flatMap((category) => channels.map((channel) => ({
-        key: `${category}.${channel}`,
-        category,
-        channel,
-        enabled: prefs?.[category]?.[channel]?.enabled ?? false,
-        mandatory: (props.mandatoryCategories ?? []).includes(category),
-    })))
-})
-
-const preferenceForm = useForm({ preferences: [] })
-
-watch(preferenceRows, (rows) => {
-    preferenceForm.preferences = rows.map((row) => ({
-        category: row.category,
-        channel: row.channel,
-        enabled: row.mandatory ? true : Boolean(row.enabled),
-        digest: props.preferences?.[row.category]?.[row.channel]?.digest ?? 'instant',
-        quiet_start: props.preferences?.[row.category]?.[row.channel]?.quiet_start ?? null,
-        quiet_end: props.preferences?.[row.category]?.[row.channel]?.quiet_end ?? null,
-    }))
-}, { immediate: true })
-
-const canManagePreferences = computed(() => Boolean(props.can?.managePreferences))
-
-function savePreferences() {
-    preferenceForm.transform((data) => ({
-        preferences: (data.preferences ?? []).map((row) => ({
-            ...row,
-            enabled: (props.mandatoryCategories ?? []).includes(row.category) ? true : Boolean(row.enabled),
-        })),
-    })).put(phase5Url('notifications.preferences.update', {}, locale.value), {
-        preserveScroll: true,
-    })
-}
 
 const columns = computed(() => [
     { key: 'title_key' },
@@ -225,34 +182,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
         </Phase5Section>
-
-        <Phase5Section
-            v-if="canManagePreferences && preferenceRows.length"
-            :title="label('notification_preferences', locale)"
-            :subtitle="locale === 'ar' ? 'تحكم بتلقي إشعارات التشغيل داخل لوحة التحكم. الإشعارات الحرجة للنظام تبقى مفعلة.' : 'Control which operational notifications you receive in the dashboard. Critical system notifications remain enabled.'"
-        >
-            <div class="pc-notify-prefs">
-                <div v-for="(row, index) in preferenceRows" :key="row.key" class="pc-notify-prefs__row">
-                    <div class="pc-notify-prefs__meta">
-                        <strong>{{ categoryLabel(row.category) }}</strong>
-                        <span>{{ label(row.channel, locale, row.channel) }}</span>
-                    </div>
-                    <label class="pc-notify-prefs__toggle">
-                        <input
-                            v-model="preferenceForm.preferences[index].enabled"
-                            type="checkbox"
-                            :disabled="row.mandatory || preferenceForm.processing"
-                        >
-                        <span>{{ row.mandatory ? label('mandatory', locale) : label('enabled', locale) }}</span>
-                    </label>
-                </div>
-            </div>
-            <div class="pc-notify-prefs__actions">
-                <button type="button" class="btn btn-primary btn-small" :disabled="preferenceForm.processing" @click="savePreferences">
-                    {{ label('save', locale) }}
-                </button>
-            </div>
-        </Phase5Section>
     </Phase5Shell>
 </template>
 
@@ -313,14 +242,4 @@ onBeforeUnmount(() => {
         transform: rotate(360deg);
     }
 }
-
-.pc-notify-prefs { display: grid; gap: 0.65rem; }
-.pc-notify-prefs__row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid rgba(62,81,114,.12); }
-.pc-notify-prefs__row:last-child { border-bottom: 0; padding-bottom: 0; }
-.pc-notify-prefs__meta { display: grid; gap: 0.15rem; }
-.pc-notify-prefs__meta strong { color: #3e5172; font-size: 0.88rem; }
-.pc-notify-prefs__meta span { color: #5a6a80; font-size: 0.78rem; }
-.pc-notify-prefs__toggle { display: inline-flex; align-items: center; gap: 0.5rem; color: #3e5172; font-size: 0.82rem; white-space: nowrap; }
-.pc-notify-prefs__toggle input { width: 18px; height: 18px; accent-color: #71bcb7; }
-.pc-notify-prefs__actions { display: flex; justify-content: flex-end; padding-top: 1rem; }
 </style>

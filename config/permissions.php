@@ -440,7 +440,6 @@ $definitions = [
     'referrals.transition' => ['Change referral status', false],
 
     'notifications.view' => ['View notification inbox', false],
-    'notifications.preferences' => ['Manage notification preferences', false],
 
     'automations.view' => ['View automation rules', false],
     'automations.create' => ['Configure automation rules', false],

@@ -425,7 +425,7 @@ final class PublicSiteSettingsIntegrationTest extends TestCase
         $sources = [
             'app/Services/Seo.php' => ['publicIdentity'],
             'app/Http/Controllers/Public/HomepageApiController.php' => ['publicIdentity'],
-            'resources/js/Components/RedesignHome/ProPillHeader.vue' => ['site.value?.logo', 'site.value?.name'],
+            'resources/js/Components/Public/SiteHeader.vue' => ['site.value?.logo', 'site.value?.name'],
             'resources/js/Components/RedesignHome/ProPrototypeFooter.vue' => [
                 'site.value?.contactChannels',
                 'site.value?.footerCopyright',
@@ -437,7 +437,7 @@ final class PublicSiteSettingsIntegrationTest extends TestCase
             'resources/js/Pages/Public/About.vue' => ['site.value?.logo', 'site.value?.description'],
             'resources/js/Pages/Public/Complaints.vue' => ['site.value?.complaintsEmail'],
             'resources/js/Layouts/AuthLayout.vue' => ['site.value?.logo', 'site.value?.shortName', 'site.value?.name'],
-            'resources/js/Components/Auth/BrandIntro.vue' => ['site.value?.logo', 'site.value?.name'],
+            'resources/js/Components/Auth/BrandIntro.vue' => ['site.value?.name'],
             'resources/js/Layouts/CmsLayout.vue' => ['site.value?.logo', 'site.value?.shortName'],
             'resources/js/Components/Dashboard/DashboardChrome.vue' => ['site.value?.logo', 'site.value?.shortName'],
             'resources/js/Components/BrandMark.vue' => ['site.value?.logo'],

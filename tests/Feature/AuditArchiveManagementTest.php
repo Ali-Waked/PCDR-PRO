@@ -13,13 +13,10 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use App\Services\AccessManagementService;
-use App\Services\AuditArchiveAutomationService;
 use App\Services\AuditArchiveService;
 use App\Services\AuditArchiveStatusService;
-use App\Services\SiteSettings;
 use App\Support\SiteSettingsCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -349,7 +346,7 @@ final class AuditArchiveManagementTest extends TestCase
                 ->where('archives.data', fn ($rows): bool => count($rows) === 10
                     && $rows[0]['record_count'] === 100
                     && $rows[9]['record_count'] === 1000)
-                ->where('automation.enabled', false)
+                ->missing('automation')
                 ->where('can', fn ($can): bool => $can['view'] === true
                     && $can['download'] === false
                     && $can['manage'] === false));
@@ -462,9 +459,17 @@ final class AuditArchiveManagementTest extends TestCase
         ])->assertSessionHasErrors('to_status');
     }
 
-    public function test_automation_settings_are_private_in_cms_and_absent_from_public_payload(): void
+    public function test_audit_automation_settings_and_status_are_removed(): void
     {
         $owner = User::factory()->platformOwner()->create();
+        WebsiteSetting::query()->create([
+            'group' => 'audit_automation',
+            'key' => 'audit_automation.enabled',
+            'type' => 'boolean',
+            'is_localized' => false,
+            'is_public' => false,
+            'value' => '1',
+        ]);
         $this->actingAs($owner);
 
         $this->get('/ar/cms/settings')
@@ -472,176 +477,22 @@ final class AuditArchiveManagementTest extends TestCase
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('Cms/Settings/Index')
                 ->where('settings', fn ($settings): bool => collect($settings)
-                    ->filter(fn (array $setting): bool => str_starts_with($setting['key'], 'audit_automation.'))
-                    ->count() === 7
-                    && collect($settings)
-                        ->filter(fn (array $setting): bool => str_starts_with($setting['key'], 'audit_automation.'))
-                        ->every(fn (array $setting): bool => $setting['public'] === false))
-                ->has('automation'));
+                    ->doesntContain(fn (array $setting): bool => str_starts_with($setting['key'], 'audit_automation.')))
+                ->missing('automation'));
 
-        $this->put('/ar/cms/settings', ['settings' => [
-            ['key' => 'audit_automation.enabled', 'value' => '1'],
-            ['key' => 'audit_automation.interval_months', 'value' => '2'],
-            ['key' => 'audit_automation.execution_day', 'value' => '9'],
-            ['key' => 'audit_automation.execution_time', 'value' => '04:15'],
-            ['key' => 'audit_automation.timezone', 'value' => 'Europe/Berlin'],
-            ['key' => 'audit_automation.notifications_enabled', 'value' => '1'],
-            ['key' => 'audit_automation.lookback_months', 'value' => '4'],
-        ]])->assertRedirect();
+        $this->get('/ar/admin/audit-archives')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('Admin/AuditArchives/Index')
+                ->missing('automation'));
 
-        foreach ([
-            'audit_automation.enabled' => '1',
-            'audit_automation.interval_months' => '2',
-            'audit_automation.execution_day' => '9',
-            'audit_automation.execution_time' => '04:15',
-            'audit_automation.timezone' => 'Europe/Berlin',
-            'audit_automation.notifications_enabled' => '1',
-            'audit_automation.lookback_months' => '4',
-        ] as $key => $value) {
-            $this->assertDatabaseHas('website_settings', [
-                'key' => $key,
-                'value' => $value,
-                'is_public' => false,
-            ]);
-        }
-
-        $publicValues = app(SiteSettings::class)->publicValues('ar');
-        foreach (SiteSettingsCatalog::keys() as $key) {
-            if (str_starts_with($key, 'audit_automation.')) {
-                $this->assertArrayNotHasKey($key, $publicValues);
-            }
-        }
-
-        $this->assertSame(1, AuditLog::query()->where('action', 'cms.settings.update')->count());
-    }
-
-    public function test_due_periods_honor_execution_day_interval_lookback_and_active_archives(): void
-    {
-        $this->setAutomationValue('audit_automation.enabled', '1');
-        $this->setAutomationValue('audit_automation.interval_months', '1');
-        $this->setAutomationValue('audit_automation.lookback_months', '3');
-        $this->setAutomationValue('audit_automation.execution_day', '2');
-        $this->setAutomationValue('audit_automation.timezone', 'UTC');
-
-        $automation = app(AuditArchiveAutomationService::class);
-
-        $this->assertSame([], $automation->duePeriods(Carbon::parse('2026-11-01 12:00:00')));
-        $this->assertSame(
-            ['2026-08', '2026-09', '2026-10'],
-            $automation->duePeriods(Carbon::parse('2026-11-20 12:00:00')),
-        );
-
-        AuditArchive::factory()->create([
-            'period_key' => '2026-10',
-            'status' => AuditArchive::STATUS_VERIFIED,
-            'source' => AuditArchive::SOURCE_AUTOMATIC,
+        $this->assertSame([], collect(SiteSettingsCatalog::keys())
+            ->filter(fn (string $key): bool => str_starts_with($key, 'audit_automation.'))
+            ->all());
+        $this->assertDatabaseHas('website_settings', [
+            'key' => 'audit_automation.enabled',
+            'value' => '1',
         ]);
-        AuditArchive::factory()->create([
-            'period_key' => '2026-09',
-            'status' => AuditArchive::STATUS_PENDING,
-            'source' => AuditArchive::SOURCE_AUTOMATIC,
-        ]);
-
-        $this->assertSame(['2026-08'], $automation->duePeriods(Carbon::parse('2026-11-20 12:00:00')));
-
-        AuditArchive::factory()->failed()->create([
-            'period_key' => '2026-08',
-            'source' => AuditArchive::SOURCE_AUTOMATIC,
-        ]);
-        $this->assertSame(['2026-08'], $automation->duePeriods(Carbon::parse('2026-11-20 12:00:00')));
-
-        AuditArchive::query()->where('period_key', '2026-08')->update([
-            'status' => AuditArchive::STATUS_VERIFIED,
-        ]);
-        $this->assertSame([], $automation->duePeriods(Carbon::parse('2026-11-20 12:00:00')));
-
-        $this->setAutomationValue('audit_automation.enabled', '0');
-        $this->assertSame([], $automation->duePeriods(Carbon::parse('2026-11-20 12:00:00')));
-    }
-
-    public function test_scheduler_dispatch_skips_failures_unless_force_is_supplied(): void
-    {
-        $this->travelTo('2026-11-20 06:00:00');
-        Queue::fake();
-        $this->enableAutomation();
-
-        foreach (['2026-08', '2026-09'] as $period) {
-            AuditArchive::factory()->create([
-                'period_key' => $period,
-                'period_start' => $period.'-01 00:00:00',
-                'status' => AuditArchive::STATUS_VERIFIED,
-                'source' => AuditArchive::SOURCE_AUTOMATIC,
-            ]);
-        }
-
-        $failed = AuditArchive::factory()->failed()->create([
-            'period_key' => '2026-10',
-            'period_start' => '2026-10-01 00:00:00',
-            'source' => AuditArchive::SOURCE_AUTOMATIC,
-            'failed_at' => now()->subDay(),
-        ]);
-
-        $this->artisan('pcdr:audit:automation:check')
-            ->expectsOutputToContain('No automatic archives are due.')
-            ->assertSuccessful();
-
-        Queue::assertNothingPushed();
-        $this->assertSame(AuditArchive::STATUS_FAILED, $failed->refresh()->status);
-
-        $this->artisan('pcdr:audit:automation:check --force')
-            ->expectsOutputToContain('Dispatched 1 automatic archive generation job(s).')
-            ->assertSuccessful();
-
-        Queue::assertPushed(GenerateAuditArchiveJob::class, function (GenerateAuditArchiveJob $job) use ($failed): bool {
-            return $job->archiveId === $failed->id
-                && $job->month === '2026-10'
-                && $job->source === AuditArchive::SOURCE_AUTOMATIC
-                && $job->expectedAttempt === 2
-                && $job->queue === 'audit'
-                && ($job->options['operation_key'] ?? null) === 'auto:2026-10';
-        });
-
-        $this->assertSame(AuditArchive::STATUS_PENDING, $failed->refresh()->status);
-        $this->assertSame(AuditArchive::SOURCE_AUTOMATIC, $failed->source);
-        $this->assertDatabaseHas('audit_archive_status_transitions', [
-            'audit_archive_id' => $failed->id,
-            'from_status' => AuditArchive::STATUS_FAILED,
-            'to_status' => AuditArchive::STATUS_PENDING,
-            'actor_type' => 'system',
-        ]);
-        $this->assertSame(2, AuditLog::query()
-            ->where('action', AuditArchiveAutomationService::ACTION_CHECKED)
-            ->count());
-    }
-
-    public function test_automation_status_reports_health_from_checks_and_archive_history(): void
-    {
-        $this->enableAutomation(['enabled' => '1']);
-        $automation = app(AuditArchiveAutomationService::class);
-
-        $this->assertSame('not_started', $automation->status()['health']);
-
-        $automation->recordCheck(['2026-10'], 0);
-        $this->assertSame('healthy', $automation->status()['health']);
-
-        AuditArchive::factory()->create([
-            'period_key' => '2026-09',
-            'source' => AuditArchive::SOURCE_AUTOMATIC,
-            'status' => AuditArchive::STATUS_VERIFIED,
-            'verified_at' => now()->subDay(),
-        ]);
-        AuditArchive::factory()->failed()->create([
-            'period_key' => '2026-10',
-            'source' => AuditArchive::SOURCE_AUTOMATIC,
-            'failed_at' => now(),
-            'error' => 'Archive generation failed.',
-        ]);
-
-        $this->assertSame('degraded', $automation->status()['health']);
-        $this->assertSame('Archive generation failed.', $automation->status()['last_failure']);
-
-        $this->setAutomationValue('audit_automation.enabled', '0');
-        $this->assertSame('disabled', $automation->status()['health']);
     }
 
     public function test_frontend_exposes_bilingual_help_filters_confirmations_and_blue_alert(): void
@@ -657,13 +508,13 @@ final class AuditArchiveManagementTest extends TestCase
             'clearFilters',
             'sortIndicator',
             '<Pagination',
-            "localePath('/cms/settings')",
-            'audit_archives_page.automation_last_check',
         ] as $needle) {
             $this->assertStringContainsString($needle, $page);
         }
 
         $this->assertStringNotContainsString('name="queue"', $page);
+        $this->assertStringNotContainsString('audit_archives_page.automation_', $page);
+        $this->assertStringNotContainsString('pc-audit-automation', $page);
 
         foreach (['en', 'ar'] as $locale) {
             $translations = (string) file_get_contents(base_path("lang/{$locale}/ui.php"));
@@ -672,18 +523,17 @@ final class AuditArchiveManagementTest extends TestCase
                 "'info_title' =>",
                 "'info_message' =>",
                 "'help_title' =>",
-                "'help_automation' =>",
                 "'search_placeholder' =>",
                 "'confirm_generate_message' =>",
-                "'automation_last_check' =>",
             ] as $key) {
                 $this->assertStringContainsString($key, $translations);
+                $this->assertStringNotContainsString("'automation_", $translations);
             }
         }
 
         $css = (string) file_get_contents(base_path('resources/css/dashboard.css'));
         $this->assertStringContainsString('.pc-workflow-alert--info', $css);
-        $this->assertStringContainsString('.pc-audit-automation__grid', $css);
+        $this->assertStringNotContainsString('.pc-audit-automation', $css);
         $this->assertStringContainsString('.pc-audit-sort', $css);
     }
 
@@ -703,12 +553,15 @@ final class AuditArchiveManagementTest extends TestCase
             'DB_QUEUE_RETRY_AFTER=660',
             'PCDR_AUDIT_QUEUE_NAME=audit',
             'PCDR_AUDIT_QUEUE_CONNECTION=',
-            'php artisan pcdr:audit:automation:check --force',
+            'php artisan pcdr:audit:cleanup-due',
             'php artisan schedule:list',
             'php artisan route:list --name=audit-archives',
         ] as $command) {
             $this->assertStringContainsString($command, $operations);
         }
+
+        $this->assertStringNotContainsString('pcdr:audit:automation:check', $operations);
+        $this->assertStringNotContainsString('audit_automation.', $operations);
     }
 
     private function createAuditLog(string $createdAt, string $action = 'test.event'): AuditLog
@@ -720,43 +573,6 @@ final class AuditArchiveManagementTest extends TestCase
             'subject_id' => '1',
             'context' => [],
             'created_at' => $createdAt,
-        ]);
-    }
-
-    private function enableAutomation(array $overrides = []): void
-    {
-        $values = array_merge([
-            'enabled' => '1',
-            'interval_months' => '1',
-            'execution_day' => '2',
-            'execution_time' => '02:30',
-            'timezone' => 'UTC',
-            'notifications_enabled' => '1',
-            'lookback_months' => '3',
-        ], $overrides);
-
-        foreach ($values as $key => $value) {
-            $this->setAutomationValue('audit_automation.'.$key, (string) $value);
-        }
-
-        $this->assertDatabaseHas('website_settings', [
-            'key' => 'audit_automation.enabled',
-            'group' => AuditArchiveAutomationService::GROUP,
-            'value' => $values['enabled'],
-            'is_public' => false,
-        ]);
-    }
-
-    private function setAutomationValue(string $key, string $value): void
-    {
-        $meta = SiteSettingsCatalog::find($key);
-
-        WebsiteSetting::query()->updateOrCreate(['key' => $key], [
-            'group' => $meta['group'] ?? AuditArchiveAutomationService::GROUP,
-            'type' => $meta['type'] ?? 'text',
-            'is_public' => false,
-            'is_localized' => false,
-            'value' => $value,
         ]);
     }
 

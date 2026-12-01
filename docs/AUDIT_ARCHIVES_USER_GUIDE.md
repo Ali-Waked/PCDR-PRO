@@ -62,9 +62,9 @@ Only `verified` archives can be downloaded. The server rechecks the private file
 
 **Edit name** changes only the display name, never the ZIP filename or source events. Manual transitions require a reason and are recorded with your name. A failed archive with a valid file can be verified after inspection; this is an explicit recovery action, not a normal retry.
 
-### Automatic archiving
+### Archive creation
 
-Automatic settings live in **CMS Site Settings → Audit archive automation**. They are private and never appear in the public site payload. The scheduler only decides which completed months are due; a dedicated `audit` queue worker must be running for verification to finish. See `docs/AUDIT_ARCHIVES_OPERATIONS.md` for the exact commands.
+Archives are created from this page. Automatic archive scheduling and its Website Settings were removed; retention cleanup remains scheduled. A dedicated `audit` queue worker must be running for verification to finish. See `docs/AUDIT_ARCHIVES_OPERATIONS.md` for the exact commands.
 
 ### Help button
 
@@ -131,9 +131,9 @@ The **Help / User guide** button opens the same bilingual guide inside the appli
 
 **تعديل الاسم** يغيّر اسم العرض فقط، ولا يغيّر اسم ملف ZIP ولا الأحداث المصدرية. تتطلب تغييرات الحالة اليدوية سببًا وتُسجّل باسمك. يمكن توثيق أرشيف فاشل إذا كان ملفه صالحًا بعد الفحص؛ هذا إجراء استرداد صريح وليس إعادة محاولة اعتيادية.
 
-### الأرشفة التلقائية
+### إنشاء الأرشيف
 
-تضبط الإعدادات التلقائية في **إعدادات الموقع ← أتمتة أرشيف التدقيق**. هذه الإعدادات خاصة ولا تظهر في بيانات الموقع العامة. يكتفي المجدول بتحديد الفترات المستحقة، ويجب تشغيل عامل صف `audit` مستقل لإكمال التحقق. الأوامر الدقيقة في `docs/AUDIT_ARCHIVES_OPERATIONS.md`.
+تُنشأ الأرشيفات من هذه الصفحة. أُزيل الجدول التلقائي للإنشاء وإعداداته في إعدادات الموقع، وبقيت جدولة تنظيف الاحتفاظ فقط. يجب تشغيل عامل صف `audit` مستقل لإكمال التحقق. الأوامر الدقيقة في `docs/AUDIT_ARCHIVES_OPERATIONS.md`.
 
 ### زر المساعدة
 

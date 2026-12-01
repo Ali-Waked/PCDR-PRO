@@ -8,11 +8,13 @@ use App\Models\AuditLog;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\UserInvitationNotification;
 use App\Services\AccessManagementService;
 use App\Services\RbacService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -76,6 +78,42 @@ final class UserManagementWorkflowTest extends TestCase
             'action' => 'user.roles_changed',
             'subject_id' => (string) $user->id,
         ]);
+    }
+
+    public function test_creating_user_without_password_sends_expiring_invitation_without_a_password(): void
+    {
+        Notification::fake();
+        $owner = $this->owner();
+        $payload = $this->creationPayload();
+        unset($payload['password']);
+
+        $this->actingAs($owner)->post('/ar/admin/users', $payload)
+            ->assertRedirect('/ar/admin/users')
+            ->assertSessionHas('success', __('ui.user_created'));
+
+        $user = User::where('email', 'managed@example.test')->firstOrFail();
+
+        $this->assertSame(User::STATUS_INACTIVE, $user->status);
+        $this->assertNull($user->email_verified_at);
+        $this->assertFalse(Hash::check('managed-password-123', (string) $user->password));
+
+        $invitation = null;
+        Notification::assertSentTo($user, UserInvitationNotification::class, function (
+            UserInvitationNotification $notification,
+            array $channels,
+        ) use (&$invitation, $user): bool {
+            $invitation = $notification;
+            $mail = $notification->toMail($user);
+            $copy = implode("\n", array_merge($mail->introLines, $mail->outroLines));
+
+            return $channels === ['mail']
+                && str_contains((string) $mail->actionUrl, '/ar/reset-password/'.$notification->token)
+                && str_contains((string) $mail->subject, __('email.auth.invitation_subject', [], 'ar'))
+                && ! str_contains($copy, 'managed-password-123');
+        });
+
+        $this->assertNotNull($invitation);
+        $this->assertSame(60, (int) config('auth.passwords.users.expire'));
     }
 
     public function test_creation_rejects_missing_duplicate_weak_and_unknown_role_payloads(): void

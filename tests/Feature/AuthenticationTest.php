@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -164,6 +165,65 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'auth.password_reset_completed',
             'actor_id' => null,
+            'subject_id' => (string) $user->id,
+        ]);
+    }
+
+    public function test_invitation_token_activates_the_account_once_and_marks_it_verified(): void
+    {
+        $user = User::factory()->inactive()->unverified()->create([
+            'email' => 'invited@example.test',
+            'password' => Hash::make(Str::random(64)),
+        ]);
+        $token = Password::broker()->createToken($user);
+
+        $this->post('/ar/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'activated-password-123',
+            'password_confirmation' => 'activated-password-123',
+        ])->assertRedirect('/ar/login');
+
+        $fresh = $user->fresh();
+        $this->assertSame(User::STATUS_ACTIVE, $fresh->status);
+        $this->assertNotNull($fresh->email_verified_at);
+        $this->assertTrue(Hash::check('activated-password-123', (string) $fresh->password));
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'auth.invitation_accepted',
+            'subject_id' => (string) $user->id,
+        ]);
+
+        $this->from('/ar/reset-password/'.$token)->post('/ar/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'reused-password-123',
+            'password_confirmation' => 'reused-password-123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertFalse(Hash::check('reused-password-123', (string) $user->fresh()->password));
+        $this->assertSame(1, AuditLog::where('action', 'auth.invitation_accepted')->count());
+    }
+
+    public function test_password_reset_token_expires_after_the_configured_lifetime(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'expired-reset@example.test',
+            'password' => Hash::make('original-password-123'),
+        ]);
+        $token = Password::broker()->createToken($user);
+
+        $this->travel(61)->minutes();
+
+        $this->from('/ar/reset-password/'.$token)->post('/ar/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'expired-password-123',
+            'password_confirmation' => 'expired-password-123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertTrue(Hash::check('original-password-123', (string) $user->fresh()->password));
+        $this->assertDatabaseMissing('audit_logs', [
+            'action' => 'auth.password_reset_completed',
             'subject_id' => (string) $user->id,
         ]);
     }

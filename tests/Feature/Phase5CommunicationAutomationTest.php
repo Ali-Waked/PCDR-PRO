@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Events\Phase5Event;
 use App\Exceptions\Phase5GovernanceException;
+use App\Listeners\Phase5\HandlePhase5Event;
 use App\Models\Permission;
 use App\Models\Phase5\AutomationExecution;
 use App\Models\Phase5\IncomingWebhookEvent;
@@ -60,7 +61,6 @@ final class Phase5CommunicationAutomationTest extends TestCase
         config()->set('inertia.testing.ensure_pages_exist', false);
         config()->set('app.key', 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
         config()->set('queue.default', 'sync');
-        config()->set('phase5.gates.external_channels_enabled', false);
         config()->set('phase5.gates.webhooks_enabled', false);
 
         Event::fake([Phase5Event::class]);
@@ -69,7 +69,7 @@ final class Phase5CommunicationAutomationTest extends TestCase
     public function test_phase5_communication_automation_pages_expose_the_frozen_props(): void
     {
         $user = $this->userWith([
-            'notifications.view', 'notifications.preferences', 'automations.view',
+            'notifications.view', 'automations.view',
             'calendar.view', 'integrations.view', 'dashboards.view',
         ]);
         $this->actingAs($user);
@@ -82,12 +82,18 @@ final class Phase5CommunicationAutomationTest extends TestCase
                 ->has('unreadCount')
                 ->has('categories')
                 ->has('priorities')
-                ->has('preferences')
-                ->has('channels')
-                ->has('mandatoryCategories')
-                ->where('can.managePreferences', true));
+                ->missing('preferences')
+                ->missing('channels')
+                ->missing('mandatoryCategories')
+                ->missing('can'));
 
         $this->get('/ar/operations/phase5/notifications/preferences')
+            ->assertNotFound();
+
+        $this->put('/ar/operations/phase5/notifications/preferences', [])
+            ->assertNotFound();
+
+        $this->get('/ar/operations/phase5/notifications/deliveries')
             ->assertNotFound();
 
         $this->get('/ar/operations/phase5/automations')
@@ -148,27 +154,16 @@ final class Phase5CommunicationAutomationTest extends TestCase
 
     public function test_in_app_notifications_store_only_safe_keys_and_dedupe(): void
     {
-        $user = $this->userWith(['notifications.view', 'tasks.view']);
-        $this->sequence++;
-        $taskId = DB::table('tasks')->insertGetId([
-            'code' => 'TASK-NOTIF-'.$this->sequence,
-            'title' => 'Notification subject',
-            'status' => 'to_do',
-            'priority' => 'normal',
-            'owner_id' => $user->id,
-            'creator_id' => null,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $user = $this->userWith(['notifications.view', 'inquiries.view']);
         $notifications = app(NotificationCenterService::class);
 
         $message = [
-            'category' => 'task',
+            'category' => 'contact',
             'priority' => 'high',
-            'title_key' => 'phase5.notification.task_created',
-            'preview_key' => 'phase5.notification.task_created_preview',
-            'resource_type' => 'task',
-            'resource_id' => $taskId,
+            'title_key' => 'notifications_center.contact_received_title',
+            'preview_key' => 'notifications_center.contact_received_preview',
+            'resource_type' => 'contact',
+            'resource_id' => 7,
             'narrative' => 'Sensitive complaint narrative must never be stored.',
             'token' => 'secret-token',
             'user_ids' => [$user->id, 99999],
@@ -186,62 +181,60 @@ final class Phase5CommunicationAutomationTest extends TestCase
             'resource_type', 'resource_id', 'url', 'sensitive',
         ], array_keys($data));
         $this->assertFalse($data['sensitive']);
-        $this->assertSame('task', $data['category']);
+        $this->assertSame('contact', $data['category']);
         $this->assertStringStartsWith('phase5:safe-dedupe-key', (string) $row->type);
         $this->assertStringNotContainsString('Sensitive complaint', (string) $row->data);
         $this->assertStringNotContainsString('secret-token', (string) $row->data);
-
-        $this->assertDatabaseHas('notification_deliveries', [
-            'user_id' => $user->id,
-            'channel' => 'database',
-            'provider' => 'local',
-            'status' => 'sent',
-            'delivered_at' => null,
-        ]);
-        $this->assertDatabaseHas('notification_deliveries', [
-            'user_id' => $user->id,
-            'channel' => 'mail',
-            'status' => 'disabled',
-        ]);
+        $this->assertSame(0, DB::table('notification_deliveries')->count());
 
         $this->expectException(InvalidArgumentException::class);
         new InAppNotification('task', 'normal', 'bad key', 'also bad');
     }
 
-    public function test_notification_preferences_keep_system_mandatory_and_read_flow_is_scoped(): void
+    public function test_notification_read_flow_is_database_only_and_scoped(): void
     {
-        $user = $this->userWith(['notifications.view', 'notifications.preferences']);
+        $user = $this->userWith(['notifications.view']);
+        $other = $this->userWith(['notifications.view']);
         $this->actingAs($user);
 
-        $this->put('/ar/operations/phase5/notifications/preferences', ['preferences' => [
-            ['category' => 'task', 'channel' => 'database', 'enabled' => false, 'digest' => 'daily'],
-            ['category' => 'system', 'channel' => 'database', 'enabled' => false, 'digest' => 'instant'],
-        ]])->assertRedirect();
-
         $notifications = app(NotificationCenterService::class);
-        $preferences = $notifications->preferences($user);
-        $this->assertFalse($preferences['task']['database']['enabled']);
-        $this->assertTrue($preferences['system']['database']['enabled']);
-
-        $this->assertSame(0, $notifications->notifyUsers([$user->id], [
-            'category' => 'task', 'title_key' => 'phase5.task', 'preview_key' => 'phase5.task_preview',
-        ], 'task-disabled'));
         $this->assertSame(1, $notifications->notifyUsers([$user->id], [
-            'category' => 'system', 'title_key' => 'phase5.system', 'preview_key' => 'phase5.system_preview',
-        ], 'system-mandatory'));
+            'category' => 'contact', 'title_key' => 'notifications_center.contact_received_title',
+            'preview_key' => 'notifications_center.contact_received_preview',
+        ], 'contact-read-flow'));
+        $this->assertSame(1, $notifications->notifyUsers([$other->id], [
+            'category' => 'system', 'title_key' => 'notifications_center.system_failure_title',
+            'preview_key' => 'notifications_center.system_failure_preview',
+        ], 'system-read-flow'));
 
-        $notification = DB::table('notifications')->where('notifiable_id', $user->id)->firstOrFail();
+        $notification = DB::table('notifications')
+            ->where('notifiable_id', $user->id)
+            ->firstOrFail();
         $this->assertSame(1, $notifications->unreadCount($user));
 
-        $response = $this->post('/ar/operations/phase5/notifications/'.$notification->id.'/read')
+        $this->post('/ar/operations/phase5/notifications/'.$notification->id.'/read')
             ->assertRedirect();
         $this->assertNotNull(session('success'), json_encode(session()->all(), JSON_THROW_ON_ERROR));
         $this->assertSame(0, $notifications->unreadCount($user));
         $this->assertNotNull(DB::table('notifications')->where('id', $notification->id)->value('read_at'));
+        $this->assertNull(DB::table('notifications')->where('notifiable_id', $other->id)->value('read_at'));
+        $this->assertSame(0, DB::table('notification_deliveries')->count());
+    }
 
-        $this->get('/ar/operations/phase5/notifications/deliveries')
-            ->assertOk()
-            ->assertJsonStructure(['data', 'current_page', 'last_page', 'per_page', 'total']);
+    public function test_phase5_event_fanout_no_longer_creates_notifications(): void
+    {
+        $user = $this->userWith(['notifications.view', 'tasks.view']);
+
+        app(HandlePhase5Event::class)->handle(new Phase5Event(
+            'task.created',
+            ['priority' => 'high', 'user_ids' => [$user->id]],
+            'task',
+            42,
+            $user->id,
+        ));
+
+        $this->assertSame(0, DB::table('notifications')->count());
+        $this->assertSame(0, DB::table('notification_deliveries')->count());
     }
 
     public function test_automation_definitions_are_disabled_allow_listed_and_idempotent(): void

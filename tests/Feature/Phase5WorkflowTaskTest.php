@@ -71,11 +71,13 @@ namespace Tests\Feature {
 
             foreach ([
                 'institutional_approvals_enabled', 'beneficiary_records_enabled',
-                'sensitive_feedback_categories_enabled', 'external_channels_enabled',
-                'webhooks_enabled',
+                'sensitive_feedback_categories_enabled', 'webhooks_enabled',
             ] as $gate) {
                 $this->assertFalse(config("phase5.gates.{$gate}"));
             }
+
+            $this->assertNull(config('phase5.gates.external_channels_enabled'));
+            $this->assertSame(['database', 'mail'], config('phase5.notification.channels'));
 
             $this->assertFalse(config('phase5.governance.approval_action_allowed'));
             $this->assertSame([], config('phase5.governance.approval_statuses'));

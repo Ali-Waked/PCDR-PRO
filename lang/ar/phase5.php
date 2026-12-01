@@ -16,7 +16,6 @@ return [
 
     'case_created' => 'تم تسجيل الطلب برقم مرجعي آمن.',
     'referral_created' => 'تم إنشاء الإحالة برقم مرجعي.',
-    'notification_preferences_saved' => 'تم حفظ تفضيلات الإشعارات.',
     'notification_marked_read' => 'تم تحديد الإشعار كمقروء.',
     'notifications_marked_read' => 'تم تحديد الإشعارات كمقروءة.',
 

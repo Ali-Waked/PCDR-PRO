@@ -40,8 +40,8 @@ final class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', Password::min(12)],
-            'status' => ['required', 'in:active,inactive,suspended'],
+            'password' => ['sometimes', 'filled', Password::min(12)],
+            'status' => ['sometimes', 'in:active,inactive,suspended'],
             'locale' => ['required', 'in:ar,en'],
             'roles' => ['sometimes', 'array'],
             'roles.*' => ['integer', 'exists:roles,id'],

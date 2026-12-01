@@ -6093,49 +6093,6 @@ html.dark .pc-audit-page,
     justify-self: end;
 }
 
-.pc-audit-automation__link {
-    margin-inline-start: auto;
-    font-size: 13px;
-}
-
-.pc-audit-automation__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-block-start: 12px;
-}
-
-.pc-audit-automation__grid > div {
-    min-inline-size: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--audit-border);
-    border-radius: var(--pc-radius-sm);
-    background: var(--audit-surface-soft);
-}
-
-.pc-audit-automation__grid dt {
-    color: var(--audit-muted);
-    font-size: 0.7rem;
-    font-weight: 680;
-}
-
-.pc-audit-automation__grid dd {
-    margin: 3px 0 0;
-    color: var(--audit-text);
-    font-size: 0.82rem;
-    overflow-wrap: anywhere;
-}
-
-.pc-audit-automation__failure {
-    margin: 12px 0 0;
-    padding: 9px 12px;
-    border-inline-start: 3px solid var(--audit-danger);
-    border-radius: var(--pc-radius-sm);
-    background: color-mix(in srgb, var(--audit-danger) 8%, var(--audit-surface));
-    color: var(--audit-danger);
-    font-size: 0.78rem;
-}
-
 .pc-badge--small {
     padding: 3px 8px;
     font-size: 0.68rem;
@@ -6240,10 +6197,6 @@ html.dark .pc-audit-page,
     .pc-audit-archive-form {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .pc-audit-automation__grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @media (max-width: 620px) {
@@ -6262,14 +6215,6 @@ html.dark .pc-audit-page,
 
     .pc-audit-archive-form {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .pc-audit-automation__grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .pc-audit-automation__link {
-        margin-inline-start: 0;
     }
 
     .pc-audit-detail-grid {

@@ -30,7 +30,6 @@ const props = defineProps({
     sources: { type: Array, default: () => [] },
     years: { type: Array, default: () => [] },
     retention: { type: Object, default: () => ({}) },
-    automation: { type: Object, default: () => ({}) },
     can: { type: Object, default: () => ({}) },
 })
 
@@ -126,18 +125,6 @@ const metrics = computed(() => {
 const retentionNote = computed(() => t('audit_archives_page.retention_note')
     .replace(':months', String(props.retention.hot_months ?? '—'))
     .replace(':days', String(props.retention.min_archive_age_days ?? '—')))
-
-const automationEnabled = computed(() => Boolean(props.automation?.enabled))
-const automationHealth = computed(() => t(
-    `audit_archives_page.automation_health_${props.automation?.health ?? 'not_started'}`,
-    props.automation?.health ?? '—',
-))
-const automationCadence = computed(() => `${props.automation?.interval_months ?? '—'} ${t('audit_archives_page.month')}`)
-const automationExecution = computed(() => {
-    const day = props.automation?.execution_day ?? '—'
-    const time = props.automation?.execution_time ?? '—'
-    return `${day} · ${time} ${props.automation?.timezone ?? ''}`.trim()
-})
 
 const actionRequiresReason = computed(() => {
     if (action.type === 'retry') {
@@ -518,48 +505,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
                     </Button>
                 </div>
             </form>
-        </Card>
-
-        <Card>
-            <div class="pc-audit-filter-head">
-                <h2 class="pc-audit-section-title">{{ t('audit_archives_page.automation_title') }}</h2>
-                <span class="pc-badge pc-badge--small" :class="automationEnabled ? 'pc-badge--green' : 'pc-badge--slate'">
-                    {{ automationEnabled ? t('audit_archives_page.automation_enabled') : t('audit_archives_page.automation_disabled') }}
-                </span>
-                <Link :href="localePath('/cms/settings')" class="pc-btn pc-btn--ghost pc-audit-automation__link">
-                    <UiIcon name="settings" :size="15" />
-                    {{ t('audit_archives_page.automation_settings') }}
-                </Link>
-            </div>
-            <div class="pc-audit-automation__grid">
-                <div>
-                    <dt>{{ t('audit_archives_page.automation_health') }}</dt>
-                    <dd>{{ automationHealth }}</dd>
-                </div>
-                <div>
-                    <dt>{{ t('audit_archives_page.automation_cadence') }}</dt>
-                    <dd>{{ automationCadence }}</dd>
-                </div>
-                <div>
-                    <dt>{{ t('audit_archives_page.automation_execution') }}</dt>
-                    <dd>{{ automationExecution }}</dd>
-                </div>
-                <div>
-                    <dt>{{ t('audit_archives_page.automation_next') }}</dt>
-                    <dd>{{ formatDate(automation.next_expected_at) }}</dd>
-                </div>
-                <div>
-                    <dt>{{ t('audit_archives_page.automation_last_success') }}</dt>
-                    <dd>{{ automation.last_successful_archive ?? '—' }} {{ formatDate(automation.last_successful_at) }}</dd>
-                </div>
-                <div>
-                    <dt>{{ t('audit_archives_page.automation_last_check') }}</dt>
-                    <dd>{{ formatDate(automation.last_execution_at) }}</dd>
-                </div>
-            </div>
-            <p v-if="automation.last_failure" class="pc-audit-automation__failure">
-                {{ t('audit_archives_page.automation_last_failure') }}: {{ automation.last_failure }}
-            </p>
         </Card>
 
         <div class="pc-metric-grid pc-audit-metrics">
@@ -1046,13 +991,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
                     <section>
                         <h3 class="pc-audit-section-title">{{ t('audit_archives_page.download') }}</h3>
                         <p>{{ t('audit_archives_page.help_download') }}</p>
-                    </section>
-                    <section>
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.automation_title') }}</h3>
-                        <p>{{ t('audit_archives_page.help_automation') }}</p>
-                        <Link :href="localePath('/cms/settings')" class="pc-btn pc-btn--secondary">
-                            {{ t('audit_archives_page.automation_settings') }}
-                        </Link>
                     </section>
                 </div>
             </div>

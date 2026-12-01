@@ -157,6 +157,6 @@ Hiding a page or section only changes visibility metadata; it does not remove re
 | Broad CMS/homepage/media suite | 67 tests, 1743 assertions passed |
 | `npm run build` | Passed; Vite reported only the optional `fontaine` notice and an existing >500 kB chunk-size advisory |
 
-The settings assertion was updated from 22 to 29 because `SiteSettingsSeeder` already contained seven private `audit_automation.*` keys at `HEAD`. The test now also asserts those keys exist and remain `is_public = false`; no Website Settings coverage was removed.
+The settings assertion now matches the current `SiteSettingsCatalog` count. The seven private `audit_automation.*` keys were removed with the audit archive automation UI; `HomepageBackendIntegrationTest` now asserts those keys are absent from both the seeder and the catalogue. Public Website Settings coverage is unchanged.
 
 Browser/Playwright verification was not performed; workflow verification used HTTP-level feature tests plus the production build.

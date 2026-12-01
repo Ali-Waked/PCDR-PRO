@@ -6,10 +6,8 @@ namespace App\Http\Controllers\Phase5;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Phase5\NotificationIndexRequest;
-use App\Http\Requests\Phase5\UpdateNotificationPreferencesRequest;
 use App\Models\User;
 use App\Services\Phase5\NotificationCenterService;
-use App\Services\RbacService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,33 +16,18 @@ use Inertia\Response;
 
 final class NotificationController extends Controller
 {
-    public function __construct(
-        private readonly NotificationCenterService $notifications,
-        private readonly RbacService $rbac,
-    ) {}
+    public function __construct(private readonly NotificationCenterService $notifications) {}
 
     public function index(NotificationIndexRequest $request): Response
     {
         $user = $this->actor();
-        $canPreferences = $this->rbac->has($user, 'notifications.preferences');
 
         return Inertia::render('Phase5/Notifications/Index', [
             'notifications' => $this->notifications->inbox($user, $request->filters()),
             'unreadCount' => $this->notifications->unreadCount($user),
             'categories' => array_values((array) config('phase5.notification.categories', [])),
             'priorities' => array_values((array) config('phase5.notification.priorities', [])),
-            'preferences' => $canPreferences ? $this->notifications->preferences($user) : [],
-            'channels' => array_values((array) config('phase5.notification.channels', [])),
-            'mandatoryCategories' => array_values((array) config('phase5.notification.mandatory_categories', [])),
-            'can' => [
-                'managePreferences' => $canPreferences,
-            ],
         ]);
-    }
-
-    public function deliveries(NotificationIndexRequest $request): JsonResponse
-    {
-        return response()->json($this->notifications->deliveries($this->actor(), $request->filters()));
     }
 
     public function summary(): JsonResponse
@@ -71,13 +54,6 @@ final class NotificationController extends Controller
             'ok' => $this->notifications->markRead($user, $notification),
             'unread_count' => $this->notifications->unreadCount($user),
         ]);
-    }
-
-    public function updatePreferences(UpdateNotificationPreferencesRequest $request): RedirectResponse
-    {
-        $this->notifications->updatePreferences($this->actor(), $request->preferenceInput());
-
-        return back()->with('success', __('phase5.notification_preferences_saved'));
     }
 
     public function markAllRead(): RedirectResponse

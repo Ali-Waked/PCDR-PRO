@@ -134,10 +134,6 @@ final class UpdateSiteSettingsRequest extends FormRequest
             }
 
             $rules["{$prefix}.value"] = $this->typeRules($meta['type']);
-
-            if ($key === 'audit_automation.lookback_months') {
-                $rules["{$prefix}.value"] = ['nullable', 'integer', 'min:1', 'max:12'];
-            }
         }
 
         return $rules;
@@ -151,10 +147,6 @@ final class UpdateSiteSettingsRequest extends FormRequest
             'url' => ['nullable', 'string', 'max:2000', $this->publicUrlRule()],
             'locale' => ['nullable', Rule::in((array) config('website.locales', ['ar', 'en']))],
             'boolean' => ['nullable', Rule::in(['0', '1', 'true', 'false', true, false])],
-            'interval' => ['nullable', Rule::in(['1', '2', '3', 1, 2, 3])],
-            'integer' => ['nullable', 'integer', 'min:1', 'max:28'],
-            'time' => ['nullable', 'string', 'date_format:H:i'],
-            'timezone' => ['nullable', 'string', Rule::in(timezone_identifiers_list())],
             'video_provider' => ['nullable', Rule::in(VideoEmbed::providers())],
             'video_url' => ['nullable', 'string', 'max:2000'],
             'media' => ['nullable', 'string', 'max:64'],

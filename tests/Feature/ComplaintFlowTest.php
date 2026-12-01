@@ -11,12 +11,20 @@ use App\Models\Complaint;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\WebsiteSetting;
+use App\Notifications\ComplaintIntakeNotification;
+use App\Notifications\Phase5\InAppNotification;
 use App\Services\AccessManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 final class ComplaintFlowTest extends TestCase
@@ -131,6 +139,113 @@ final class ComplaintFlowTest extends TestCase
         ]))->assertSessionHasErrors('attachments');
 
         $this->assertSame(0, Complaint::query()->count());
+    }
+
+    public function test_configured_inbox_receives_minimal_intake_email_and_staff_receives_database_notice(): void
+    {
+        $recipient = 'complaints-intake@example.test';
+        WebsiteSetting::query()->create([
+            'group' => 'contact',
+            'key' => 'contact.complaints_email',
+            'type' => 'email',
+            'is_localized' => false,
+            'is_public' => true,
+            'value' => $recipient,
+        ]);
+        Cache::forget('website.settings.public.'.self::LOCALE);
+
+        $staff = $this->userWith(['complaints.view_all']);
+
+        $response = $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), $this->payload());
+        $response->assertRedirect()->assertSessionHas('flash.reference');
+        $reference = (string) session('flash.reference');
+
+        Notification::assertSentTo($staff, InAppNotification::class, function (
+            InAppNotification $notification,
+            array $channels,
+        ): bool {
+            return $channels === ['database']
+                && $notification->category === 'complaint'
+                && $notification->titleKey === 'notifications_center.complaint_submitted_title';
+        });
+
+        Notification::assertSentOnDemand(ComplaintIntakeNotification::class, function (
+            ComplaintIntakeNotification $notification,
+            array $channels,
+            AnonymousNotifiable $notifiable,
+        ) use ($recipient, $reference): bool {
+            return $channels === ['mail']
+                && ($notifiable->routes['mail'] ?? null) === $recipient
+                && $notification->reference === $reference
+                && $notification->mailLocale === self::LOCALE;
+        });
+    }
+
+    public function test_intake_email_falls_back_to_configured_internal_recipient(): void
+    {
+        $recipient = 'internal-fallback@example.test';
+        config()->set('email.internal_notification_recipient', $recipient);
+        Cache::forget('website.settings.public.'.self::LOCALE);
+
+        $response = $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), $this->payload());
+        $response->assertRedirect()->assertSessionHas('flash.reference');
+        $reference = (string) session('flash.reference');
+
+        Notification::assertSentOnDemand(ComplaintIntakeNotification::class, function (
+            ComplaintIntakeNotification $notification,
+            array $channels,
+            AnonymousNotifiable $notifiable,
+        ) use ($recipient, $reference): bool {
+            return $channels === ['mail']
+                && ($notifiable->routes['mail'] ?? null) === $recipient
+                && $notification->reference === $reference;
+        });
+    }
+
+    public function test_missing_intake_recipient_is_logged_and_does_not_block_submission(): void
+    {
+        config()->set('email.internal_notification_recipient', null);
+        Cache::forget('website.settings.public.'.self::LOCALE);
+        Log::spy();
+
+        $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), $this->payload())
+            ->assertRedirect()
+            ->assertSessionHas('flash.reference');
+
+        Notification::assertNotSentTo(new AnonymousNotifiable, ComplaintIntakeNotification::class);
+        Log::shouldHaveReceived('warning')
+            ->with('complaint.intake_mail_skipped', Mockery::on(
+                fn (array $context): bool => ($context['reason'] ?? null) === 'missing_recipient'
+                    && isset($context['complaint_id']),
+            ))
+            ->once();
+    }
+
+    public function test_intake_mail_failure_is_logged_and_does_not_block_submission(): void
+    {
+        $recipient = 'failing-intake@example.test';
+        config()->set('email.internal_notification_recipient', $recipient);
+        Cache::forget('website.settings.public.'.self::LOCALE);
+        Log::spy();
+        Notification::spy();
+        Notification::shouldReceive('send')
+            ->with(
+                Mockery::on(fn (mixed $notifiable): bool => $notifiable instanceof AnonymousNotifiable
+                    && ($notifiable->routes['mail'] ?? null) === $recipient),
+                Mockery::type(ComplaintIntakeNotification::class),
+            )
+            ->andThrow(new RuntimeException('mail transport unavailable'));
+
+        $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), $this->payload())
+            ->assertRedirect()
+            ->assertSessionHas('flash.reference');
+
+        Log::shouldHaveReceived('warning')
+            ->with('complaint.intake_mail_failed', Mockery::on(
+                fn (array $context): bool => ($context['error_code'] ?? null) === 'RuntimeException'
+                    && isset($context['complaint_id']),
+            ))
+            ->once();
     }
 
     public function test_complaint_index_is_hidden_without_permission_and_scoped_to_assignment(): void

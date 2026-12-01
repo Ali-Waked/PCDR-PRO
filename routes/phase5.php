@@ -103,8 +103,6 @@ Route::middleware('account.active')->prefix('operations/phase5')->name('phase5.'
     Route::prefix('notifications')->name('notifications.')->group(function (): void {
         Route::get('/', [NotificationController::class, 'index'])->middleware('permission:notifications.view')->name('index');
         Route::get('summary', [NotificationController::class, 'summary'])->middleware('permission:notifications.view')->name('summary');
-        Route::get('deliveries', [NotificationController::class, 'deliveries'])->middleware('permission:notifications.view')->name('deliveries');
-        Route::put('preferences', [NotificationController::class, 'updatePreferences'])->middleware('permission:notifications.preferences')->name('preferences.update');
         Route::post('read-all', [NotificationController::class, 'markAllRead'])->middleware('permission:notifications.view')->name('read-all');
         Route::post('read-all-json', [NotificationController::class, 'markAllReadJson'])->middleware('permission:notifications.view')->name('read-json');
         Route::post('{notification}/read', [NotificationController::class, 'markRead'])->middleware('permission:notifications.view')->name('read');

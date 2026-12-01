@@ -7,9 +7,10 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Notifications\AuditLifecycleNotification;
 use App\Notifications\CmsEmailTemplateTestMail;
+use App\Notifications\ComplaintIntakeNotification;
 use App\Notifications\InquiryReplyMail;
-use App\Notifications\Phase5\Phase5Mail;
 use App\Notifications\ResetPasswordNotification;
+use App\Notifications\UserInvitationNotification;
 use App\Notifications\VerifyEmailNotification;
 use App\Services\EmailMessagePresenter;
 use App\Services\EmailTemplatePreviewService;
@@ -301,13 +302,16 @@ final class EmailDesignSystemTest extends TestCase
             ->toMail((object) ['locale' => 'ar'])
             ->render();
 
-        $phase5 = (string) (new Phase5Mail('phase5.notification.case_created', 'preview', 'en'))->render();
+        $complaint = (string) (new ComplaintIntakeNotification('CMP-123', 'service_delivery', 'en'))
+            ->toMail((object) ['locale' => 'en'])
+            ->render();
 
         $user = User::factory()->create(['locale' => 'en']);
+        $invitation = (string) (new UserInvitationNotification('invitation-token'))->toMail($user)->render();
         $verification = (string) (new VerifyEmailNotification)->toMail($user)->render();
         $reset = (string) (new ResetPasswordNotification('reset-token'))->toMail($user)->render();
 
-        foreach ([$audit, $phase5, $verification, $reset] as $html) {
+        foreach ([$audit, $complaint, $invitation, $verification, $reset] as $html) {
             $this->assertStringContainsString(self::LAYOUT_MARKER, $html);
             $this->assertStringContainsString('src="'.self::CID_PLACEHOLDER.'"', $html);
             $this->assertStringNotContainsString('data:image', $html);
@@ -316,7 +320,8 @@ final class EmailDesignSystemTest extends TestCase
         $this->assertStringContainsString('<html lang="ar" dir="rtl">', $audit);
         $this->assertStringContainsString('Audit title', $audit);
         $this->assertStringContainsString('Audit message', $audit);
-        $this->assertStringContainsString('Case recorded with a safe reference number.', $phase5);
+        $this->assertStringContainsString('New complaint CMP-123', $complaint);
+        $this->assertStringContainsString('You are invited to PCDR', $invitation);
         $this->assertStringContainsString('Verify email address', $verification);
         $this->assertStringContainsString('Reset password', $reset);
     }

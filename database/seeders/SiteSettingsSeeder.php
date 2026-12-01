@@ -128,27 +128,6 @@ final class SiteSettingsSeeder extends Seeder
         'social.tiktok' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],
         'social.snapchat' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],
         'social.whatsapp' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],
-        'audit_automation.enabled' => [
-            'group' => 'audit_automation', 'type' => 'boolean', 'localized' => false, 'public' => false, 'value' => '0',
-        ],
-        'audit_automation.interval_months' => [
-            'group' => 'audit_automation', 'type' => 'interval', 'localized' => false, 'public' => false, 'value' => '1',
-        ],
-        'audit_automation.execution_day' => [
-            'group' => 'audit_automation', 'type' => 'integer', 'localized' => false, 'public' => false, 'value' => '2',
-        ],
-        'audit_automation.execution_time' => [
-            'group' => 'audit_automation', 'type' => 'time', 'localized' => false, 'public' => false, 'value' => '02:30',
-        ],
-        'audit_automation.timezone' => [
-            'group' => 'audit_automation', 'type' => 'timezone', 'localized' => false, 'public' => false, 'value' => 'UTC',
-        ],
-        'audit_automation.notifications_enabled' => [
-            'group' => 'audit_automation', 'type' => 'boolean', 'localized' => false, 'public' => false, 'value' => '1',
-        ],
-        'audit_automation.lookback_months' => [
-            'group' => 'audit_automation', 'type' => 'integer', 'localized' => false, 'public' => false, 'value' => '3',
-        ],
     ];
 
     public function run(): void

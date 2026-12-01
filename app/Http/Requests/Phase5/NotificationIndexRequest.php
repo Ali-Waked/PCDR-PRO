@@ -19,8 +19,6 @@ final class NotificationIndexRequest extends Phase5Request
         return [
             'category' => ['sometimes', Rule::in((array) config('phase5.notification.categories', []))],
             'priority' => ['sometimes', Rule::in((array) config('phase5.notification.priorities', []))],
-            'channel' => ['sometimes', Rule::in((array) config('phase5.notification.channels', []))],
-            'status' => ['sometimes', Rule::in((array) config('phase5.notification.delivery_statuses', []))],
             'unread' => ['sometimes', 'boolean'],
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date'],
@@ -34,7 +32,7 @@ final class NotificationIndexRequest extends Phase5Request
     {
         /** @var array<string, mixed> $filters */
         $filters = $this->safe()->only([
-            'category', 'priority', 'channel', 'status', 'from', 'to', 'page', 'per_page',
+            'category', 'priority', 'from', 'to', 'page', 'per_page',
         ]);
         $filters['unread'] = $this->boolean('unread');
 

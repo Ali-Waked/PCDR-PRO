@@ -2,39 +2,44 @@
 
 ## Overview
 
-The administration platform uses Laravel's native notification infrastructure and the standard `notifications` database table. There is no custom notification table, no Redis/WebSocket/Reverb dependency, no external notification service, and no separate notification permission system.
+The platform uses Laravel's native notification infrastructure and the standard `notifications` database table. There is no custom notification table, no Redis/WebSocket/Reverb dependency and no external notification service.
+
+The approved channels are `database` and `mail`. A detailed change record is in `docs/NOTIFICATION_SYSTEM_SIMPLIFICATION.md`.
 
 The reusable pieces are:
 
 - `App\Notifications\Phase5\InAppNotification` — the single safe database payload.
-- `App\Services\Phase5\NotificationCenterService` — inbox, unread counts, read actions, preferences, dedupe and delivery audit.
-- `App\Services\NotificationDispatcher` — the reusable dispatcher called by workflow services/actions.
+- `App\Services\Phase5\NotificationCenterService` — inbox, unread counts, read actions, dedupe and presentation.
+- `App\Services\NotificationDispatcher` — reusable dispatcher called by workflow services/actions.
 - `App\Http\Controllers\Phase5\NotificationController` — Inertia page plus small JSON endpoints.
 - `resources/js/Components/Dashboard/NotificationBell.vue` — header bell and dropdown.
 - `resources/js/Pages/Phase5/Notifications/Index.vue` — paginated notification center.
 
-The system is intentionally independent of CMS content-management architecture. CMS records only supply a safe internal destination and a permission check; no CMS content is copied into notification payloads.
+## Approved email scenarios
 
-## Categories and notification types
+| Scenario | Database | Mail | Owner |
+| --- | --- | --- | --- |
+| Contact message submitted | Yes | Yes | `InquiryMailService`, `NotificationDispatcher` |
+| Complaint submitted | Yes | Yes | `ComplaintNotificationService`, `NotificationDispatcher` |
+| Secure invitation | No | Yes | `UserInvitationNotification` with Laravel password broker |
+| Laravel password reset | No | Yes | `ResetPasswordNotification` with Laravel password broker |
 
-Categories are configured in `config/phase5.php` under `phase5.notification.categories`.
+Complaint intake mail is addressed to `contact.complaints_email`, falling back to `config('email.internal_notification_recipient')`. Missing or invalid recipients and mail failures are logged without blocking the public submission.
 
-| Category | Meaning | Current triggers |
-|---|---|---|
-| `contact` | New public contact message | A `ContactMessage` is stored by the public contact intake. |
-| `complaint` | Complaint workflow | New complaint, complaint requiring attention, and complaint status changes. |
-| `content` | Editorial workflow | Content submitted for technical review and content published. |
-| `system` | Important administrative failures | Audit archive/cleanup failures and other critical administrative operation failures. |
-| Phase5 categories | Existing operational workflows | Tasks, workflows, collaborations, documents, accountability, referrals, automations and integrations. |
+Invitations use an expiring, single-use password-reset token. No plaintext password is stored in or sent with the invitation. The legacy administrator-supplied password path remains for compatibility.
 
-`system` is mandatory and cannot be disabled in notification preferences. Other categories can be disabled per user through the existing `notifications.preferences` capability.
+## Categories
+
+Categories are configured in `config/phase5.php` under `phase5.notification.categories`: `contact`, `complaint`, `content` and `system`. Unknown historical categories are normalized to `system` when presented. Preferences are no longer collected or consumed; database notifications are always delivered to the selected active users.
 
 The following are deliberately **not** notified:
 
 - ordinary CRUD saves, page views and routine navigation;
 - institutional approval, ratification or appointment decisions;
-- volunteer applications, registration or approval — the volunteering feature has been removed;
-- any successful audit archiving or cleanup event.
+- volunteer applications, registration or approval;
+- successful audit archiving or cleanup events.
+
+`HandlePhase5Event` no longer emits notifications; it only fans events out to automations and webhooks.
 
 ## Payload structure
 
@@ -48,7 +53,7 @@ The following are deliberately **not** notified:
   "preview_key": "notifications_center.complaint_submitted_preview",
   "resource_type": "complaint",
   "resource_id": 42,
-  "url": "/en/cms/complaints",
+  "url": "/en/cms/inquiries",
   "sensitive": false
 }
 ```
@@ -61,10 +66,10 @@ The following are deliberately **not** notified:
 
 ## Recipient policy
 
-Recipient selection uses the existing `RbacService` and active user state. Platform owners satisfy technical permissions through the existing wildcard behavior.
+Recipient selection uses the existing `RbacService` and active user state. Platform owners satisfy technical permissions through existing wildcard behavior.
 
 | Event | Recipients |
-|---|---|
+| --- | --- |
 | Contact received | Active users with `inquiries.view_all`. |
 | Complaint submitted / requires attention | Active users with `complaints.view_all`. |
 | Complaint status changed | Assigned user when they have `complaints.view_assigned` or `complaints.view_all`; otherwise active users with `complaints.view_all`. The actor is excluded. |
@@ -72,38 +77,37 @@ Recipient selection uses the existing `RbacService` and active user state. Platf
 | Content published | Active users with the relevant resource `*.view` or `*.update` permission. The actor is excluded. |
 | System failure | Active platform owners only. |
 
-If recipient responsibilities are unclear, no sensitive notification is broadcast. The recipient list is bounded by the dispatcher and the existing 50-user cap in `NotificationCenterService`.
+If recipient responsibilities are unclear, no sensitive notification is broadcast. Recipient lists are bounded by the dispatcher and the existing 50-user cap.
 
 ## Authorization
 
 - Only the authenticated recipient's own notification rows are queried or updated; all queries are scoped by `notifiable_type`/`notifiable_id`.
-- Route access uses the existing `permission:notifications.view` middleware. No new notification permission was introduced.
-- Destinations are checked again at presentation time with the existing permissions for the target resource. When permission has been revoked, `url` is returned as `null` rather than exposing an inaccessible link.
-- Route middleware on the destination remains the authoritative access boundary; the notification link check is an additional presentation safeguard, not an authorization replacement.
+- Route access uses `permission:notifications.view`. No notification preference permission exists.
+- Destination permissions are rechecked at presentation time. Revoked permissions return `url = null` rather than exposing an inaccessible link.
+- Route middleware on the destination remains the authoritative access boundary.
 
 ## Dispatch and dedupe
 
-Workflow services/actions call `NotificationDispatcher`; controllers are not the place where notification rules live, except for the single public contact intake call. Each dispatch uses a stable key derived from the event type and record identifier, so job/operation retries do not create duplicate notification rows. `NotificationCenterService::notifyUsers()` checks the dedupe key inside a database transaction before sending.
+Workflow services/actions call `NotificationDispatcher`; controllers are not the place where notification rules live, except for the single public contact intake call. Each dispatch uses a stable key derived from the event type and record identifier, so job/operation retries do not create duplicate rows. `NotificationCenterService::notifyUsers()` checks the dedupe key inside a database transaction before sending.
 
 ## UI and polling
 
 - The topbar bell is rendered only for users who have `notifications.view` (or the platform-owner wildcard).
 - Unread count is shown on the bell and refreshed by `GET .../notifications/summary` every 45 seconds.
-- The summary endpoint returns only `unread_count` and six minimal recent notification items. Full history is never polled.
-- Polling is skipped while the browser tab is hidden, restarted when it becomes visible through normal activity, and stopped on logout or unmount. A single interval guard prevents duplicate timers.
-- Opening the dropdown refreshes the summary immediately.
-- The dropdown supports opening a destination, marking one notification read, marking all read, and opening the notification center.
+- The summary endpoint returns only `unread_count` and six minimal recent items. Full history is never polled.
+- Polling is skipped while the browser tab is hidden and stopped on logout or unmount.
+- Opening the dropdown refreshes the summary immediately and supports mark-one, mark-all and opening the center.
 - The notification center uses server-side pagination (15 per page by default, maximum 50), has empty/loading/error states, and is responsive in RTL and LTR.
 
 JSON endpoints (all behind `permission:notifications.view`):
 
 | Method | Route name | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | GET | `phase5.notifications.summary` | Unread count and six recent safe items. |
 | POST | `phase5.notifications.read-json` | Mark all read; returns the new unread count. |
 | POST | `phase5.notifications.read-json-one` | Mark one notification read; returns the new unread count. |
 
-Existing HTML routes for the notification center, preferences and delivery log remain available.
+Preference and delivery-log routes have been removed.
 
 ## Retention
 
@@ -113,26 +117,8 @@ Configuration lives in `config/notifications.php`:
 - `retention.protected_categories` (`contact`, `complaint`, `content`)
 - `retention.schedule_time` (`NOTIFICATION_CLEANUP_TIME`, default `04:00`)
 
-`php artisan notifications:cleanup [--days=N] [--dry-run]` deletes only notifications that are:
-
-1. already read,
-2. older than the retention window, and
-3. not in a protected active-workflow category.
-
-Unread notifications are never deleted. Contact, complaint and content notifications are retained because they may belong to an active institutional workflow. The command touches only the `notifications` table; audit logs, delivery logs and all other records are untouched. It is scheduled daily with `withoutOverlapping`, `onOneServer` and background execution.
+`php artisan notifications:cleanup [--days=N] [--dry-run]` deletes only notifications that are already read, older than the retention window, and not in a protected active-workflow category. Unread notifications and protected categories are never deleted.
 
 ## Testing
 
-`tests/Feature/AdminNotificationSystemTest.php` covers:
-
-- authenticated retrieval and strict isolation between users;
-- unread count, mark read and mark all read;
-- server-side pagination and summary JSON;
-- safe payloads with no personal or sensitive values;
-- dispatch for contact, complaint, content and system failure workflows;
-- dedupe on repeated dispatch;
-- destination URL nulling when permission is missing;
-- retention preserving unread and protected-category notifications;
-- absence of volunteering notification categories.
-
-Existing Phase5 notification tests continue to run, and the full Laravel suite is executed before release.
+`tests/Feature/AdminNotificationSystemTest.php` covers authenticated retrieval, strict user isolation, unread counts, read actions, pagination, summary JSON, safe payloads, dedupe, destination nulling and retention. The focused tests listed in the simplification document cover complaint mail, invitations, password reset and audit settings removal.

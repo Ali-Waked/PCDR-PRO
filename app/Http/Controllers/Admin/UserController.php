@@ -11,6 +11,7 @@ use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\UserInvitationNotification;
 use App\Services\AccessManagementService;
 use App\Services\AuditService;
 use App\Services\RbacService;
@@ -19,9 +20,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 final class UserController extends Controller
 {
@@ -174,16 +178,17 @@ final class UserController extends Controller
     public function store(string $locale, StoreUserRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $inviting = ! isset($data['password']);
 
         try {
-            $user = DB::transaction(function () use ($data, $request): User {
+            $user = DB::transaction(function () use ($data, $request, $inviting): User {
                 $user = User::create([
                     'name' => $data['name'],
                     'email' => $data['email'],
-                    'password' => Hash::make($data['password']),
-                    'status' => $data['status'],
+                    'password' => Hash::make($inviting ? Str::random(64) : $data['password']),
+                    'status' => $inviting ? User::STATUS_INACTIVE : ($data['status'] ?? User::STATUS_ACTIVE),
                     'locale' => $data['locale'],
-                    'email_verified_at' => now(),
+                    'email_verified_at' => $inviting ? null : now(),
                 ]);
 
                 if (! empty($data['roles'])) {
@@ -200,10 +205,41 @@ final class UserController extends Controller
         $this->audit->record('user.created', 'users', (string) $user->id, null, [
             'name' => $user->name,
             'status' => $user->status,
+            'invitation' => $inviting,
         ]);
+
+        if ($inviting) {
+            $this->sendInvitation($user);
+        }
 
         return redirect()->route('admin.users.index', ['locale' => $request->route('locale')])
             ->with('success', __('ui.user_created'));
+    }
+
+    private function sendInvitation(User $user): void
+    {
+        try {
+            $status = Password::broker()->sendResetLink(
+                ['email' => $user->email],
+                function (User $recipient, string $token): string {
+                    $recipient->notify(new UserInvitationNotification($token));
+
+                    return Password::RESET_LINK_SENT;
+                },
+            );
+
+            if ($status !== Password::RESET_LINK_SENT) {
+                Log::warning('user.invitation_not_sent', [
+                    'user_id' => $user->id,
+                    'status' => $status,
+                ]);
+            }
+        } catch (Throwable $exception) {
+            Log::warning('user.invitation_failed', [
+                'user_id' => $user->id,
+                'error_code' => class_basename($exception),
+            ]);
+        }
     }
 
     public function edit(string $locale, User $user): Response

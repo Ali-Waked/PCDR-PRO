@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Models\User;
 use App\Services\AuditService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -59,16 +60,26 @@ final class PasswordResetController extends Controller
     {
         $status = Password::broker()->reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user, string $password): void {
-                $user->forceFill([
+            function (User $user, string $password): void {
+                $invitation = $user->status === User::STATUS_INACTIVE;
+                $fields = [
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                     'failed_login_attempts' => 0,
                     'locked_until' => null,
-                ])->save();
+                ];
+
+                if ($invitation) {
+                    $fields['status'] = User::STATUS_ACTIVE;
+                    if ($user->email_verified_at === null) {
+                        $fields['email_verified_at'] = now();
+                    }
+                }
+
+                $user->forceFill($fields)->save();
 
                 event(new PasswordReset($user));
-                $this->audit->record('auth.password_reset_completed', 'users', (string) $user->id);
+                $this->audit->record($invitation ? 'auth.invitation_accepted' : 'auth.password_reset_completed', 'users', (string) $user->id);
             },
         );
 

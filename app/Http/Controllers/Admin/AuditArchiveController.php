@@ -11,7 +11,6 @@ use App\Http\Requests\Admin\UpdateAuditArchiveRequest;
 use App\Jobs\GenerateAuditArchiveJob;
 use App\Models\AuditArchive;
 use App\Models\AuditCleanupRun;
-use App\Services\AuditArchiveAutomationService;
 use App\Services\AuditArchiveService;
 use App\Services\AuditArchiveStatusService;
 use App\Services\AuditLifecycleNotifier;
@@ -33,7 +32,6 @@ final class AuditArchiveController extends Controller
     public function __construct(
         private readonly AuditArchiveService $archives,
         private readonly AuditArchiveStatusService $statuses,
-        private readonly AuditArchiveAutomationService $automation,
         private readonly AuditRetentionService $retention,
         private readonly AuditLifecycleNotifier $notifier,
         private readonly AuditService $audit,
@@ -151,7 +149,6 @@ final class AuditArchiveController extends Controller
             'sources' => $sources,
             'years' => $years,
             'retention' => $this->retention->configuration(),
-            'automation' => $this->automation->status(),
             'can' => [
                 'view' => Gate::allows('viewAny', AuditArchive::class),
                 'download' => Gate::allows('download', AuditArchive::class),

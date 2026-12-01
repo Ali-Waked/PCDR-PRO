@@ -24,7 +24,7 @@ final class ComplaintStatusChangedNotification extends Notification implements S
         public readonly string $reference,
         public readonly string $status,
         public readonly ?string $previousStatus,
-        public readonly string $locale,
+        public readonly string $mailLocale,
     ) {}
 
     /** @return list<string> */
@@ -39,17 +39,17 @@ final class ComplaintStatusChangedNotification extends Notification implements S
 
     public function toMail(object $notifiable): MailMessage
     {
-        $statusLabels = __('website.ui.complaints.statuses', [], $this->locale);
+        $statusLabels = __('website.ui.complaints.statuses', [], $this->mailLocale);
         $status = is_array($statusLabels) ? ($statusLabels[$this->status] ?? null) : null;
 
         return (new MailMessage)
-            ->subject(__('website.ui.complaints.status_mail.subject', ['reference' => $this->reference], $this->locale))
-            ->line(__('website.ui.complaints.status_mail.greeting', [], $this->locale))
+            ->subject(__('website.ui.complaints.status_mail.subject', ['reference' => $this->reference], $this->mailLocale))
+            ->line(__('website.ui.complaints.status_mail.greeting', [], $this->mailLocale))
             ->line(__('website.ui.complaints.status_mail.body', [
                 'reference' => $this->reference,
                 'status' => is_string($status) ? $status : $this->status,
-            ], $this->locale))
-            ->line(__('website.ui.complaints.status_mail.footer', [], $this->locale));
+            ], $this->mailLocale))
+            ->line(__('website.ui.complaints.status_mail.footer', [], $this->mailLocale));
     }
 
     /** @return array<string, mixed> */

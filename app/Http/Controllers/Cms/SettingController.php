@@ -11,7 +11,6 @@ use App\Http\Requests\Cms\UpdateSiteSettingsRequest;
 use App\Http\Requests\Cms\UploadSiteSettingImageRequest;
 use App\Models\Media;
 use App\Models\WebsiteSetting;
-use App\Services\AuditArchiveAutomationService;
 use App\Services\AuditService;
 use App\Services\CmsAccess;
 use App\Services\SiteSettings;
@@ -28,10 +27,7 @@ use Inertia\Response;
 
 final class SettingController extends Controller
 {
-    public function __construct(
-        private AuditService $audit,
-        private AuditArchiveAutomationService $automation,
-    ) {}
+    public function __construct(private AuditService $audit) {}
 
     private function authorize(string $permission): void
     {
@@ -94,8 +90,6 @@ final class SettingController extends Controller
             'canUpdate' => app(CmsAccess::class)->allows(auth()->user(), 'settings.update'),
             'uploadKeys' => SiteSettingsCatalog::imageKeys(),
             'media' => $this->mediaOptions(),
-            'timezones' => timezone_identifiers_list(),
-            'automation' => $this->automation->status(),
         ]);
     }
 

@@ -28,7 +28,6 @@ final class Phase5ActivityService
         'integration_registry' => 'integrations.view',
         'webhook_endpoint' => 'integrations.view',
         'webhook_delivery' => 'integrations.view',
-        'notification_preference' => 'notifications.preferences',
     ];
 
     public function __construct(private readonly Phase5Authorization $authorization) {}
