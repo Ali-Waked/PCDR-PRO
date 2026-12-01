@@ -300,23 +300,25 @@ final class HomepageService
         }
 
         foreach ($merges as $targetKey => $sourceKeys) {
-            $sources = [];
+            $sourceSections = [];
+            $mergedSourceKeys = [];
 
             foreach ((array) $sourceKeys as $sourceKey) {
                 $sourceIndex = $indexes[(string) $sourceKey] ?? null;
                 if ($sourceIndex !== null) {
-                    $sources[] = $result[$sourceIndex];
+                    $sourceSections[] = $result[$sourceIndex];
+                    $mergedSourceKeys[] = (string) $sourceKey;
                 }
             }
 
-            if ($sources === []) {
+            if ($sourceSections === []) {
                 continue;
             }
 
             $targetIndex = $indexes[(string) $targetKey] ?? null;
 
             if ($targetIndex === null) {
-                $target = $this->syntheticSection((string) $targetKey, $sources[0], $locale);
+                $target = $this->syntheticSection((string) $targetKey, $sourceSections[0], $locale);
                 $result[] = $target;
                 $indexes[(string) $targetKey] = array_key_last($result);
                 $targetIndex = $indexes[(string) $targetKey];
@@ -326,7 +328,7 @@ final class HomepageService
             $target = $result[$targetIndex];
             $tabLabels = is_array($target['tabLabels'] ?? null) ? $target['tabLabels'] : [];
 
-            foreach ($sources as $source) {
+            foreach ($sourceSections as $source) {
                 foreach (is_array($source['tabLabels'] ?? null) ? $source['tabLabels'] : [] as $key => $label) {
                     if (! array_key_exists($key, $tabLabels)) {
                         $tabLabels[$key] = $label;
@@ -335,14 +337,15 @@ final class HomepageService
             }
 
             foreach ($this->defaultTabLabels((string) $targetKey, $locale) as $key => $label) {
-                if (! array_key_exists($key, $tabLabels)) {
+                if (! array_key_exists($key, $tabLabels)
+                    && $this->shouldAddDefaultTabLabel((string) $targetKey, (string) $key, $mergedSourceKeys)) {
                     $tabLabels[$key] = $label;
                 }
             }
 
             $items = array_merge(
                 is_array($target['items'] ?? null) ? $target['items'] : [],
-                ...array_map(static fn (array $source): array => is_array($source['items'] ?? null) ? $source['items'] : [], $sources),
+                ...array_map(static fn (array $source): array => is_array($source['items'] ?? null) ? $source['items'] : [], $sourceSections),
             );
 
             usort($items, static function (array $first, array $second): int {
@@ -493,6 +496,26 @@ final class HomepageService
                 'projects' => $arabic ? 'المشاريع' : 'Projects',
             ],
             default => [],
+        };
+    }
+
+    /**
+     * Only add default tab labels when the tab's source section is available.
+     * Disabled sections are excluded from the public payload, so a missing source
+     * means the tab must not be shown.
+     *
+     * @param  list<string>  $mergedSourceKeys
+     */
+    private function shouldAddDefaultTabLabel(string $targetKey, string $tabKey, array $mergedSourceKeys): bool
+    {
+        return match ($targetKey) {
+            'news' => $tabKey === 'news' || ($tabKey === 'projects' && in_array('latest_projects', $mergedSourceKeys, true)),
+            'about' => match ($tabKey) {
+                'objectives' => in_array('objectives', $mergedSourceKeys, true),
+                'mission', 'vision' => in_array('vision_mission', $mergedSourceKeys, true),
+                default => true,
+            },
+            default => true,
         };
     }
 

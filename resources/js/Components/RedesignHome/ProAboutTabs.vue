@@ -13,13 +13,13 @@ const logo = computed(() => site.value?.logo || '/assets/pcdr-homepage/logo/pcdr
 
 const chrome = computed(() => (locale.value === 'ar' ? {
     group: 'رسالتنا وأهدافنا ورؤيتنا',
-    values: 'قيمنا المؤسسية',
+    principles: 'المبادئ المؤسسية',
     emptyMission: 'لا توجد رسالة منشورة حالياً.',
     emptyObjectives: 'لا توجد أهداف منشورة حالياً.',
     emptyVision: 'لا توجد رؤية منشورة حالياً.',
 } : {
     group: 'Our mission, objectives and vision',
-    values: 'Our institutional values',
+    principles: 'Institutional principles',
     emptyMission: 'No mission content is published yet.',
     emptyObjectives: 'No strategic goals are published yet.',
     emptyVision: 'No vision content is published yet.',
@@ -54,7 +54,7 @@ const objectives = computed(() => content.items('about', 'pillar-')
     }))
     .filter((item) => item.title))
 
-const values = computed(() => content.items('about', 'value-')
+const principles = computed(() => content.items('about', 'value-')
     .map((item) => ({
         key: content.text(item, 'key'),
         title: content.text(item, 'title') || content.text(item, 'label'),
@@ -100,7 +100,7 @@ function onKeydown(event, index) {
 </script>
 
 <template>
-    <section class="sec" id="about" style="padding-top:0">
+    <section v-if="tabs.length" class="sec" id="about" style="padding-top:0">
         <div class="wrap">
             <div class="deco" aria-hidden="true"></div>
             <div style="margin-top:44px">
@@ -108,7 +108,7 @@ function onKeydown(event, index) {
                 <h2 v-if="heading" class="h2">{{ heading }}</h2>
             </div>
 
-            <div v-if="tabs.length" data-tabs>
+            <div data-tabs>
                 <div class="tabs" role="tablist" :aria-label="chrome.group">
                     <button
                         v-for="(tab, index) in tabs"
@@ -136,8 +136,13 @@ function onKeydown(event, index) {
                 >
                     <div class="mission">
                         <div class="mark"><img :src="logo" alt="" width="210" height="210"></div>
-                        <p v-if="mission">{{ mission }}</p>
-                        <p v-else class="empty" role="status">{{ chrome.emptyMission }}</p>
+                        <div>
+                            <p v-if="mission">{{ mission }}</p>
+                            <p v-else class="empty" role="status">{{ chrome.emptyMission }}</p>
+                            <ul v-if="principles.length" class="vals" :aria-label="chrome.principles">
+                                <li v-for="principle in principles" :key="principle.key">{{ principle.title }}</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
 
@@ -167,13 +172,8 @@ function onKeydown(event, index) {
                 >
                     <div class="mission">
                         <div class="mark"><img :src="logo" alt="" width="210" height="210"></div>
-                        <div>
-                            <p v-if="vision">{{ vision }}</p>
-                            <p v-else class="empty" role="status">{{ chrome.emptyVision }}</p>
-                            <ul v-if="values.length" class="vals" :aria-label="chrome.values">
-                                <li v-for="value in values" :key="value.key">{{ value.title }}</li>
-                            </ul>
-                        </div>
+                        <p v-if="vision">{{ vision }}</p>
+                        <p v-else class="empty" role="status">{{ chrome.emptyVision }}</p>
                     </div>
                 </div>
             </div>

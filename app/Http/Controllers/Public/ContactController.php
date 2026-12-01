@@ -75,9 +75,19 @@ final class ContactController extends PublicController
             return $message;
         });
 
-        $mailService->sendInternalNotification($message, 'contact');
+        try {
+            $mailService->sendInternalNotification($message, 'contact');
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
         $confirmations->send('contact', $message, $locale, $message->email);
-        $notifications->contactReceived($message->id);
+
+        try {
+            $notifications->contactReceived($message->id);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         return back()->with('flash', [
             'success' => $locale === 'ar'

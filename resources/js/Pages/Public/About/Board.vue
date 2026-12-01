@@ -386,8 +386,8 @@ const jsonLdNode = () => h('script', {
 .board-stage {
   position: relative;
   overflow: hidden;
-  /* Shared surface token resolves to #FFFFFF in the light theme. */
-  background: var(--surface);
+  /* Established light gray page background; member cards remain white. */
+  background: var(--bg);
   color: var(--ink);
   padding-block: clamp(28px, 5vw, 56px) clamp(56px, 8vw, 96px);
 }
@@ -566,9 +566,10 @@ const jsonLdNode = () => h('script', {
 }
 
 .board-member-card:hover {
-  background: var(--bg);
+  background: var(--surface);
   border-color: var(--accent);
   transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 .board-member-card__text {

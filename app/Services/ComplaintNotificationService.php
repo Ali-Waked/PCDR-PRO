@@ -9,11 +9,8 @@ use App\Enums\ComplaintContactMethod;
 use App\Enums\ComplaintPriority;
 use App\Enums\ComplaintStatus;
 use App\Models\Complaint;
-use App\Models\User;
 use App\Notifications\ComplaintIntakeNotification;
 use App\Notifications\ComplaintStatusChangedNotification;
-use App\Notifications\ComplaintSubmittedNotification;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -25,23 +22,19 @@ use Throwable;
 final class ComplaintNotificationService
 {
     public function __construct(
-        private readonly RbacService $rbac,
         private readonly NotificationDispatcher $dispatcher,
         private readonly SiteSettings $siteSettings,
     ) {}
 
     public function submitted(Complaint $complaint): void
     {
-        $this->dispatcher->complaintSubmitted($complaint->id, $this->requiresAttention($complaint));
-
-        $recipients = $this->staffRecipients();
-
-        if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, new ComplaintSubmittedNotification(
-                $complaint->reference,
-                $complaint->id,
-                $this->category($complaint),
-            ));
+        try {
+            $this->dispatcher->complaintSubmitted($complaint->id, $this->requiresAttention($complaint));
+        } catch (Throwable $exception) {
+            Log::warning('complaint.dashboard_notification_failed', [
+                'complaint_id' => $complaint->id,
+                'error_code' => class_basename($exception),
+            ]);
         }
 
         $this->notifyConfiguredInbox($complaint);
@@ -93,16 +86,6 @@ final class ComplaintNotificationService
 
         return $priority instanceof ComplaintPriority
             && in_array($priority, [ComplaintPriority::High, ComplaintPriority::Urgent], true);
-    }
-
-    /** @return Collection<int, User> */
-    private function staffRecipients(): Collection
-    {
-        return User::query()
-            ->where('status', User::STATUS_ACTIVE)
-            ->get()
-            ->filter(fn (User $user): bool => $this->rbac->has($user, 'complaints.view_all'))
-            ->values();
     }
 
     private function category(Complaint $complaint): string

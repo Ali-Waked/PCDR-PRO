@@ -107,7 +107,11 @@ final class ComplaintService
         ]);
 
         $this->notifications->submitted($complaint);
-        $this->confirmations->send('complaint', $complaint, (string) ($complaint->locale ?? app()->getLocale()), $complaint->email);
+        try {
+            $this->confirmations->send('complaint', $complaint, (string) ($complaint->locale ?? app()->getLocale()), $complaint->email);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         return $complaint;
     }

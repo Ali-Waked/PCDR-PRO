@@ -59,7 +59,10 @@ const groups = computed(() => [
     },
 ])
 
-const activeType = ref('contact')
+const initialType = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('type')
+    : null
+const activeType = ref(initialType === 'complaints' ? 'complaints' : 'contact')
 const rows = computed(() => props.inquiries?.[activeType.value] || [])
 const activePagination = computed(() => props.pagination?.[activeType.value] || {
     currentPage: 1,

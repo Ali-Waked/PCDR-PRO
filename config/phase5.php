@@ -169,8 +169,8 @@ return [
          * notification is presented.
          */
         'destinations' => [
-            'contact' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view'],
-            'complaint' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view'],
+            'contact' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view', 'query' => ['type' => 'contact']],
+            'complaint' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view', 'query' => ['type' => 'complaints']],
             'news' => ['route' => 'cms.news.index', 'permission' => 'news.view'],
             'project' => ['route' => 'cms.projects.index', 'permission' => 'projects.view'],
             'pillar' => ['route' => 'cms.pillars.index', 'permission' => 'pillars.view'],

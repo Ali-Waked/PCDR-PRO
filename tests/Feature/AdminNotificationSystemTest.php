@@ -116,7 +116,7 @@ final class AdminNotificationSystemTest extends TestCase
         $this->assertSame('contact', $data['category']);
         $this->assertSame('normal', $data['priority']);
         $this->assertSame('notifications_center.contact_received_title', $data['title_key']);
-        $this->assertSame('/ar/cms/inquiries', $data['url']);
+        $this->assertSame('/ar/cms/inquiries?type=contact', $data['url']);
         $this->assertFalse($data['sensitive']);
         $this->assertStringStartsWith('phase5:', (string) $row->type);
     }
@@ -138,10 +138,21 @@ final class AdminNotificationSystemTest extends TestCase
             ->firstOrFail();
 
         $payload = (string) $row->data;
+        $data = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('/en/cms/inquiries?type=contact', $data['url'] ?? null);
+        $this->assertSame('contact', $data['category'] ?? null);
         $this->assertStringNotContainsString('Secret Reporter', $payload);
         $this->assertStringNotContainsString('secret.reporter@example.test', $payload);
         $this->assertStringNotContainsString('Confidential subject line', $payload);
         $this->assertStringNotContainsString('confidential narrative', $payload);
+        $this->assertSame(1, DB::table('notifications')
+            ->where('notifiable_id', $staff->id)
+            ->where('data->title_key', 'notifications_center.contact_received_title')
+            ->count());
+        $this->assertSame(0, DB::table('notifications')
+            ->where('notifiable_id', $staff->id)
+            ->where('data->category', 'system')
+            ->count());
     }
 
     public function test_complaint_intake_status_changes_and_attention_use_safe_in_app_payloads(): void
@@ -168,8 +179,18 @@ final class AdminNotificationSystemTest extends TestCase
         $submittedData = json_decode((string) $submitted->data, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('complaint', $submittedData['category']);
         $this->assertSame('normal', $submittedData['priority']);
+        $this->assertSame('/ar/cms/inquiries?type=complaints', $submittedData['url']);
         $this->assertStringNotContainsString('Private complaint', (string) $submitted->data);
         $this->assertStringNotContainsString('private.complainant@example.test', (string) $submitted->data);
+        $this->assertSame(1, DB::table('notifications')
+            ->where('notifiable_id', $staff->id)
+            ->where('data->category', 'complaint')
+            ->where('data->title_key', 'notifications_center.complaint_submitted_title')
+            ->count());
+        $this->assertSame(0, DB::table('notifications')
+            ->where('notifiable_id', $staff->id)
+            ->where('data->category', 'system')
+            ->count());
 
         $this->assertSame(2, app(NotificationDispatcher::class)->complaintSubmitted($complaint->id, true));
         $this->assertSame(1, DB::table('notifications')
@@ -188,7 +209,7 @@ final class AdminNotificationSystemTest extends TestCase
         $changedData = json_decode((string) $changed->data, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('complaint', $changedData['category']);
         $this->assertSame('normal', $changedData['priority']);
-        $this->assertSame('/ar/cms/inquiries', $changedData['url']);
+        $this->assertSame('/ar/cms/inquiries?type=complaints', $changedData['url']);
         $this->assertSame(0, DB::table('notifications')
             ->where('notifiable_id', $actor->id)
             ->where('data->title_key', 'notifications_center.complaint_status_title')

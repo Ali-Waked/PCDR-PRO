@@ -25,6 +25,7 @@ final class WebsiteStructureService
     {
         $registry = config('cms_structure.sections', []);
         $pageRegistry = config('cms_structure.pages', []);
+        $hiddenSectionKeys = $this->hiddenFromContentManagement();
         $allPageKeys = WebsitePage::query()->pluck('key')->all();
         $visiblePageKeys = WebsitePage::query()->visible()->pluck('key')->all();
 
@@ -40,7 +41,7 @@ final class WebsiteStructureService
             ->orderBy('display_order')
             ->orderBy('id')
             ->get()
-            ->map(function (WebsitePage $page) use ($locale, $pageRegistry, $registry, $sections, $allPageKeys, $visiblePageKeys): array {
+            ->map(function (WebsitePage $page) use ($locale, $pageRegistry, $registry, $sections, $allPageKeys, $visiblePageKeys, $hiddenSectionKeys): array {
                 $key = (string) $page->key;
 
                 return [
@@ -53,6 +54,7 @@ final class WebsiteStructureService
                     'sections' => $sections
                         ->where('page_key', $key)
                         ->filter(fn (HomepageSection $section): bool => array_key_exists((string) $section->key, $registry))
+                        ->reject(fn (HomepageSection $section): bool => in_array((string) $section->key, $hiddenSectionKeys, true))
                         ->values()
                         ->map(fn (HomepageSection $section): array => $this->serializeSection(
                             $section,
@@ -69,6 +71,7 @@ final class WebsiteStructureService
 
         $sections = $sections
             ->filter(fn (HomepageSection $section): bool => array_key_exists((string) $section->key, $registry))
+            ->reject(fn (HomepageSection $section): bool => in_array((string) $section->key, $hiddenSectionKeys, true))
             ->values();
 
         return [
@@ -83,6 +86,29 @@ final class WebsiteStructureService
                 ))
                 ->values()
                 ->all(),
+        ];
+    }
+
+    /**
+     * Irrelevant/duplicate entries hidden from Content Management UI only.
+     * Records and public behavior remain intact.
+     *
+     * @return list<string>
+     */
+    private function hiddenFromContentManagement(): array
+    {
+        return [
+            'intro',
+            'framework',
+            'targets',
+            'community',
+            'knowledge',
+            'cta',
+            'program_areas',
+            'partners',
+            'objectives',
+            'areas',
+            'about',
         ];
     }
 

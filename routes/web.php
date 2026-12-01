@@ -65,40 +65,40 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\SetWebsiteLocale;
 use App\Services\SiteSettings;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Web\StatusPageController;
+
 // use Illuminate\Support\Facades\Artisan;
 // use Illuminate\Support\Facades\Route;
 
 Route::get('/_run/', function () {
-   // $expected = (string) config('services.setup_token');
-   // abort_unless($expected !== '' && hash_equals($expected, $token), 404);
+    // $expected = (string) config('services.setup_token');
+    // abort_unless($expected !== '' && hash_equals($expected, $token), 404);
 
     set_time_limit(300);
 
     $directories = [
-    storage_path('framework/cache/data'),
-    storage_path('framework/sessions'),
-    storage_path('framework/views'),
-    storage_path('framework/testing'),
-    storage_path('logs'),
-    base_path('bootstrap/cache'),
-];
+        storage_path('framework/cache/data'),
+        storage_path('framework/sessions'),
+        storage_path('framework/views'),
+        storage_path('framework/testing'),
+        storage_path('logs'),
+        base_path('bootstrap/cache'),
+    ];
 
-foreach ($directories as $directory) {
-    if (! is_dir($directory)) {
-        mkdir($directory, 0775, true);
+    foreach ($directories as $directory) {
+        if (! is_dir($directory)) {
+            mkdir($directory, 0775, true);
+        }
     }
-}
-    
+
     $steps = [
         ['optimize:clear', []],
         ['migrate',        ['--force' => true]],
-        ['db:seed',        
-    [
-        '--class' => 'Database\\Seeders\\Demo\\DemoDatabaseSeeder',
-        '--force' => true,
-        '--no-interaction' => true
-],],
+        ['db:seed',
+            [
+                '--class' => 'Database\\Seeders\\Demo\\DemoDatabaseSeeder',
+                '--force' => true,
+                '--no-interaction' => true,
+            ], ],
         ['storage:link',   []],
         ['view:cache',     []],
         ['event:cache',    []],
@@ -235,6 +235,16 @@ Route::prefix('{locale}')
                     ->middleware('cms:homepage.update')->name('vision-mission.edit');
                 Route::put('/vision-mission', [VisionMissionController::class, 'update'])
                     ->middleware('cms:homepage.update')->name('vision-mission.update');
+                Route::post('/vision-mission/principles', [VisionMissionController::class, 'storePrinciple'])
+                    ->middleware('cms:homepage.update')->name('vision-mission.principles.store');
+                Route::put('/vision-mission/principles/{homepageSectionItem}', [VisionMissionController::class, 'updatePrinciple'])
+                    ->middleware('cms:homepage.update')->name('vision-mission.principles.update');
+                Route::delete('/vision-mission/principles/{homepageSectionItem}', [VisionMissionController::class, 'destroyPrinciple'])
+                    ->middleware('cms:homepage.update')->name('vision-mission.principles.destroy');
+                Route::patch('/vision-mission/principles/{homepageSectionItem}/toggle', [VisionMissionController::class, 'togglePrinciple'])
+                    ->middleware('cms:homepage.update')->name('vision-mission.principles.toggle');
+                Route::post('/vision-mission/principles/reorder', [VisionMissionController::class, 'reorderPrinciples'])
+                    ->middleware('cms:homepage.update')->name('vision-mission.principles.reorder');
 
                 // Dedicated Photo Gallery management. Albums only link assets
                 // from the shared Media Library managed by /cms/media.

@@ -133,7 +133,7 @@ function onKeydown(event, index) {
 </script>
 
 <template>
-    <section class="sec" id="news" style="padding-top:0">
+    <section v-if="tabs.length" class="sec" id="news" style="padding-top:0">
         <div class="wrap">
             <div class="deco" aria-hidden="true"></div>
             <div style="margin-top:44px">
@@ -142,7 +142,7 @@ function onKeydown(event, index) {
             </div>
 
             <div data-tabs>
-                <div v-if="tabs.length" class="tabs" role="tablist" :aria-label="chrome.group">
+                <div class="tabs" role="tablist" :aria-label="chrome.group">
                     <button
                         v-for="(tab, index) in tabs"
                         :key="tab.id"

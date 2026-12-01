@@ -284,7 +284,16 @@ final class NotificationDispatcher
             return null;
         }
 
-        return str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null;
+        if (! str_starts_with($url, '/') || str_starts_with($url, '//')) {
+            return null;
+        }
+
+        $query = config("phase5.notification.destinations.{$resourceType}.query");
+        if (is_array($query) && $query !== []) {
+            $url .= '?'.http_build_query($query);
+        }
+
+        return $url;
     }
 
     private function dedupeKey(string ...$parts): string
