@@ -179,6 +179,64 @@ final class LoginExperienceTest extends TestCase
                 ->where('site.slogan', 'From humanitarian response to recovery and sustainable development'));
     }
 
+    public function test_login_branding_uses_institutional_messaging_in_arabic_and_english(): void
+    {
+        $arabicEyebrow = 'بوابة الإدارة والعمل المؤسسي';
+        $arabicDescription = 'مساحة موحّدة لإدارة أعمال الجمعية، وتنظيم مواردها، وتعزيز كفاءة العمل المؤسسي.';
+        $englishEyebrow = 'Institutional Management Portal';
+        $englishDescription = 'A unified workspace to manage the association\'s operations, organize its resources, and strengthen institutional effectiveness.';
+
+        $this->get('/ar/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('direction', 'rtl')
+                ->where('ui.dashboard_secure_workspace', $arabicEyebrow)
+                ->where('ui.dashboard_auth_title', $arabicDescription)
+                ->where('site.slogan', 'من الاستجابة الإنسانية إلى التعافي والتنمية المستدامة'));
+
+        $this->get('/en/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('direction', 'ltr')
+                ->where('ui.dashboard_secure_workspace', $englishEyebrow)
+                ->where('ui.dashboard_auth_title', $englishDescription)
+                ->where('site.slogan', 'From humanitarian response to recovery and sustainable development'));
+
+        $layout = (string) file_get_contents(resource_path('js/Layouts/AuthLayout.vue'));
+
+        $this->assertStringContainsString("t('ui.dashboard_secure_workspace')", $layout);
+        $this->assertStringContainsString("t('ui.dashboard_auth_title')", $layout);
+        $this->assertStringContainsString('class="pc-auth__description"', $layout);
+        $this->assertStringNotContainsString($arabicDescription, $layout);
+        $this->assertStringNotContainsString($englishDescription, $layout);
+
+        foreach (['ar', 'en'] as $locale) {
+            $translations = (string) file_get_contents(lang_path("{$locale}/website.php"));
+
+            $this->assertStringNotContainsString('وصول تحريري آمن', $translations);
+            $this->assertStringNotContainsString('أمِن السردية. اختم خدمة المجتمع.', $translations);
+            $this->assertStringNotContainsString('Secure editorial access', $translations);
+            $this->assertStringNotContainsString('Steward the story. Serve the community.', $translations);
+        }
+    }
+
+    public function test_rebranded_login_still_authenticates_active_users(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'institutional-login@example.test',
+            'password' => 'institutional-password-123',
+        ]);
+
+        $this->post('/ar/login', [
+            'email' => $user->email,
+            'password' => 'institutional-password-123',
+        ])->assertRedirect('/ar/dashboard');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_debug_console_is_hidden_on_auth_pages_and_still_available_elsewhere(): void
     {
         $previousEnvironment = app()->environment();

@@ -411,6 +411,23 @@ final class BoardModuleTest extends TestCase
         $this->get(route('public.about.board', ['locale' => self::LOCALE]))->assertOk();
     }
 
+    public function test_public_board_final_section_uses_the_shared_white_surface(): void
+    {
+        $board = (string) file_get_contents(resource_path('js/Pages/Public/About/Board.vue'));
+        $objectives = (string) file_get_contents(resource_path('js/Components/RedesignHome/ProStandalonePage.vue'));
+        $tokens = (string) file_get_contents(resource_path('css/pcdr-prototype.css'));
+
+        preg_match('/\.board-stage\s*\{(.*?)\n\}/s', $board, $matches);
+        $stageBlock = $matches[1] ?? '';
+
+        $this->assertStringContainsString('<PageHero :title="title" next="surface" title-id="board-page-title" />', $board);
+        $this->assertStringContainsString('background: var(--surface)', $stageBlock);
+        $this->assertStringContainsString('color: var(--ink)', $stageBlock);
+        $this->assertStringNotContainsString('background: var(--stage)', $stageBlock);
+        $this->assertStringContainsString('--surface:#FFFFFF', $tokens);
+        $this->assertStringContainsString('.standalone-section:nth-child(even){background:var(--surface)}', $objectives);
+    }
+
     public function test_reorder_persists_order_and_rejects_members_from_another_term(): void
     {
         $editor = $this->userWithPermissions(self::ALL_BOARD_PERMISSIONS);

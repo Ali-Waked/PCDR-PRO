@@ -243,7 +243,7 @@ const jsonLdNode = () => h('script', {
         <ProPillHeader :brand-url="localPath('')" :anchor-base="localPath('')" />
 
         <main id="top">
-            <PageHero :title="title" next="stage" title-id="board-page-title" />
+            <PageHero :title="title" next="surface" title-id="board-page-title" />
 
             <section id="board-content" class="board-stage" aria-labelledby="board-stage-title">
                 <div class="wrap">
@@ -386,8 +386,9 @@ const jsonLdNode = () => h('script', {
 .board-stage {
   position: relative;
   overflow: hidden;
-  background: var(--stage);
-  color: var(--on-deep);
+  /* Shared surface token resolves to #FFFFFF in the light theme. */
+  background: var(--surface);
+  color: var(--ink);
   padding-block: clamp(28px, 5vw, 56px) clamp(56px, 8vw, 96px);
 }
 
@@ -416,9 +417,9 @@ const jsonLdNode = () => h('script', {
 }
 
 .board-term {
-  border: 1px solid var(--card-line);
+  border: 1px solid var(--line);
   background: transparent;
-  color: var(--on-deep-soft);
+  color: var(--ink-soft);
   font: 700 15px var(--f-head);
   padding: 6px 16px;
   border-radius: 999px;
@@ -428,8 +429,8 @@ const jsonLdNode = () => h('script', {
 }
 
 .board-term:hover {
-  border-color: var(--sand);
-  color: var(--on-deep);
+  border-color: var(--accent);
+  color: var(--ink);
 }
 
 .board-term[aria-pressed="true"] {
@@ -494,12 +495,12 @@ const jsonLdNode = () => h('script', {
 
 .board-role {
   font: 700 clamp(15px, 2.4vw, 18px) var(--f-head);
-  color: var(--sand);
+  color: var(--sand-ink);
 }
 
 .board-chair h2 {
   font: 800 clamp(24px, 4.4vw, 36px) / 1.4 var(--f-head);
-  color: #fff;
+  color: var(--rule);
 }
 
 .board-btn-ghost {
@@ -508,18 +509,18 @@ const jsonLdNode = () => h('script', {
   gap: 8px;
   margin-top: 10px;
   padding: 10px 26px;
-  border: 2px solid var(--sand);
+  border: 2px solid var(--rule);
   border-radius: 999px;
   background: transparent;
-  color: var(--sand);
+  color: var(--rule);
   font: 700 17px var(--f-head);
   cursor: pointer;
   transition: background .2s, color .2s;
 }
 
 .board-btn-ghost:hover {
-  background: var(--sand);
-  color: #1B2B4B;
+  background: var(--rule);
+  color: var(--surface);
 }
 
 .board-btn-ghost svg {
@@ -554,8 +555,8 @@ const jsonLdNode = () => h('script', {
   gap: 16px;
   width: 100%;
   padding: 16px 18px;
-  background: var(--card);
-  border: 1px solid var(--card-line);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 22px;
   color: inherit;
   text-align: start;
@@ -565,8 +566,8 @@ const jsonLdNode = () => h('script', {
 }
 
 .board-member-card:hover {
-  background: rgba(255, 255, 255, .1);
-  border-color: rgba(216, 183, 127, .55);
+  background: var(--bg);
+  border-color: var(--accent);
   transform: translateY(-2px);
 }
 
@@ -577,13 +578,13 @@ const jsonLdNode = () => h('script', {
 
 .board-member-card h3 {
   font: 700 clamp(17px, 2.6vw, 20px) / 1.45 var(--f-head);
-  color: #fff;
+  color: var(--rule);
   text-wrap: balance;
 }
 
 .board-member-card__role {
   display: block;
-  color: var(--on-deep-soft);
+  color: var(--ink-soft);
   font-size: 15px;
   margin-top: 2px;
   line-height: 1.5;
@@ -597,7 +598,7 @@ const jsonLdNode = () => h('script', {
   height: 38px;
   border-radius: 50%;
   background: rgba(216, 183, 127, .2);
-  color: var(--sand);
+  color: var(--sand-ink);
 }
 
 .board-chev svg {
@@ -608,7 +609,7 @@ const jsonLdNode = () => h('script', {
 .board-empty {
   grid-column: 1 / -1;
   text-align: center;
-  color: var(--on-deep-soft);
+  color: var(--ink-soft);
   padding: 30px;
 }
 

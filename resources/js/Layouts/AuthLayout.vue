@@ -55,7 +55,7 @@ onBeforeUnmount(() => {
 
             <div class="pc-auth__statement">
                 <p class="pc-auth__eyebrow">{{ t('ui.dashboard_secure_workspace') }}</p>
-                <p id="pc-auth-intro" class="pc-auth__title">{{ t('ui.dashboard_auth_title') }}</p>
+                <p id="pc-auth-intro" class="pc-auth__description">{{ t('ui.dashboard_auth_title') }}</p>
                 <p class="pc-auth__text">{{ t('site.slogan') }}</p>
             </div>
 

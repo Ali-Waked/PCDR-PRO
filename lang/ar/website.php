@@ -980,9 +980,9 @@ return [
         'dashboard_previous' => 'السابق',
         'dashboard_next' => 'التالي',
         'dashboard_organization' => 'جمعية العمل التشاركي في الأزمات والكوارث الخيرية – قطاع غزة',
-        'dashboard_secure_workspace' => 'وصول تحريري آمن',
-        'dashboard_auth_title' => 'أمِن السردية. اختم خدمة المجتمع.',
-        'dashboard_auth_text' => 'سجّل الدخول لإدارة الموقع العام والمحتوى التحريري والرسائل ضمن سير عمل واضح ومسؤول.',
+        'dashboard_secure_workspace' => 'بوابة الإدارة والعمل المؤسسي',
+        'dashboard_auth_title' => 'مساحة موحّدة لإدارة أعمال الجمعية، وتنظيم مواردها، وتعزيز كفاءة العمل المؤسسي.',
+        'dashboard_auth_text' => 'مساحة موحّدة لإدارة أعمال الجمعية، وتنظيم مواردها، وتعزيز كفاءة العمل المؤسسي.',
         'dashboard_humanitarian' => 'العمل الإنساني',
         'dashboard_editorial' => 'الجودة التحريرية',
         'cms_goals_page' => [

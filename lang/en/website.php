@@ -980,9 +980,9 @@ return [
         'dashboard_previous' => 'Previous',
         'dashboard_next' => 'Next',
         'dashboard_organization' => 'Palestinian Community for Disaster Response',
-        'dashboard_secure_workspace' => 'Secure editorial access',
-        'dashboard_auth_title' => 'Steward the story. Serve the community.',
-        'dashboard_auth_text' => 'Sign in to manage the public website, editorial content and inquiries with a clear, accountable workflow.',
+        'dashboard_secure_workspace' => 'Institutional Management Portal',
+        'dashboard_auth_title' => 'A unified workspace to manage the association\'s operations, organize its resources, and strengthen institutional effectiveness.',
+        'dashboard_auth_text' => 'A unified workspace to manage the association\'s operations, organize its resources, and strengthen institutional effectiveness.',
         'dashboard_humanitarian' => 'Humanitarian service',
         'dashboard_editorial' => 'Editorial excellence',
         'cms_goals_page' => [
