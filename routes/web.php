@@ -83,7 +83,12 @@ foreach ($directories as $directory) {
     $steps = [
         ['optimize:clear', []],
         ['migrate',        ['--force' => true]],
-        ['db:seed',        ['--force' => true]],
+        ['db:seed',        
+    [
+        '--class' => 'Database\\Seeders\\Demo\\DemoDatabaseSeeder',
+        '--force' => true,
+        '--no-interaction' => true
+],],
         ['storage:link',   []],
         ['view:cache',     []],
         ['event:cache',    []],
