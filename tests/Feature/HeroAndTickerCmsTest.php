@@ -260,8 +260,8 @@ final class HeroAndTickerCmsTest extends TestCase
         $this->actingAs($user)
             ->post($this->contentRoute('store', 'ticker'), $this->tickerPayload([
                 'translations' => [
-                    'ar' => ['title' => 'إعلان عربي', 'url' => '/ar/media'],
-                    'en' => ['title' => 'English announcement', 'url' => '/en/media'],
+                    'ar' => ['title' => 'إعلان عربي'],
+                    'en' => ['title' => 'English announcement'],
                 ],
             ]))
             ->assertRedirect();
@@ -376,9 +376,10 @@ final class HeroAndTickerCmsTest extends TestCase
             'item_type' => 'inline',
             'is_published' => true,
             'sort_order' => 0,
+            'url' => '/en/media',
             'translations' => [
-                'ar' => ['title' => 'إعلان', 'url' => '/ar/media'],
-                'en' => ['title' => 'Announcement', 'url' => '/en/media'],
+                'ar' => ['title' => 'إعلان'],
+                'en' => ['title' => 'Announcement'],
             ],
         ], $overrides);
     }

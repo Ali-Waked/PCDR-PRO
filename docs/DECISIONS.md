@@ -101,6 +101,30 @@ The numbered eyebrow is rendered by each local hero or by `Components/RedesignHo
 
 ---
 
+## Notification bell and panel redesign — file scope
+
+- `resources/js/Components/Dashboard/NotificationBell.vue` — bell, badge, backdrop, panel shell, header, states, footer, polling and keyboard behaviour.
+- `resources/js/Components/Dashboard/NotificationItem.vue` (new) — one semantic row per notification with a single time element and a separated mark-as-read action.
+- `resources/js/Components/Dashboard/UiIcon.vue` — shared `bellOff` glyph for the empty state.
+- `resources/css/pcdr-identity-tokens.css` — single theme authority for the new semantic notification tokens and their light/dark values.
+- `resources/css/dashboard.css` — maps the new tokens into dashboard aliases and keeps the top-bar actions at 44px with a scrim that starts below the bar.
+- `lang/ar/ui.php`, `lang/en/ui.php` — count-aware bell label and the new empty-state copy.
+- `tests/Browser/NotificationsDesignTest.mjs` (new), `tests/Browser/playwright.config.mjs` — 390px/1280px, light/dark, RTL/LTR, contrast, behaviour and screenshot matrix.
+- Screenshots: `tests/Browser/screenshots/notifications/`.
+
+## Dashboard form-control design system — file scope
+
+- `resources/css/pcdr-identity-tokens.css` — semantic form-control tokens (official Navy, Teal, Sand, Beige, White) with light/dark values.
+- `resources/css/form-controls.css` (new), `resources/css/app.css` — one centralized stylesheet for text, search, textarea, select, file, checkbox, radio, switch and validation states, imported once from the app entry CSS.
+- `resources/css/dashboard.css` — removes duplicated declarations in favour of the shared form system; updates theme-selector selected/focus states and logical alignment.
+- `resources/css/selection.css` — maps the existing unified selection/multi-select/status system to the same semantic tokens without changing its DOM or keyboard contract.
+- `resources/js/Components/Ui/TextField.vue`, `resources/js/Components/Ui/CheckboxField.vue`, `resources/js/Components/Ui/SelectField.vue`, `resources/js/Components/Auth/PasswordInput.vue` — adopt shared classes while preserving props, emits and markup contracts.
+- Scoped style token cleanup only: `resources/js/Components/Cms/MediaPickerModal.vue`, `resources/js/Components/Cms/FooterVideoPreview.vue`, `resources/js/Pages/Cms/HomepageSettings/Index.vue`, `resources/js/Pages/Cms/ContentManagement/HeroSection.vue`, `resources/js/Pages/Cms/ContentManagement/AlbumSection.vue`, `resources/js/Pages/Cms/Gallery/Index.vue`.
+- `tests/Browser/FormControlsDesignTest.mjs` (new), `tests/Browser/playwright.config.mjs` — computed-style, interaction and RTL/LTR coverage for the shared controls.
+- `docs/DASHBOARD_FORM_CONTROLS_DESIGN_SYSTEM.md` (new) — principles, tokens, architecture, coverage, accessibility and verification results.
+
+---
+
 ## Programs module removal — supersession
 
 The `Programs.vue` and `public.programs` rows above are historical inventory from

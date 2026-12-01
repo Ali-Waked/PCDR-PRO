@@ -41,6 +41,7 @@ class HandleInertiaRequests extends Middleware
         $locale = app()->getLocale();
         $direction = Locale::direction($locale);
         $siteSettings = app(SiteSettings::class);
+        $menu = app(NavigationService::class)->all($locale);
 
         return [
             ...parent::share($request),
@@ -71,7 +72,8 @@ class HandleInertiaRequests extends Middleware
                 'ui' => __('ui'),
             ],
             'site' => $siteSettings->publicIdentity($locale),
-            'navigation' => app(NavigationService::class)->all($locale),
+            'navigation' => $menu,
+            'menu' => $menu,
             // Already filtered for section status, item publication and page
             // visibility by HomepageService. Inner pages reuse this instead of
             // bypassing the CMS with an unconditional footer render.

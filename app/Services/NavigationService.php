@@ -20,8 +20,10 @@ final class NavigationService
             foreach (NavigationMenu::query()->with('items.translations')->get() as $menu) {
                 $result[$menu->key] = $menu->items
                     ->where('is_enabled', true)
+                    ->where('is_active', true)
                     ->whereNull('parent_id')
                     ->filter(fn (NavigationItem $item) => WebsitePage::isPathVisible((string) $item->resolvedUrl($locale)))
+                    ->sortBy(fn (NavigationItem $item) => [(int) $item->sort_order, (int) $item->id])
                     ->map(fn (NavigationItem $item) => $this->serialize($item, $locale))
                     ->values()
                     ->all();
@@ -31,16 +33,29 @@ final class NavigationService
         });
     }
 
-    /** @return array{label: string, url: string, children: list<array<string, mixed>>} */
+    /** @return array<string, mixed> */
     private function serialize(NavigationItem $item, string $locale): array
     {
         return [
+            'id' => (int) $item->id,
             'key' => (string) $item->link_value,
             'label' => $item->t('label', $locale) ?: $item->link_value,
             'url' => $item->resolvedUrl($locale),
             'external' => $item->link_type === 'external',
-            'children' => $item->children->where('is_enabled', true)
+            'linkType' => (string) $item->link_type,
+            'linkValue' => (string) $item->link_value,
+            'parentId' => $item->parent_id === null ? null : (int) $item->parent_id,
+            'location' => (string) ($item->location ?: 'primary'),
+            'style' => $item->style === null || $item->style === '' ? null : (string) $item->style,
+            'isActive' => (bool) $item->is_active,
+            'isEnabled' => (bool) $item->is_enabled,
+            'openInNewTab' => (bool) $item->open_in_new_tab,
+            'sortOrder' => (int) $item->sort_order,
+            'children' => $item->children
+                ->where('is_enabled', true)
+                ->where('is_active', true)
                 ->filter(fn (NavigationItem $child) => WebsitePage::isPathVisible((string) $child->resolvedUrl($locale)))
+                ->sortBy(fn (NavigationItem $child) => [(int) $child->sort_order, (int) $child->id])
                 ->map(fn (NavigationItem $child) => $this->serialize($child, $locale))
                 ->values()
                 ->all(),
@@ -52,5 +67,7 @@ final class NavigationService
         foreach (config('website.locales', ['ar', 'en']) as $locale) {
             Cache::forget("website.navigation.{$locale}");
         }
+
+        Cache::forget('pcdr:navigation');
     }
 }

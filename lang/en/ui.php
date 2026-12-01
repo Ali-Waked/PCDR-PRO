@@ -712,7 +712,7 @@ return [
         'projects' => 'Projects',
         'news' => 'News',
         'success_stories' => 'Success stories',
-        'partner_directory' => 'Partners directory',
+        'partner_directory' => 'Partners',
         'gallery' => 'Photo Gallery',
         'media' => 'Media library',
         'cms_settings' => 'Site settings',

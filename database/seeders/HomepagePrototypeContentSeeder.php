@@ -58,10 +58,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
             $this->seedItem('news', (string) $itemKey, $definition);
         }
 
-        foreach ($this->albumItems() as $itemKey => $definition) {
-            $this->seedItem('albums', (string) $itemKey, $definition);
-        }
-
         foreach ($this->aboutItems() as $itemKey => $definition) {
             $this->seedItem('about', (string) $itemKey, $definition);
         }
@@ -598,32 +594,6 @@ final class HomepagePrototypeContentSeeder extends Seeder
                 'en' => ['title' => 'Psychosocial support for children and families', 'date_label' => 'Urgent implementation priority'],
             ],
         ];
-    }
-
-    /**
-     * @return array<string, array{order: int, motif: string, ar: array<string, string>, en: array<string, string>}>
-     */
-    private function albumItems(): array
-    {
-        $captions = [
-            ['الاستجابة الطارئة وتوزيع المساعدات على الأسر المتضررة', 'Emergency response and relief distribution to affected families', 'm-people'],
-            ['توزيع الطرود الغذائية', 'Distribution of food parcels', 'm-wheat'],
-            ['الدعم النفسي والاجتماعي للأطفال', 'Psychosocial support for children', 'm-home'],
-            ['نظافة مراكز الإيواء', 'Hygiene in shelters', 'm-drop'],
-            ['دعم المشروعات الصغيرة', 'Support for small projects', 'm-bars'],
-        ];
-
-        $items = [];
-        foreach ($captions as $index => [$arabic, $english, $motif]) {
-            $items['album-'.($index + 1)] = [
-                'order' => $index,
-                'motif' => $motif,
-                'ar' => ['label' => $arabic, 'title' => $arabic, 'caption' => $arabic],
-                'en' => ['label' => $english, 'title' => $english, 'caption' => $english],
-            ];
-        }
-
-        return $items;
     }
 
     /**

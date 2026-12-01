@@ -1,5 +1,7 @@
 # Website Structure and Content Management Rebuild
 
+> **Programs module removed (2026-11-30):** the `/programs` page and Programs sections below are historical. Use `/projects` and the neutral `areas` section; see `docs/PROGRAMS_MODULE_REMOVAL.md`.
+
 ## Summary
 
 This rebuild removes Menu Builder from the active application, cleans public navigation, simplifies the Partners page, and reconstructs CMS Content Management around the approved public website structure. The public website remains the source of truth; CMS controls only approved pages/sections already defined by the application.

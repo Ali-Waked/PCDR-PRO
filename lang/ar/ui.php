@@ -712,7 +712,7 @@ return [
         'projects' => 'المشاريع',
         'news' => 'الأخبار',
         'success_stories' => 'قصص النجاح',
-        'partner_directory' => 'دليل الشركاء',
+        'partner_directory' => 'الشركاء',
         'gallery' => 'ألبوم الصور',
         'media' => 'مكتبة الوسائط',
         'cms_settings' => 'إعدادات الموقع',
