@@ -32,6 +32,12 @@ final class HomepageService
     /** Editorial modules never fall back to another language on public pages. */
     private const EXACT_LOCALE_TYPES = ['article', 'project', 'success_story'];
 
+    /** Public homepage display caps; CMS totals are never affected. */
+    private const HOMEPAGE_LIMITS = [
+        'news' => ['news' => 5, 'projects' => 5],
+        'stories' => 3,
+    ];
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -156,7 +162,7 @@ final class HomepageService
             ->all();
 
         return $this->applyOrganizationOverrides(
-            $this->mergePresentationSections($payload, $locale),
+            $this->applyHomepageLimits($this->mergePresentationSections($payload, $locale)),
             $locale,
         );
     }
@@ -353,6 +359,53 @@ final class HomepageService
     }
 
     /**
+     * Enforce the public display caps after curated links and authoritative
+     * records have been merged. The CMS keeps every published record; only the
+     * homepage projection is reduced, so detail pages remain reachable.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @return list<array<string, mixed>>
+     */
+    private function applyHomepageLimits(array $sections): array
+    {
+        foreach ($sections as &$section) {
+            $key = (string) ($section['key'] ?? '');
+            $items = is_array($section['items'] ?? null) ? $section['items'] : [];
+
+            if ($key === 'news') {
+                foreach (self::HOMEPAGE_LIMITS['news'] as $tab => $limit) {
+                    $kept = [];
+                    $seen = 0;
+
+                    foreach ($items as $item) {
+                        if (($item['tab'] ?? null) !== $tab) {
+                            $kept[] = $item;
+
+                            continue;
+                        }
+
+                        if ($seen >= $limit) {
+                            continue;
+                        }
+
+                        $seen++;
+                        $kept[] = $item;
+                    }
+
+                    $items = $kept;
+                }
+            } elseif ($key === 'stories') {
+                $items = array_slice($items, 0, self::HOMEPAGE_LIMITS['stories']);
+            }
+
+            $section['items'] = array_values($items);
+        }
+        unset($section);
+
+        return $sections;
+    }
+
+    /**
      * Vision and mission have one authoritative source: WebsiteOrganization.
      * Inline records remain as layout labels, but their body always follows the
      * shared identity record so the homepage cannot diverge from /about. An
@@ -535,7 +588,7 @@ final class HomepageService
 
         $items = array_values(array_merge(
             $items,
-            $this->authoritativeItems($section->key, $locale, $linked),
+            $this->authoritativeItems($section->key, $locale, $linked, $homepage),
         ));
 
         if ($section->key === 'albums') {
@@ -571,11 +624,15 @@ final class HomepageService
      * @param  list<string>  $linked
      * @return list<array<string, mixed>>
      */
-    private function authoritativeItems(string $sectionKey, string $locale, array $linked): array
+    private function authoritativeItems(string $sectionKey, string $locale, array $linked, bool $homepage): array
     {
         $definition = (array) config('cms_structure.authoritative_sections.'.$sectionKey, []);
         $source = (string) ($definition['source'] ?? '');
         $limit = max(1, (int) ($definition['limit'] ?? 24));
+
+        if ($homepage) {
+            $limit = $this->homepageAuthoritativeLimit($sectionKey, $limit);
+        }
 
         [$modelClass, $baseRelations, $type] = match ($source) {
             'article' => [Article::class, ['cover', 'pillar'], 'article'],
@@ -641,6 +698,15 @@ final class HomepageService
         return $items;
     }
 
+    private function homepageAuthoritativeLimit(string $sectionKey, int $fallback): int
+    {
+        return match ($sectionKey) {
+            'news', 'latest_projects' => 5,
+            'stories' => self::HOMEPAGE_LIMITS['stories'],
+            default => $fallback,
+        };
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -657,6 +723,10 @@ final class HomepageService
             ? $this->exactTranslated($record, 'content', $locale)
             : ($this->exactTranslated($record, 'body', $locale)
                 ?? $this->exactTranslated($record, 'description', $locale));
+        $shortDescription = is_string($shortDescription) && trim($shortDescription) !== ''
+            ? $shortDescription
+            : null;
+        $excerpt = $shortDescription ?? $this->excerpt($richBody, $locale);
         $media = $record->cover ?? $record->featuredImage ?? $record->logo ?? null;
         $pillar = $record->pillar ?? null;
         $status = $record->getAttribute('workflow_status') ?? $record->getAttribute('status');
@@ -669,12 +739,15 @@ final class HomepageService
             'slide' => false,
             'title' => $title,
             'label' => $title,
-            'body' => RichText::render($richBody, $locale),
-            'shortDescription' => $shortDescription,
+            // Only the detail page renders the full story; the homepage receives
+            // a concise excerpt derived from the same CMS content.
+            'body' => $type === 'success_story' ? null : RichText::render($richBody, $locale),
+            'shortDescription' => $excerpt,
+            'excerpt' => $excerpt,
             'display' => null,
             'url' => $this->publicRecordUrl($type, $locale, $record),
             'value' => null,
-            'tab' => $record->getAttribute('tab'),
+            'tab' => $this->editorialTab($type) ?? $record->getAttribute('tab'),
             'featured' => (bool) ($record->getAttribute('is_featured') ?? false),
             'motifKey' => null,
             'dateLabel' => $record->event_date?->translatedFormat('j F Y'),
@@ -692,6 +765,30 @@ final class HomepageService
             'eventDate' => $record->event_date?->toDateString(),
             'published' => true,
         ];
+    }
+
+    private function editorialTab(string $type): ?string
+    {
+        return match ($type) {
+            'article' => 'news',
+            'project' => 'projects',
+            default => null,
+        };
+    }
+
+    private function excerpt(mixed $html, string $locale, int $words = 28): ?string
+    {
+        $text = trim(RichText::plainText(is_string($html) ? $html : null, $locale));
+        if ($text === '') {
+            return null;
+        }
+
+        $parts = preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        if (! is_array($parts) || count($parts) <= $words) {
+            return $text;
+        }
+
+        return rtrim(implode(' ', array_slice($parts, 0, $words)), '.,;:').'…';
     }
 
     /**
@@ -771,7 +868,7 @@ final class HomepageService
             'display' => null,
             'url' => $this->publicRecordUrl((string) $item->item_type, $locale, $model),
             'value' => null,
-            'tab' => $item->tab,
+            'tab' => $item->tab ?: $this->editorialTab((string) $item->item_type),
             'featured' => (bool) $item->is_featured,
             'motifKey' => $item->motif_key,
             'dateLabel' => $this->translated($item, 'date_label', $locale),
@@ -786,6 +883,10 @@ final class HomepageService
             'shortDescription' => $modelValue('short_description')
                 ?? $modelValue('summary')
                 ?? $modelValue('excerpt'),
+            'excerpt' => $this->excerpt(
+                $modelValue('content') ?? $modelValue('body') ?? $modelValue('description'),
+                $locale,
+            ),
             'publishedAt' => $model->published_at?->toISOString(),
             'status' => $model->workflow_status?->value
                 ?? ($model->status instanceof ContentStatus ? $model->status->value : null),

@@ -91,14 +91,20 @@ final class EditorialContentController extends PublicController
         return Inertia::render('Public/Editorial/Detail', [
             'record' => $record,
             'page' => [
+                'type' => $record['type'],
                 'eyebrow' => $record['eyebrow'],
                 'title' => $record['title'],
                 'lead' => $record['shortDescription'],
                 'backLabel' => $record['backLabel'],
                 'backUrl' => $record['backUrl'],
                 'category' => $record['strategicGoal']['title'] ?? null,
+                'contentType' => $record['eyebrow'],
+                'image' => $record['image'] ?? null,
                 'publicationDate' => $record['publicationDate'] ?? $record['publishedAt'] ?? null,
                 'readingTime' => $record['readingTime'] ?? null,
+                'startDate' => $record['startDate'] ?? null,
+                'endDate' => $record['endDate'] ?? null,
+                'lifecycleLabel' => $record['lifecycleLabel'] ?? null,
                 'blocks' => [
                     [
                         'id' => 'content',

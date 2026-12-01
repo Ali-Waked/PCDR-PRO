@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import PageHero from '../../../Components/Public/PageHero.vue'
+import ContentEmptyState from '../../../Components/Public/ContentEmptyState.vue'
 import ProPillHeader from '../../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSprite.vue'
@@ -29,6 +30,7 @@ const copy = computed(() => locale.value === 'ar' ? {
     yearHint: 'اختر سنة من السنوات المنشورة',
     achieved: (year) => `إنجازات عام ${year}`,
     target: (year) => `مستهدفات عام ${year}`,
+    noYearTitle: 'الإنجازات السنوية',
     emptyYears: 'لا توجد سنوات منشورة بعد.',
     emptyMetrics: 'لا توجد مؤشرات مرئية لهذه السنة بعد.',
     unavailable: 'السنة المطلوبة غير متاحة. يتم عرض السنة الافتراضية.',
@@ -41,6 +43,7 @@ const copy = computed(() => locale.value === 'ar' ? {
     yearHint: 'Choose a published year',
     achieved: (year) => `Achievements for ${year}`,
     target: (year) => `Targets for ${year}`,
+    noYearTitle: 'Annual achievements',
     emptyYears: 'No published years are available yet.',
     emptyMetrics: 'No visible indicators are available for this year yet.',
     unavailable: 'The requested year is unavailable. The default year is shown instead.',
@@ -52,9 +55,15 @@ const title = computed(() => (typeof props.meta?.title === 'string' && props.met
     : copy.value.title)
 const description = computed(() => props.meta?.description || copy.value.lead)
 const achievementsPath = computed(() => localPath('about/achievements'))
-const yearLabel = computed(() => props.reportType === 'target'
-    ? copy.value.target(props.selectedYear)
-    : copy.value.achieved(props.selectedYear))
+const yearLabel = computed(() => {
+    if (props.selectedYear === null) {
+        return copy.value.noYearTitle
+    }
+
+    return props.reportType === 'target'
+        ? copy.value.target(props.selectedYear)
+        : copy.value.achieved(props.selectedYear)
+})
 const unavailableYear = computed(() => props.requestedYear !== null
     && props.selectedYear !== null
     && props.requestedYear !== props.selectedYear)
@@ -131,8 +140,16 @@ function selectYear(event) {
 
                     <p v-if="unavailableYear" class="achievement-notice" role="status">{{ copy.unavailable }}</p>
 
-                    <p v-if="!years.length" class="panel achievement-empty" role="status">{{ copy.emptyYears }}</p>
-                    <p v-else-if="!metrics.length" class="panel achievement-empty" role="status">{{ copy.emptyMetrics }}</p>
+                    <ContentEmptyState
+                        v-if="!years.length"
+                        :title="copy.emptyYears"
+                        icon="inbox"
+                    />
+                    <ContentEmptyState
+                        v-else-if="!metrics.length"
+                        :title="copy.emptyMetrics"
+                        icon="grid"
+                    />
 
                     <div v-else class="achievement-grid">
                         <article v-for="(metric, index) in metrics" :key="metric.key || metric.id || index" class="panel achievement-card">
@@ -223,7 +240,6 @@ function selectYear(event) {
 .achievement-card__value b { font: 800 clamp(32px, 4vw, 44px)/1 var(--f-head); }
 .achievement-card__value span { color: var(--ink-soft); font-size: 14px; font-weight: 700; }
 .achievement-card__description { color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
-.achievement-empty { margin-block-start: 24px; text-align: center; color: var(--ink-soft); }
 .achievement-home { display: inline-block; margin-block-start: 26px; color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: no-preference) {

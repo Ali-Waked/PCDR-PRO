@@ -204,6 +204,11 @@ final class EditorialContentService
             $translation?->getAttribute($definition['shortDescription']) ?? ''
         )));
         $rawContent = (string) ($translation?->getAttribute($definition['content']) ?? '');
+
+        if ($shortDescription === '') {
+            $shortDescription = $this->excerpt($rawContent, $locale);
+        }
+
         $content = RichText::render($rawContent, $locale);
 
         $cover = $record->relationLoaded($definition['cover']) ? $record->getRelation($definition['cover']) : null;
@@ -274,6 +279,21 @@ final class EditorialContentService
             'width' => $media->width,
             'height' => $media->height,
         ];
+    }
+
+    private function excerpt(string $html, string $locale): string
+    {
+        $text = trim(RichText::plainText($html, $locale));
+        if ($text === '') {
+            return '';
+        }
+
+        $words = preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        if (! is_array($words) || count($words) <= 28) {
+            return $text;
+        }
+
+        return rtrim(implode(' ', array_slice($words, 0, 28)), '.,;:').'…';
     }
 
     private function exactTranslation(Model $model, string $field, string $locale): ?string

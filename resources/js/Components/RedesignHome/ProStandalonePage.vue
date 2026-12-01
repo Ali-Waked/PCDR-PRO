@@ -1,6 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Head } from '@inertiajs/vue3'
+import UiIcon from '../Dashboard/UiIcon.vue'
+import ContentEmptyState from '../Public/ContentEmptyState.vue'
 import ProPillHeader from './ProPillHeader.vue'
 import ProPrototypeFooter from './ProPrototypeFooter.vue'
 import ProPrototypeSprite from './ProPrototypeSprite.vue'
@@ -24,12 +26,16 @@ const copy = computed(() => (locale.value === 'ar' ? {
     published: 'تاريخ النشر',
     minutes: 'دقيقة قراءة',
     back: 'العودة',
+    missingImage: 'الصورة غير متوفرة',
+    dateRange: 'الفترة',
 } : {
     skip: 'Skip to content',
     empty: 'No published content yet.',
     published: 'Published',
     minutes: 'min read',
     back: 'Back',
+    missingImage: 'Image unavailable',
+    dateRange: 'Period',
 }))
 
 const title = computed(() => (typeof props.meta?.title === 'string' && props.meta.title.trim())
@@ -38,9 +44,29 @@ const title = computed(() => (typeof props.meta?.title === 'string' && props.met
 const description = computed(() => props.meta?.description || site.value?.description || '')
 const heroDescription = computed(() => props.page?.lead || '')
 const heroCategory = computed(() => (
-    props.page?.category?.name || props.page?.category || props.page?.strategicGoal?.title || ''
+    props.page?.category?.name
+    || props.page?.category
+    || props.page?.strategicGoal?.title
+    || props.page?.contentType
+    || ''
 ))
 const heroPublishedAt = computed(() => props.page?.publicationDate || props.page?.publishedAt || '')
+const isEditorial = computed(() => ['news', 'projects', 'success-stories'].includes(String(props.page?.type || '')))
+const failedImages = ref(new Set())
+const featuredImage = computed(() => {
+    const image = props.page?.image
+    const url = typeof image?.url === 'string' ? image.url.trim() : ''
+    if (url === '') {
+        return null
+    }
+
+    return {
+        url,
+        alt: typeof image?.alt === 'string' && image.alt !== '' ? image.alt : String(props.page?.title || ''),
+        width: Number(image?.width ?? 0) || 1200,
+        height: Number(image?.height ?? 0) || 675,
+    }
+})
 const blocks = computed(() => Array.isArray(props.page?.blocks) ? props.page.blocks : [])
 const numberedSections = computed(() => blocks.value
     .map((block, index) => ({
@@ -89,6 +115,36 @@ function photoStyle(url) {
 function date(value) {
     return value ? formatDate(value) : null
 }
+
+function imageUrl(item) {
+    const url = item?.image?.url
+    return typeof url === 'string' && url.trim() !== '' ? url.trim() : ''
+}
+
+function imageAlt(item) {
+    const alt = item?.image?.alt
+    return typeof alt === 'string' && alt !== '' ? alt : String(item?.title || '')
+}
+
+function markFailed(key) {
+    if (failedImages.value.has(key)) {
+        return
+    }
+
+    const next = new Set(failedImages.value)
+    next.add(key)
+    failedImages.value = next
+}
+
+function period(item) {
+    const start = date(item?.startDate)
+    const end = date(item?.endDate)
+    if (!start && !end) {
+        return ''
+    }
+
+    return start && end ? `${start} – ${end}` : (start || end)
+}
 </script>
 
 <template>
@@ -133,6 +189,10 @@ function date(value) {
                     <time v-if="date(heroPublishedAt)" class="page-hero__date" :datetime="heroPublishedAt">
                         {{ date(heroPublishedAt) }}
                     </time>
+                    <span v-if="props.page?.lifecycleLabel" class="page-hero__tag">{{ props.page.lifecycleLabel }}</span>
+                    <span v-if="period(props.page)" class="page-hero__date">
+                        {{ copy.dateRange }}: {{ period(props.page) }}
+                    </span>
                     <span v-if="props.page?.readingTime" class="page-hero__date">
                         {{ props.page.readingTime }} {{ copy.minutes }}
                     </span>
@@ -141,6 +201,26 @@ function date(value) {
                     </a>
                 </template>
             </PageHero>
+
+            <figure v-if="featuredImage && !failedImages.has('hero')" class="editorial-hero-figure">
+                <img
+                    :src="featuredImage.url"
+                    :alt="featuredImage.alt"
+                    :width="featuredImage.width"
+                    :height="featuredImage.height"
+                    decoding="async"
+                    @error="markFailed('hero')"
+                >
+            </figure>
+            <div
+                v-else-if="isEditorial"
+                class="editorial-hero-figure editorial-hero-figure--missing"
+                role="img"
+                :aria-label="copy.missingImage"
+            >
+                <UiIcon name="image" :size="28" />
+                <span>{{ copy.missingImage }}</span>
+            </div>
 
             <div id="standalone-content" class="standalone-body">
                 <section
@@ -171,7 +251,19 @@ function date(value) {
 
                         <div v-else-if="block.type === 'articles' && hasItems(block)" class="standalone-grid">
                             <article v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="panel standalone-article">
-                                <div class="standalone-article__media" :style="photoStyle(item.image?.url)" aria-hidden="true" />
+                                <div class="standalone-article__media">
+                                    <img
+                                        v-if="imageUrl(item) && !failedImages.has(`article-${keyFor(item, itemIndex)}`)"
+                                        :src="imageUrl(item)"
+                                        :alt="imageAlt(item)"
+                                        :width="Number(item.image?.width ?? 0) || 640"
+                                        :height="Number(item.image?.height ?? 0) || 360"
+                                        loading="lazy"
+                                        decoding="async"
+                                        @error="markFailed(`article-${keyFor(item, itemIndex)}`)"
+                                    >
+                                    <span v-else class="standalone-article__missing">{{ copy.missingImage }}</span>
+                                </div>
                                 <div class="standalone-article__body">
                                     <p v-if="item.category?.name" class="standalone-category">{{ item.category.name }}</p>
                                     <h3>{{ item.title }}</h3>
@@ -187,7 +279,19 @@ function date(value) {
                         <div v-else-if="block.type === 'editorial' && hasItems(block)" class="standalone-grid">
                             <article v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="panel standalone-article">
                                 <a v-if="item.url" :href="item.url" class="standalone-article__link">
-                                    <div class="standalone-article__media" :style="photoStyle(item.image?.url)" aria-hidden="true" />
+                                    <div class="standalone-article__media">
+                                        <img
+                                            v-if="imageUrl(item) && !failedImages.has(`editorial-${keyFor(item, itemIndex)}`)"
+                                            :src="imageUrl(item)"
+                                            :alt="imageAlt(item)"
+                                            :width="Number(item.image?.width ?? 0) || 640"
+                                            :height="Number(item.image?.height ?? 0) || 360"
+                                            loading="lazy"
+                                            decoding="async"
+                                            @error="markFailed(`editorial-${keyFor(item, itemIndex)}`)"
+                                        >
+                                        <span v-else class="standalone-article__missing">{{ copy.missingImage }}</span>
+                                    </div>
                                     <div class="standalone-article__body">
                                         <p v-if="item.category?.name || item.strategicGoal?.title" class="standalone-category">
                                             {{ item.category?.name || item.strategicGoal?.title }}
@@ -263,7 +367,11 @@ function date(value) {
                             </article>
                         </div>
 
-                        <p v-else class="panel standalone-empty" role="status">{{ block.empty || copy.empty }}</p>
+                        <ContentEmptyState
+                            v-else
+                            :title="block.empty || copy.empty"
+                            icon="inbox"
+                        />
                     </div>
                 </section>
             </div>
@@ -294,7 +402,27 @@ function date(value) {
 .standalone-list{margin-block-start:24px;gap:12px 36px}
 .standalone-list li{display:grid;gap:4px}
 .standalone-list p{color:var(--ink-soft);font-size:14px;line-height:1.7}
-.standalone-article__media{aspect-ratio:16/9;background:var(--photo,none) center/cover no-repeat,var(--brand-hero)}
+.editorial-hero-figure{
+    position:relative;
+    inline-size:min(100% - 32px, 1040px);
+    margin:22px auto 0;
+    aspect-ratio:16/9;
+    overflow:hidden;
+    border-radius:18px;
+    background:var(--sand);
+    box-shadow:var(--shadow);
+}
+.editorial-hero-figure img{display:block;inline-size:100%;block-size:100%;object-fit:cover}
+.editorial-hero-figure--missing{display:grid;place-items:center;align-content:center;gap:8px;color:var(--sand-ink);font-size:13px;font-weight:700}
+.editorial-hero-figure--missing :deep(svg){inline-size:28px;block-size:28px}
+.standalone-article__media{
+    position:relative;
+    aspect-ratio:16/9;
+    overflow:hidden;
+    background:var(--sand);
+}
+.standalone-article__media img{display:block;inline-size:100%;block-size:100%;object-fit:cover}
+.standalone-article__missing{display:grid;place-items:center;inline-size:100%;block-size:100%;color:var(--sand-ink);font-size:12px;font-weight:700;text-align:center;padding:12px}
 .standalone-article__link{display:block;color:inherit;text-decoration:none}
 .standalone-article__link:hover h3,.standalone-article__link:focus-visible h3{color:var(--accent)}
 .standalone-article__link:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}

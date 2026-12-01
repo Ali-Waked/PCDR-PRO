@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import ContentEmptyState from '../Public/ContentEmptyState.vue'
 import { useHomepageContent } from '../../composables/useHomepageContent'
 import { useI18n } from '../../composables/useI18n'
 
@@ -12,6 +13,13 @@ const { locale, formatDate } = useI18n()
 const content = useHomepageContent(() => props.sections)
 const albumSection = computed(() => content.section('albums'))
 const photoLabel = computed(() => locale.value === 'ar' ? 'صورة' : 'photos')
+const emptyCopy = computed(() => (locale.value === 'ar' ? {
+    title: 'لا توجد صور متاحة حالياً.',
+    message: 'ستظهر الألبومات المنشورة هنا عندما تتوفر بيانات.',
+} : {
+    title: 'No photo albums available at the moment.',
+    message: 'Published albums will appear here when available.',
+}))
 
 const eyebrow = computed(() => content.sectionNumber('albums') || content.text(albumSection.value, 'eyebrow'))
 const heading = computed(() => content.text(albumSection.value, 'title'))
@@ -87,6 +95,12 @@ function photoStyle(album) {
                     </figure>
                 </template>
             </div>
+            <ContentEmptyState
+                v-else
+                :title="emptyCopy.title"
+                :message="emptyCopy.message"
+                icon="image"
+            />
         </div>
     </section>
 </template>

@@ -210,9 +210,11 @@ final class AchievementService
             }
         }
 
-        $default = $years->firstWhere('is_default', true) ?? $years->first();
+        $selected = $years->firstWhere('year', (int) now()->year)
+            ?? $years->firstWhere('is_default', true)
+            ?? $years->first();
 
-        return $default ? $this->loadPublicYear($default->getKey()) : null;
+        return $selected ? $this->loadPublicYear($selected->getKey()) : null;
     }
 
     public function loadPublicYear(int $id): ?AchievementYear
