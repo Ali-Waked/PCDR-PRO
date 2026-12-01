@@ -1,9 +1,13 @@
 <script setup>
+import { computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '../../../Layouts/AppLayout.vue'
+import AchievementYearFields from '../../../Components/Dashboard/Forms/AchievementYearFields.vue'
+import DashboardFormDialog from '../../../Components/Dashboard/DashboardFormDialog.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import MetricCard from '../../../Components/Dashboard/MetricCard.vue'
 import PageHeader from '../../../Components/Dashboard/PageHeader.vue'
+import { useDashboardCrudDialog } from '../../../composables/useDashboardCrudDialog'
 import { useLocale } from '../../../Composables/useLocale'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 
@@ -18,14 +22,61 @@ defineOptions({
 const props = defineProps({
     years: { type: Array, default: () => [] },
     summary: { type: Object, default: () => ({}) },
+    reportTypes: { type: Array, default: () => [] },
+    statuses: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({}) },
 })
 
 const { t, locale, localePath } = useLocale()
-const { confirmDelete, finishConfirmation } = useAdminNotifications()
+const { confirmDelete, finishConfirmation, notify } = useAdminNotifications()
 
 const url = (path) => localePath(path)
 const post = (path) => router.post(url(path), {}, { preserveScroll: true })
+
+function freshYear() {
+    return {
+        dialog: true,
+        year: new Date().getFullYear(),
+        title_ar: '',
+        title_en: '',
+        description_ar: '',
+        description_en: '',
+        report_type: 'target',
+        status: 'draft',
+        is_default: false,
+    }
+}
+
+function fillYear(form, year) {
+    Object.assign(form, {
+        year: year.year,
+        title_ar: year.title_ar ?? '',
+        title_en: year.title_en ?? '',
+        description_ar: year.description_ar ?? '',
+        description_en: year.description_en ?? '',
+        report_type: year.report_type ?? 'target',
+        status: year.status ?? 'draft',
+        is_default: Boolean(year.is_default),
+    })
+}
+
+const editor = useDashboardCrudDialog({
+    create: freshYear,
+    fill: fillYear,
+    url: (year) => year ? url(`/admin/achievements/${year.id}`) : url('/admin/achievements'),
+    method: 'put',
+    onSuccess: () => notify.action(editor.editing.value ? 'updated' : 'created'),
+})
+
+const dialogTitle = computed(() => (
+    `${t(editor.editing.value ? 'ui.edit' : 'ui.new', editor.editing.value ? (locale.value === 'ar' ? 'تعديل' : 'Edit') : (locale.value === 'ar' ? 'جديد' : 'New'))} ${t('ui.achievements.year', locale.value === 'ar' ? 'السنة' : 'Year')}`
+))
+const discardMessage = computed(() => t(
+    'ui.unsaved_changes_message',
+    locale.value === 'ar' ? 'لديك تغييرات غير محفوظة. هل تريد تجاهلها؟' : 'You have unsaved changes. Discard them?',
+))
+const discardLabel = computed(() => t('ui.discard', locale.value === 'ar' ? 'تجاهل التغييرات' : 'Discard changes'))
+const keepEditingLabel = computed(() => t('ui.keep_editing', locale.value === 'ar' ? 'متابعة التحرير' : 'Keep editing'))
 
 async function remove(year) {
     if (!await confirmDelete(String(year.year))) return
@@ -42,9 +93,9 @@ async function remove(year) {
             :subtitle="t('ui.achievements.public_lead')"
         >
             <template #actions>
-                <Link v-if="can.create" :href="url('/admin/achievements/create')" class="pc-btn pc-btn--primary pc-btn--sm">
+                <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
                     {{ t('ui.new', locale === 'ar' ? 'جديد' : 'New') }}
-                </Link>
+                </button>
             </template>
         </PageHeader>
 
@@ -62,7 +113,9 @@ async function remove(year) {
             </div>
             <div v-if="!years.length" class="pc-card__body">
                 <EmptyState :title="t('ui.achievements.no_years')" icon="inbox">
-                    <Link v-if="can.create" :href="url('/admin/achievements/create')" class="pc-btn pc-btn--primary pc-btn--sm">{{ t('ui.new', locale === 'ar' ? 'جديد' : 'New') }}</Link>
+                    <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
+                        {{ t('ui.new', locale === 'ar' ? 'جديد' : 'New') }}
+                    </button>
                 </EmptyState>
             </div>
             <div v-else class="pc-table-wrap">
@@ -87,7 +140,8 @@ async function remove(year) {
                             <td>{{ year.metrics_count ?? 0 }}</td>
                             <td class="is-end">
                                 <div class="pc-row-actions">
-                                    <Link :href="url(`/admin/achievements/${year.id}/edit`)" class="pc-btn pc-btn--ghost pc-btn--sm">{{ t('ui.edit') }}</Link>
+                                    <button v-if="can.update" type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="editor.openEdit(year)">{{ t('ui.edit') }}</button>
+                                    <Link :href="url(`/admin/achievements/${year.id}/edit`)" class="pc-btn pc-btn--ghost pc-btn--sm">{{ t('ui.achievements.metrics') }}</Link>
                                     <button v-if="can.publish && year.status !== 'published'" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="post(`/admin/achievements/${year.id}/publish`)">{{ t('ui.achievements.publish') }}</button>
                                     <button v-if="can.publish && year.status === 'published'" type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="post(`/admin/achievements/${year.id}/unpublish`)">{{ t('ui.achievements.unpublish') }}</button>
                                     <button v-if="can.publish && year.status === 'published' && !year.is_default" type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="post(`/admin/achievements/${year.id}/default`)">{{ t('ui.achievements.make_default') }}</button>
@@ -101,4 +155,32 @@ async function remove(year) {
             </div>
         </section>
     </div>
+
+    <DashboardFormDialog
+        :open="editor.open.value"
+        :title="dialogTitle"
+        :subtitle="t('ui.achievements.public_lead')"
+        :busy="editor.busy.value"
+        :close-label="t('ui.cancel')"
+        size="lg"
+        @request-close="editor.requestClose()"
+    >
+        <form id="pcdr-achievement-dialog-form" @submit.prevent="editor.submit()">
+            <AchievementYearFields :form="editor.form" :report-types="reportTypes" :statuses="statuses" />
+            <p v-if="editor.form.errors.message" class="pc-error" role="alert">{{ editor.form.errors.message }}</p>
+        </form>
+        <template #footer>
+            <div v-if="editor.discardPrompt.value" class="pc-form-dialog__discard" role="alertdialog">
+                <p>{{ discardMessage }}</p>
+                <div class="pc-form-dialog__discard-actions">
+                    <button type="button" class="pc-btn pc-btn--danger pc-btn--sm" @click="editor.discard()">{{ discardLabel }}</button>
+                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="editor.keepEditing()">{{ keepEditingLabel }}</button>
+                </div>
+            </div>
+            <button type="button" class="pc-btn pc-btn--ghost" :disabled="editor.busy.value" @click="editor.requestClose()">{{ t('ui.cancel') }}</button>
+            <button type="submit" form="pcdr-achievement-dialog-form" class="pc-btn pc-btn--primary" :disabled="editor.busy.value" :aria-busy="editor.busy.value">
+                {{ t('ui.save') }}
+            </button>
+        </template>
+    </DashboardFormDialog>
 </template>

@@ -84,7 +84,7 @@ final class BoardMemberController extends Controller
             throw ValidationException::withMessages(['message' => $exception->getMessage()]);
         }
 
-        return $this->redirect($locale)->with('flash', ['success' => __('website.cms.saved')]);
+        return $this->redirectAfterSave($locale, $request)->with('flash', ['success' => __('website.cms.saved')]);
     }
 
     public function edit(string $locale, BoardMember $member, BoardQueryService $boards): Response
@@ -116,7 +116,7 @@ final class BoardMemberController extends Controller
             throw ValidationException::withMessages(['message' => $exception->getMessage()]);
         }
 
-        return $this->redirect($locale)->with('flash', ['success' => __('website.cms.saved')]);
+        return $this->redirectAfterSave($locale, $request)->with('flash', ['success' => __('website.cms.saved')]);
     }
 
     public function publish(
@@ -188,6 +188,32 @@ final class BoardMemberController extends Controller
     private function redirect(string $locale): RedirectResponse
     {
         return redirect()->route('admin.board.members.index', ['locale' => $locale]);
+    }
+
+    /**
+     * Dialog saves return to the filtered index instead of the standalone
+     * editor. Only known filter keys are accepted from the payload.
+     */
+    private function redirectAfterSave(string $locale, Request $request): RedirectResponse
+    {
+        $filters = $request->input('dialog_filters');
+        $query = [];
+
+        if (is_array($filters)) {
+            foreach (['term', 'search', 'status', 'position', 'page'] as $key) {
+                $value = $filters[$key] ?? null;
+                if (is_scalar($value) && (string) $value !== '') {
+                    $query[$key] = (string) $value;
+                }
+            }
+        }
+
+        $url = route('admin.board.members.index', ['locale' => $locale]);
+        if ($query !== []) {
+            $url .= '?'.http_build_query($query);
+        }
+
+        return redirect()->to($url);
     }
 
     /** @return list<array{value: string, label: string}> */

@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { useI18n } from '../../composables/useI18n'
+import { useDashboardMeta } from '../../composables/useDashboardMeta'
 import { useTopbarPopover } from '../../composables/useTopbarPopover'
 import LanguageMenu from './LanguageMenu.vue'
 import ThemeSelector from './ThemeSelector.vue'
@@ -58,9 +59,20 @@ const userTriggerLabel = computed(() => {
     const label = [user.value.name, user.value.email].filter(Boolean).join(' ')
     return label || t('ui.dashboard_profile')
 })
-const headerTitle = computed(() => props.title || (props.titleKey ? t(props.titleKey) : ''))
-const headerSubtitle = computed(() => props.subtitle || (props.subtitleKey ? t(props.subtitleKey) : ''))
-const headerEyebrow = computed(() => props.eyebrow || (props.eyebrowKey ? t(props.eyebrowKey) : ''))
+const {
+    title: headerTitle,
+    subtitle: headerSubtitle,
+    eyebrow: headerEyebrow,
+    breadcrumb: pageBreadcrumb,
+} = useDashboardMeta({
+    title: toRef(props, 'title'),
+    titleKey: toRef(props, 'titleKey'),
+    subtitle: toRef(props, 'subtitle'),
+    subtitleKey: toRef(props, 'subtitleKey'),
+    eyebrow: toRef(props, 'eyebrow'),
+    eyebrowKey: toRef(props, 'eyebrowKey'),
+    breadcrumb: toRef(props, 'breadcrumb'),
+})
 const pageTitle = computed(() => headerTitle.value || t('ui.dashboard'))
 const homePath = computed(() => isCms.value ? localPath('cms') : localPath('dashboard'))
 
@@ -410,7 +422,7 @@ onBeforeUnmount(() => {
                         :eyebrow="headerEyebrow"
                         :title="headerTitle"
                         :subtitle="headerSubtitle"
-                        :breadcrumb="props.breadcrumb"
+                        :breadcrumb="pageBreadcrumb"
                     >
                         <template v-if="$slots.actions" #actions>
                             <slot name="actions" />

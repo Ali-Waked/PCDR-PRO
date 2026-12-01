@@ -52,6 +52,8 @@ final class AnnualAchievementsSystemTest extends TestCase
                 ->component('Admin/Achievements/Index')
                 ->has('years')
                 ->has('summary')
+                ->has('reportTypes')
+                ->has('statuses')
                 ->where('can.create', true)
                 ->where('can.update', true)
                 ->where('can.delete', true)
@@ -77,15 +79,25 @@ final class AnnualAchievementsSystemTest extends TestCase
 
         $this->assertDatabaseMissing('achievement_years', ['year' => 2032]);
 
-        $this->actingAs($user)
-            ->post(route('admin.achievements.store', ['locale' => 'en']), $this->yearData(2032, 'published', true))
-            ->assertRedirect();
+        $response = $this->actingAs($user)
+            ->post(route('admin.achievements.store', ['locale' => 'en']), $this->yearData(2032, 'published', true));
+        $created = AchievementYear::query()->where('year', 2032)->firstOrFail();
+        $response->assertRedirect(route('admin.achievements.edit', ['locale' => 'en', 'year' => $created->getKey()]));
 
         $this->assertDatabaseHas('achievement_years', [
             'year' => 2032,
             'status' => 'published',
             'is_default' => true,
         ]);
+    }
+
+    public function test_dialog_store_redirects_to_index(): void
+    {
+        $user = $this->userWithPermissions(self::PERMISSIONS);
+
+        $this->actingAs($user)
+            ->post(route('admin.achievements.store', ['locale' => 'en']), $this->yearData(2040, 'published', true) + ['dialog' => true])
+            ->assertRedirect(route('admin.achievements.index', ['locale' => 'en']));
     }
 
     public function test_metrics_can_be_created_updated_deleted_reordered_and_ownership_is_enforced(): void

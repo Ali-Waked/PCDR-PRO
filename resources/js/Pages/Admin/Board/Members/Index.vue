@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '../../../../Layouts/AppLayout.vue'
+import DashboardFormDialog from '../../../../Components/Dashboard/DashboardFormDialog.vue'
+import MemberFields from '../../../../Components/Dashboard/Forms/MemberFields.vue'
 import DataTable from '../../../../Components/Dashboard/DataTable.vue'
 import EmptyState from '../../../../Components/Dashboard/EmptyState.vue'
 import MediaVisual from '../../../../Components/Cms/Media/MediaVisual.vue'
@@ -9,6 +11,7 @@ import MetricCard from '../../../../Components/Dashboard/MetricCard.vue'
 import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import SelectField from '../../../../Components/Ui/SelectField.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
+import { useDashboardCrudDialog } from '../../../../composables/useDashboardCrudDialog'
 import { useLocale } from '../../../../Composables/useLocale'
 import { useAdminNotifications } from '../../../../composables/useAdminNotifications'
 
@@ -28,11 +31,12 @@ const props = defineProps({
     filters: { type: Object, default: () => ({ term: null, search: '', status: '', position: '' }) },
     positions: { type: Array, default: () => [] },
     statuses: { type: Array, default: () => [] },
+    social_link_keys: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({}) },
 })
 
-const { t, localePath } = useLocale()
-const { confirm } = useAdminNotifications()
+const { t, locale, localePath } = useLocale()
+const { confirm, notify } = useAdminNotifications()
 
 const orderedMembers = ref([...props.members])
 const search = ref(props.filters.search ?? '')
@@ -204,6 +208,107 @@ function saveOrder() {
         },
     })
 }
+
+function translation(member, code, field) {
+    return (member.translations ?? []).find((item) => item.locale === code)?.[field] ?? ''
+}
+
+function freshMember() {
+    return {
+        dialog: true,
+        dialog_filters: {
+            term: termId.value || '',
+            search: search.value || '',
+            status: status.value || '',
+            position: position.value || '',
+        },
+        term_id: termId.value || props.terms[0]?.id || '',
+        position: 'member',
+        position_label_ar: '',
+        position_label_en: '',
+        photo_media_id: '',
+        member_since: '',
+        sort_order: props.members.length,
+        social_links: { linkedin: '', x: '', facebook: '', website: '' },
+        email: '',
+        phone: '',
+        show_contact: false,
+        consent_obtained: false,
+        consent_date: '',
+        consent_note: '',
+        status: 'draft',
+        translations: {
+            ar: { name: '', role: '', lead: '', body: '', qual: '', job: '' },
+            en: { name: '', role: '', lead: '', body: '', qual: '', job: '' },
+        },
+    }
+}
+
+function fillMember(form, member) {
+    Object.assign(form, {
+        term_id: member.term_id ?? member.term?.id ?? '',
+        position: member.position ?? 'member',
+        position_label_ar: translation(member, 'ar', 'position_label'),
+        position_label_en: translation(member, 'en', 'position_label'),
+        photo_media_id: member.photo_media_id ?? member.photo?.id ?? '',
+        member_since: member.since ?? '',
+        sort_order: member.sort_order ?? 0,
+        social_links: {
+            linkedin: member.social_links?.linkedin ?? '',
+            x: member.social_links?.x ?? '',
+            facebook: member.social_links?.facebook ?? '',
+            website: member.social_links?.website ?? '',
+        },
+        email: member.email ?? '',
+        phone: member.phone ?? '',
+        show_contact: Boolean(member.show_contact),
+        consent_obtained: Boolean(member.consent_obtained),
+        consent_date: member.consent_date ?? '',
+        consent_note: member.consent_note ?? '',
+        status: member.status ?? 'draft',
+        translations: {
+            ar: {
+                name: translation(member, 'ar', 'name'),
+                role: translation(member, 'ar', 'position_label'),
+                lead: translation(member, 'ar', 'lead'),
+                body: translation(member, 'ar', 'bio'),
+                qual: translation(member, 'ar', 'qualification'),
+                job: translation(member, 'ar', 'current_job'),
+            },
+            en: {
+                name: translation(member, 'en', 'name'),
+                role: translation(member, 'en', 'position_label'),
+                lead: translation(member, 'en', 'lead'),
+                body: translation(member, 'en', 'bio'),
+                qual: translation(member, 'en', 'qualification'),
+                job: translation(member, 'en', 'current_job'),
+            },
+        },
+    })
+}
+
+const editor = useDashboardCrudDialog({
+    create: freshMember,
+    fill: fillMember,
+    url: (member) => member ? url(`/admin/board/members/${member.id}`) : url('/admin/board/members'),
+    method: 'put',
+    onSuccess: () => notify.action(editor.editing.value ? 'updated' : 'created'),
+})
+
+const photoOptions = computed(() => {
+    const photo = editor.editing.value?.photo
+    return photo
+        ? [{ id: photo.id, name: photo.alt ?? t('ui.board_page.photo'), url: photo.url }]
+        : []
+})
+
+const dialogTitle = computed(() => t(
+    editor.editing.value ? 'ui.board_page.edit_member' : 'ui.board_page.new_member',
+    editor.editing.value ? (locale.value === 'ar' ? 'تعديل العضو' : 'Edit member') : (locale.value === 'ar' ? 'عضو جديد' : 'New member'),
+))
+const discardMessage = computed(() => t('ui.unsaved_changes_message', locale.value === 'ar' ? 'لديك تغييرات غير محفوظة. هل تريد تجاهلها؟' : 'You have unsaved changes. Discard them?'))
+const discardLabel = computed(() => t('ui.discard', locale.value === 'ar' ? 'تجاهل التغييرات' : 'Discard changes'))
+const keepEditingLabel = computed(() => t('ui.keep_editing', locale.value === 'ar' ? 'متابعة التحرير' : 'Keep editing'))
 </script>
 
 <template>
@@ -219,9 +324,9 @@ function saveOrder() {
                 <Link :href="url('/admin/board/terms')" class="pc-btn pc-btn--ghost pc-btn--sm">
                     {{ t('ui.board_page.back_to_terms') }}
                 </Link>
-                <Link v-if="can.create" :href="url(`/admin/board/members/create${termId ? `?term=${termId}` : ''}`)" class="pc-btn pc-btn--primary pc-btn--sm">
+                <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
                     {{ t('ui.board_page.new_member') }}
-                </Link>
+                </button>
             </template>
         </PageHeader>
 
@@ -265,9 +370,9 @@ function saveOrder() {
             <DataTable :columns="columns" :empty="orderedMembers.length === 0">
                 <template #empty>
                     <EmptyState :title="t('ui.board_page.no_members')" :message="t('ui.board_page.no_members_hint')" icon="users">
-                        <Link v-if="can.create" :href="url('/admin/board/members/create')" class="pc-btn pc-btn--primary pc-btn--sm">
+                        <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
                             {{ t('ui.board_page.new_member') }}
-                        </Link>
+                        </button>
                     </EmptyState>
                 </template>
                 <tr v-for="(member, index) in orderedMembers" :key="member.id">
@@ -311,9 +416,9 @@ function saveOrder() {
                             <button v-if="can.update && member.status === 'published'" type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="archive(member)">
                                 {{ t('ui.board_page.archive') }}
                             </button>
-                            <Link v-if="can.update" :href="url(`/admin/board/members/${member.id}/edit`)" class="pc-btn pc-btn--ghost pc-btn--sm">
+                            <button v-if="can.update" type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="editor.openEdit(member)">
                                 {{ t('ui.edit') }}
-                            </Link>
+                            </button>
                             <button v-if="can.restore && member.deleted_at" type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="post(`/admin/board/members/${member.id}/restore`)">
                                 {{ t('ui.board_page.restore') }}
                             </button>
@@ -326,4 +431,40 @@ function saveOrder() {
             </DataTable>
         </section>
     </div>
+
+    <DashboardFormDialog
+        :open="editor.open.value"
+        :title="dialogTitle"
+        :subtitle="t('ui.board_page.form_member_subtitle')"
+        :busy="editor.busy.value"
+        :close-label="t('ui.cancel')"
+        size="xl"
+        @request-close="editor.requestClose()"
+    >
+        <form id="pcdr-member-dialog-form" @submit.prevent="editor.submit()">
+            <MemberFields
+                :form="editor.form"
+                :terms="terms"
+                :positions="positions"
+                :statuses="statuses"
+                :social-link-keys="social_link_keys"
+                :photo-options="photoOptions"
+                :term-locked="Boolean(editor.editing.value)"
+            />
+            <p v-if="editor.form.errors.message" class="pc-error" role="alert">{{ editor.form.errors.message }}</p>
+        </form>
+        <template #footer>
+            <div v-if="editor.discardPrompt.value" class="pc-form-dialog__discard" role="alertdialog">
+                <p>{{ discardMessage }}</p>
+                <div class="pc-form-dialog__discard-actions">
+                    <button type="button" class="pc-btn pc-btn--danger pc-btn--sm" @click="editor.discard()">{{ discardLabel }}</button>
+                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="editor.keepEditing()">{{ keepEditingLabel }}</button>
+                </div>
+            </div>
+            <button type="button" class="pc-btn pc-btn--ghost" :disabled="editor.busy.value" @click="editor.requestClose()">{{ t('ui.cancel') }}</button>
+            <button type="submit" form="pcdr-member-dialog-form" class="pc-btn pc-btn--primary" :disabled="editor.busy.value" :aria-busy="editor.busy.value">
+                {{ t('ui.save') }}
+            </button>
+        </template>
+    </DashboardFormDialog>
 </template>

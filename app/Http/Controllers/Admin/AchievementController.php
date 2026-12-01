@@ -27,6 +27,8 @@ final class AchievementController extends Controller
         return Inertia::render('Admin/Achievements/Index', [
             'years' => $years->map(fn (AchievementYear $year) => $this->yearPayload($year))->values(),
             'summary' => $this->achievements->summary(),
+            'reportTypes' => $this->reportTypes(),
+            'statuses' => $this->statuses(),
             'can' => $this->capabilities(),
         ]);
     }
@@ -49,8 +51,11 @@ final class AchievementController extends Controller
             $this->achievements->setDefault($year, true);
         }
 
-        return redirect()->route('admin.achievements.edit', ['locale' => app()->getLocale(), 'year' => $year->getKey()])
-            ->with('success', __('ui.saved_successfully'));
+        $destination = $request->boolean('dialog')
+            ? route('admin.achievements.index', ['locale' => app()->getLocale()])
+            : route('admin.achievements.edit', ['locale' => app()->getLocale(), 'year' => $year->getKey()]);
+
+        return redirect()->to($destination)->with('success', __('ui.saved_successfully'));
     }
 
     public function edit(string $locale, string $year): Response
@@ -77,8 +82,11 @@ final class AchievementController extends Controller
             $this->achievements->setDefault($record, (bool) $data['is_default']);
         }
 
-        return redirect()->route('admin.achievements.edit', ['locale' => app()->getLocale(), 'year' => $record->getKey()])
-            ->with('success', __('ui.saved_successfully'));
+        $destination = $request->boolean('dialog')
+            ? route('admin.achievements.index', ['locale' => app()->getLocale()])
+            : route('admin.achievements.edit', ['locale' => app()->getLocale(), 'year' => $record->getKey()]);
+
+        return redirect()->to($destination)->with('success', __('ui.saved_successfully'));
     }
 
     public function destroy(string $locale, string $year): RedirectResponse

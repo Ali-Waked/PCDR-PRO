@@ -2,12 +2,15 @@
 import { computed, ref } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '../../../../Layouts/AppLayout.vue'
+import TermFields from '../../../../Components/Dashboard/Forms/TermFields.vue'
+import DashboardFormDialog from '../../../../Components/Dashboard/DashboardFormDialog.vue'
 import CheckboxField from '../../../../Components/Ui/CheckboxField.vue'
 import DataTable from '../../../../Components/Dashboard/DataTable.vue'
 import EmptyState from '../../../../Components/Dashboard/EmptyState.vue'
 import MetricCard from '../../../../Components/Dashboard/MetricCard.vue'
 import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
+import { useDashboardCrudDialog } from '../../../../composables/useDashboardCrudDialog'
 import { useLocale } from '../../../../Composables/useLocale'
 import { useAdminNotifications } from '../../../../composables/useAdminNotifications'
 
@@ -28,7 +31,7 @@ const props = defineProps({
     can: { type: Object, default: () => ({}) },
 })
 
-const { t, localePath } = useLocale()
+const { t, locale, localePath } = useLocale()
 const { confirm, notify } = useAdminNotifications()
 
 const currentTerm = computed(() => props.terms.find((term) => term.is_current) ?? props.summary.current_term ?? null)
@@ -118,6 +121,58 @@ function startNext() {
         onSuccess: () => notify.action('created'),
     })
 }
+
+function freshTerm() {
+    const year = new Date().getFullYear()
+
+    return {
+        dialog: true,
+        start_year: String(year),
+        end_year: String(year + 3),
+        is_current: false,
+        status: 'draft',
+        sort_order: 0,
+        translations: {
+            ar: { title: '', description: '' },
+            en: { title: '', description: '' },
+        },
+    }
+}
+
+function translation(term, code, field) {
+    return (term.translations ?? []).find((item) => item.locale === code)?.[field]
+        ?? term[`${field}_${code}`]
+        ?? ''
+}
+
+function fillTerm(form, term) {
+    Object.assign(form, {
+        start_year: term.start_year,
+        end_year: term.end_year,
+        is_current: Boolean(term.is_current),
+        status: term.status ?? 'draft',
+        sort_order: term.sort_order ?? 0,
+        translations: {
+            ar: { title: translation(term, 'ar', 'title'), description: translation(term, 'ar', 'description') },
+            en: { title: translation(term, 'en', 'title'), description: translation(term, 'en', 'description') },
+        },
+    })
+}
+
+const editor = useDashboardCrudDialog({
+    create: freshTerm,
+    fill: fillTerm,
+    url: (term) => term ? url(`/admin/board/terms/${term.id}`) : url('/admin/board/terms'),
+    method: 'put',
+    onSuccess: () => notify.action(editor.editing.value ? 'updated' : 'created'),
+})
+
+const dialogTitle = computed(() => (
+    `${t(editor.editing.value ? 'ui.board_page.edit_term' : 'ui.board_page.new_term', editor.editing.value ? (locale.value === 'ar' ? 'تعديل الدورة' : 'Edit term') : (locale.value === 'ar' ? 'دورة جديدة' : 'New term'))}`
+))
+const discardMessage = computed(() => t('ui.unsaved_changes_message', locale.value === 'ar' ? 'لديك تغييرات غير محفوظة. هل تريد تجاهلها؟' : 'You have unsaved changes. Discard them?'))
+const discardLabel = computed(() => t('ui.discard', locale.value === 'ar' ? 'تجاهل التغييرات' : 'Discard changes'))
+const keepEditingLabel = computed(() => t('ui.keep_editing', locale.value === 'ar' ? 'متابعة التحرير' : 'Keep editing'))
 </script>
 
 <template>
@@ -133,9 +188,9 @@ function startNext() {
                 <Link :href="url('/admin/board/members')" class="pc-btn pc-btn--ghost pc-btn--sm">
                     {{ t('ui.board_page.view_members') }}
                 </Link>
-                <Link v-if="can.create" :href="url('/admin/board/terms/create')" class="pc-btn pc-btn--primary pc-btn--sm">
+                <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
                     {{ t('ui.board_page.new_term') }}
-                </Link>
+                </button>
             </template>
         </PageHeader>
 
@@ -192,9 +247,9 @@ function startNext() {
             <DataTable :columns="columns" :empty="orderedTerms.length === 0">
                 <template #empty>
                     <EmptyState :title="t('ui.board_page.no_terms')" :message="t('ui.board_page.no_terms_hint')" icon="layers">
-                        <Link v-if="can.create" :href="url('/admin/board/terms/create')" class="pc-btn pc-btn--primary pc-btn--sm">
+                        <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
                             {{ t('ui.board_page.new_term') }}
-                        </Link>
+                        </button>
                     </EmptyState>
                 </template>
                 <tr v-for="term in orderedTerms" :key="term.id">
@@ -222,9 +277,9 @@ function startNext() {
                             >
                                 {{ t('ui.board_page.make_current') }}
                             </button>
-                            <Link v-if="can.update" :href="url(`/admin/board/terms/${term.id}/edit`)" class="pc-btn pc-btn--ghost pc-btn--sm">
+                            <button v-if="can.update" type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="editor.openEdit(term)">
                                 {{ t('ui.edit') }}
-                            </Link>
+                            </button>
                             <button
                                 v-if="can.restore && term.deleted_at"
                                 type="button"
@@ -247,4 +302,32 @@ function startNext() {
             </DataTable>
         </section>
     </div>
+
+    <DashboardFormDialog
+        :open="editor.open.value"
+        :title="dialogTitle"
+        :subtitle="t('ui.board_page.form_term_subtitle')"
+        :busy="editor.busy.value"
+        :close-label="t('ui.cancel')"
+        size="lg"
+        @request-close="editor.requestClose()"
+    >
+        <form id="pcdr-term-dialog-form" @submit.prevent="editor.submit()">
+            <TermFields :form="editor.form" :statuses="statuses" />
+            <p v-if="editor.form.errors.message" class="pc-error" role="alert">{{ editor.form.errors.message }}</p>
+        </form>
+        <template #footer>
+            <div v-if="editor.discardPrompt.value" class="pc-form-dialog__discard" role="alertdialog">
+                <p>{{ discardMessage }}</p>
+                <div class="pc-form-dialog__discard-actions">
+                    <button type="button" class="pc-btn pc-btn--danger pc-btn--sm" @click="editor.discard()">{{ discardLabel }}</button>
+                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="editor.keepEditing()">{{ keepEditingLabel }}</button>
+                </div>
+            </div>
+            <button type="button" class="pc-btn pc-btn--ghost" :disabled="editor.busy.value" @click="editor.requestClose()">{{ t('ui.cancel') }}</button>
+            <button type="submit" form="pcdr-term-dialog-form" class="pc-btn pc-btn--primary" :disabled="editor.busy.value" :aria-busy="editor.busy.value">
+                {{ t('ui.save') }}
+            </button>
+        </template>
+    </DashboardFormDialog>
 </template>

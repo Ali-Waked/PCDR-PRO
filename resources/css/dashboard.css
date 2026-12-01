@@ -7714,3 +7714,193 @@ html .pc-app.is-collapsed .pc-nav-label--toggle {
         padding-inline: 12px;
     }
 }
+
+/* ---------- Shared form dialog + responsive dashboard repair ---------- */
+
+body.pc-dialog-open {
+    overflow: hidden;
+}
+
+.pc-form-dialog-backdrop {
+    padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+        max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
+
+.pc-modal--form {
+    inline-size: min(100%, 720px);
+    max-block-size: calc(100dvh - 24px);
+}
+
+.pc-modal--form.pc-modal--sm {
+    inline-size: min(100%, 480px);
+}
+
+.pc-modal--form.pc-modal--lg {
+    inline-size: min(100%, 960px);
+}
+
+.pc-modal--form.pc-modal--xl {
+    inline-size: min(100%, 1120px);
+}
+
+.pc-form-dialog__heading {
+    min-inline-size: 0;
+}
+
+.pc-modal__subtitle {
+    margin: 4px 0 0;
+    color: var(--pc-muted);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pc-form-dialog__body {
+    min-block-size: 0;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.pc-form-dialog__body .pc-form-grid,
+.pc-form-dialog__body .pc-stack {
+    gap: 14px;
+}
+
+.pc-form-dialog__foot .pc-btn {
+    min-block-size: 40px;
+}
+
+@media (max-width: 820px) {
+    .pc-form-dialog__body .pc-form-grid,
+    .pc-form-dialog__body .pc-grid--2,
+    .pc-form-dialog__body .pc-grid--3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .pc-content {
+        padding-block: 16px 32px;
+    }
+
+    .pc-stack {
+        gap: 16px;
+    }
+
+    .pc-metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .pc-metric {
+        min-block-size: 0;
+        padding: 12px;
+    }
+
+    .pc-metric__label,
+    .pc-metric__value,
+    .pc-metric__hint {
+        overflow-wrap: anywhere;
+    }
+
+    .pc-btn--sm {
+        min-block-size: 38px;
+        padding-inline: 10px;
+        font-size: 0.8rem;
+    }
+
+    .pc-table th {
+        font-size: 0.74rem;
+        white-space: normal;
+    }
+
+    .pc-table td {
+        font-size: 0.8rem;
+    }
+
+    .pc-label,
+    .pc-hint,
+    .pc-page-subtitle {
+        font-size: 0.8rem;
+    }
+
+    .pc-filter-bar {
+        gap: 10px;
+    }
+
+    .pc-modal--form,
+    .pc-modal--form.pc-modal--sm,
+    .pc-modal--form.pc-modal--lg,
+    .pc-modal--form.pc-modal--xl {
+        inline-size: 100%;
+        max-block-size: calc(100dvh - 16px);
+        border-radius: 14px;
+    }
+
+    .pc-form-dialog-backdrop {
+        padding: 8px;
+    }
+
+    .pc-modal__head,
+    .pc-modal__body,
+    .pc-modal__foot {
+        padding-inline: 14px;
+    }
+
+    .pc-modal__head,
+    .pc-modal__foot {
+        padding-block: 12px;
+    }
+
+    .pc-form-dialog__foot {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .pc-form-dialog__foot .pc-btn {
+        inline-size: 100%;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 360px) {
+    .pc-metric-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pc-page-title {
+        font-size: 1.4rem;
+    }
+}
+
+.pc-form-grid--checks {
+    align-items: center;
+    padding-block: 6px;
+}
+
+.pc-form-dialog__discard {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-inline-end: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--pcdr-warning-border, var(--pc-border-strong));
+    border-radius: var(--pc-radius-sm);
+    background: var(--pcdr-warning-soft, var(--pc-surface-2));
+    color: var(--pc-text);
+}
+
+.pc-form-dialog__discard p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.pc-form-dialog__discard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
