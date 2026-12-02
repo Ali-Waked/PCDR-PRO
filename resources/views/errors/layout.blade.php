@@ -107,12 +107,14 @@
                 display: inline-flex;
                 align-items: center;
                 gap: 0.85rem;
+                min-inline-size: 0;
                 color: inherit;
                 text-decoration: none;
             }
 
             .pcdr-error__brand img {
                 display: block;
+                flex: none;
                 inline-size: clamp(2.75rem, 5vw, 3.5rem);
                 block-size: auto;
             }
@@ -120,6 +122,7 @@
             .pcdr-error__brand-text {
                 display: grid;
                 gap: 0.1rem;
+                min-inline-size: 0;
             }
 
             .pcdr-error__brand-text strong {
@@ -129,10 +132,11 @@
             }
 
             .pcdr-error__brand-text small {
-                max-width: 26ch;
                 color: var(--pcdr-error-muted);
                 font-size: 0.78rem;
                 line-height: 1.4;
+                overflow-wrap: anywhere;
+                text-wrap: balance;
             }
 
             .pcdr-error__locale {
@@ -403,10 +407,15 @@
             @media (max-width: 600px) {
                 .pcdr-error__header {
                     align-items: flex-start;
+                    flex-wrap: wrap;
+                }
+
+                .pcdr-error__brand {
+                    flex: 1 1 100%;
                 }
 
                 .pcdr-error__brand-text small {
-                    display: none;
+                    display: block;
                 }
 
                 .pcdr-error__actions {
