@@ -247,7 +247,10 @@ test.describe('admin polish', () => {
       await trigger.click()
       await expect(page.locator('.pc-selection__panel').last()).toBeVisible()
       expect(await page.locator('.pc-selection__panel').last().locator('.pc-selection__option').count()).toBeGreaterThan(0)
-      await page.keyboard.press('Escape')
+      // Toggle the panel closed through its trigger. Escape is intentionally
+      // avoided because the modal treats it as "close the whole dialog".
+      await trigger.click()
+      await expect(page.locator('.pc-selection__panel').last()).toBeHidden()
     }
 
     const reportTypeOptions = dialog.locator('.pc-selection').filter({ hasText: /نوع التقرير|Report type/i }).first()

@@ -511,7 +511,9 @@ html.dark .sel-status__dot--slate {
 }
 
 .pc-selection__panel {
-    z-index: 1000;
+    /* Teleported to <body>, so it must outrank a modal backdrop (1200) and
+       modal surface (1300) to stay clickable inside create/edit dialogs. */
+    z-index: 1500;
     max-inline-size: calc(100vw - 24px);
     max-block-size: min(360px, 60vh);
     overflow: hidden;
