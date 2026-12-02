@@ -23,7 +23,7 @@ final class PublicBoardController extends PublicController
             $locale,
             'about_board',
             'مجلس الإدارة',
-            'أعضاء مجلس إدارة جمعية العمل التشاركي وفق المحتوى المنشور.',
+            'أعضاء مجلس إدارة جمعية العمل التشاركي الذين يشرفون على حوكمتها وتوجيه سياساتها.',
             "{$locale}/about/board",
         );
 

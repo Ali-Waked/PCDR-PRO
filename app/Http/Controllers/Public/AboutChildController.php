@@ -22,21 +22,21 @@ final class AboutChildController extends PublicController
             'component' => 'Public/About/Vision',
             'method' => 'aboutVision',
             'title' => ['ar' => 'رؤيتنا', 'en' => 'Our vision'],
-            'description' => ['ar' => 'رؤية جمعية العمل التشاركي ورسالتها كما تنشرها المصادر المعتمدة.', 'en' => 'The published vision and mission of PCDR.'],
+            'description' => ['ar' => 'رؤية جمعية العمل التشاركي ورسالتها وقيمها التي تقوم عليها مبادراتها.', 'en' => 'The vision, mission, and values that guide PCDR initiatives.'],
         ],
         'objectives' => [
             'page' => 'about_objectives',
             'component' => 'Public/About/Objectives',
             'method' => 'aboutObjectives',
             'title' => ['ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Goals'],
-            'description' => ['ar' => 'الأهداف الاستراتيجية المعتمدة لعمل الجمعية كما تنشرها المصادر المعتمدة.', 'en' => 'The published strategic goals of PCDR.'],
+            'description' => ['ar' => 'أحد عشر هدفاً استراتيجياً توجّه عمل جمعية العمل التشاركي وبرامجها خلال الأعوام 2027–2029.', 'en' => 'Eleven strategic goals guiding PCDR’s work and programs during 2027–2029.'],
         ],
         'board' => [
             'page' => 'about_board',
             'component' => 'Public/About/Board',
             'method' => 'aboutBoard',
             'title' => ['ar' => 'مجلس الإدارة', 'en' => 'Board of directors'],
-            'description' => ['ar' => 'أعضاء مجلس إدارة جمعية العمل التشاركي وفق المحتوى المنشور.', 'en' => 'The published members of the PCDR board of directors.'],
+            'description' => ['ar' => 'أعضاء مجلس إدارة جمعية العمل التشاركي الذين يشرفون على حوكمتها وتوجيه سياساتها.', 'en' => 'Members of the PCDR board of directors overseeing governance and policies.'],
         ],
     ];
 

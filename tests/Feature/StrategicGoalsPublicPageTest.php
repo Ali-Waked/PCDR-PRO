@@ -52,7 +52,7 @@ final class StrategicGoalsPublicPageTest extends TestCase
 
         $this->assertSame('الأهداف الاستراتيجية', $props['meta']['title'] ?? null);
         $this->assertSame(
-            'الأهداف الاستراتيجية المعتمدة لعمل الجمعية كما تنشرها المصادر المعتمدة.',
+            'أحد عشر هدفاً استراتيجياً توجّه عمل جمعية العمل التشاركي وبرامجها خلال الأعوام 2027–2029.',
             $props['meta']['description'] ?? null,
         );
     }
