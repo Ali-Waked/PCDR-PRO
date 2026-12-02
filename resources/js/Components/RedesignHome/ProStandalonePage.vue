@@ -145,6 +145,41 @@ function period(item) {
 
     return start && end ? `${start} – ${end}` : (start || end)
 }
+
+const openPrinciple = ref(null)
+const principleButtons = ref({})
+
+function principleHasDescriptions(block) {
+    return items(block).some((item) => typeof item?.body === 'string' && item.body.trim() !== '')
+}
+
+function principleId(block, item, index) {
+    return `principle-${String(block?.id || 'principles')}-${keyFor(item, index)}`
+}
+
+function principlePanelId(block, item, index) {
+    return `${principleId(block, item, index)}-panel`
+}
+
+function setPrincipleButton(id, el) {
+    if (el) {
+        principleButtons.value[id] = el
+    } else {
+        delete principleButtons.value[id]
+    }
+}
+
+function togglePrinciple(id) {
+    openPrinciple.value = openPrinciple.value === id ? null : id
+}
+
+function closePrinciple(id = null, focus = false) {
+    const current = id || openPrinciple.value
+    openPrinciple.value = null
+    if (focus && current && principleButtons.value[current]) {
+        principleButtons.value[current].focus()
+    }
+}
 </script>
 
 <template>
@@ -228,18 +263,75 @@ function period(item) {
                     :id="block.id"
                     :key="block.id || index"
                     class="sec standalone-section"
+                    :class="{ 'standalone-section--principles': block.type === 'principles' }"
                     :aria-labelledby="`standalone-block-${index}`"
                 >
                     <div class="wrap">
-                        <p v-if="block.kicker" class="eyebrow"><b>{{ blockNumber(index) }}</b> {{ block.kicker }}</p>
-                        <h2 :id="`standalone-block-${index}`" class="standalone-title">{{ block.title }}</h2>
-                        <p v-if="block.intro" class="standalone-intro">{{ block.intro }}</p>
+                        <template v-if="block.type !== 'principles'">
+                            <p v-if="block.kicker" class="eyebrow"><b>{{ blockNumber(index) }}</b> {{ block.kicker }}</p>
+                            <h2 :id="`standalone-block-${index}`" class="standalone-title">{{ block.title }}</h2>
+                            <p v-if="block.intro" class="standalone-intro">{{ block.intro }}</p>
+                        </template>
 
-                        <div v-if="block.type === 'statements' && hasItems(block)" class="standalone-grid">
-                            <article v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="panel standalone-card">
-                                <h3>{{ item.title || item.label }}</h3>
-                                <p v-if="item.body || item.display">{{ item.body || item.display }}</p>
+                        <div v-if="block.type === 'statements' && hasItems(block)" class="standalone-statements">
+                            <article
+                                v-for="(item, itemIndex) in items(block)"
+                                :key="keyFor(item, itemIndex)"
+                                class="standalone-statement"
+                                :class="`standalone-statement--${item.key || (itemIndex === 0 ? 'vision' : 'mission')}`"
+                            >
+                                <h3 class="standalone-statement__title">{{ item.title || item.label }}</h3>
+                                <p v-if="item.body || item.display" class="standalone-statement__body">{{ item.body || item.display }}</p>
                             </article>
+                        </div>
+
+                        <div v-else-if="block.type === 'principles' && hasItems(block)" class="standalone-principles">
+                            <h3 :id="`standalone-block-${index}`" class="standalone-principles__title">{{ block.title }}</h3>
+                            <p v-if="block.intro" class="standalone-principles__intro">{{ block.intro }}</p>
+                            <ul class="standalone-principles__list" role="list">
+                                <li v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="standalone-principles__item">
+                                    <template v-if="principleHasDescriptions(block)">
+                                        <button
+                                            :id="principleId(block, item, itemIndex)"
+                                            :ref="(el) => setPrincipleButton(principleId(block, item, itemIndex), el)"
+                                            type="button"
+                                            class="standalone-principles__pill standalone-principles__pill--button"
+                                            :class="{ 'is-open': openPrinciple === principleId(block, item, itemIndex) }"
+                                            :aria-expanded="openPrinciple === principleId(block, item, itemIndex) ? 'true' : 'false'"
+                                            :aria-controls="principlePanelId(block, item, itemIndex)"
+                                            @click="togglePrinciple(principleId(block, item, itemIndex))"
+                                            @keydown.escape.prevent="closePrinciple(principleId(block, item, itemIndex), true)"
+                                        >
+                                            <span class="standalone-principles__pill-text">{{ item.title || item.label }}</span>
+                                            <svg class="standalone-principles__chevron" :class="{ 'is-open': openPrinciple === principleId(block, item, itemIndex) }" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                        </button>
+                                    </template>
+                                    <span v-else class="standalone-principles__pill">
+                                        <span class="standalone-principles__pill-text">{{ item.title || item.label }}</span>
+                                        <span v-if="item.fallbackLocale" class="sr-only">({{ item.fallbackLocale }})</span>
+                                    </span>
+                                </li>
+                            </ul>
+                            <div v-if="principleHasDescriptions(block)" class="standalone-principles__panels">
+                                <div
+                                    v-for="(item, itemIndex) in items(block)"
+                                    :id="principlePanelId(block, item, itemIndex)"
+                                    :key="`panel-${keyFor(item, itemIndex)}`"
+                                    class="standalone-principles__panel"
+                                    :class="{ 'is-open': openPrinciple === principleId(block, item, itemIndex) }"
+                                    role="region"
+                                    :aria-labelledby="principleId(block, item, itemIndex)"
+                                    @keydown.escape.prevent="closePrinciple(principleId(block, item, itemIndex), true)"
+                                >
+                                    <div class="standalone-principles__panel-inner">
+                                        <div class="standalone-principles__panel-body">
+                                            <p v-if="item.body">{{ item.body }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <ol v-else-if="block.type === 'items' && hasItems(block)" class="goals standalone-list">
@@ -444,5 +536,194 @@ function period(item) {
 .standalone-member{display:flex;gap:14px;align-items:start;padding:18px}
 .standalone-avatar{flex:none;display:grid;place-items:center;inline-size:52px;block-size:52px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 24px var(--f-head)}
 .standalone-empty{margin-block-start:24px;border-block-start:0;text-align:center;color:var(--ink-soft)}
+.standalone-statements{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:16px;
+    inline-size:100%;
+    margin-block-start:24px;
+    align-items:stretch;
+}
+.standalone-statement{
+    display:flex;
+    flex-direction:column;
+    inline-size:100%;
+    min-inline-size:0;
+    padding:28px;
+    border-radius:6px;
+    box-shadow:none;
+    border:0;
+}
+.standalone-statement--vision{
+    background:#DAC3A3;
+    color:#25334B;
+}
+.standalone-statement--mission{
+    background:#3E5172;
+    color:#FFFFFF;
+}
+.standalone-statement__title{
+    margin:0;
+    font-family:var(--f-head);
+    font-size:30px;
+    font-weight:800;
+    line-height:1.3;
+    overflow-wrap:anywhere;
+}
+.standalone-statement__title::after{
+    content:"";
+    display:block;
+    inline-size:48px;
+    block-size:3px;
+    margin-block-start:16px;
+}
+.standalone-statement--vision .standalone-statement__title{color:#25334B}
+.standalone-statement--vision .standalone-statement__title::after{background:#25334B}
+.standalone-statement--mission .standalone-statement__title{color:#DAC3A3}
+.standalone-statement--mission .standalone-statement__title::after{background:#DAC3A3}
+.standalone-statement__body{
+    margin:16px 0 0;
+    font-size:17px;
+    line-height:2;
+    text-align:start;
+    text-wrap:pretty;
+    max-inline-size:70ch;
+    overflow-wrap:anywhere;
+}
+.standalone-statement--vision .standalone-statement__body{color:#25334B}
+.standalone-statement--mission .standalone-statement__body{color:#FFFFFF}
+@media (min-width:640px){
+    .standalone-statements{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+    .standalone-statement{padding:36px}
+}
+@media (min-width:768px){
+    .standalone-statement__title{font-size:clamp(36px,3.2vw,40px)}
+    .standalone-statement__body{font-size:18px}
+}
+@media (min-width:1024px){
+    .standalone-statements{gap:32px}
+    .standalone-statement{padding:40px}
+}
+@media (prefers-reduced-motion: reduce){
+    .standalone-statement,.standalone-statement *{scroll-behavior:auto}
+}
+
+.standalone-section--principles{padding-block-start:32px;padding-block-end:0}
+.standalone-principles{
+    inline-size:100%;
+    background:#F7F2EA;
+    border-radius:6px;
+    box-shadow:none;
+    border-inline-start:4px solid #DAC3A3;
+    padding:28px;
+}
+.standalone-principles__title{
+    margin:0;
+    font-family:var(--f-head);
+    font-size:30px;
+    font-weight:800;
+    line-height:1.3;
+    color:#25334B;
+}
+.standalone-principles__title::after{
+    content:"";
+    display:block;
+    inline-size:48px;
+    block-size:3px;
+    margin-block-start:16px;
+    background:#DAC3A3;
+}
+.standalone-principles__intro{
+    margin:16px 0 0;
+    font-size:17px;
+    line-height:2;
+    color:var(--ink, #1f2937);
+    text-align:start;
+    text-wrap:pretty;
+    max-inline-size:70ch;
+}
+.standalone-principles__list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin:24px 0 0;
+    padding:0;
+    list-style:none;
+    align-items:flex-start;
+}
+.standalone-principles__item{min-inline-size:0}
+.standalone-principles__pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    min-block-size:44px;
+    padding:8px 18px;
+    border-radius:999px;
+    background:#FFFFFF;
+    border:1px solid #D9DFE8;
+    color:#25334B;
+    font-size:16px;
+    font-weight:500;
+    line-height:1.5;
+    text-align:start;
+    overflow-wrap:anywhere;
+}
+.standalone-principles__pill--button{
+    cursor:pointer;
+    font:inherit;
+    font-size:16px;
+    font-weight:500;
+}
+.standalone-principles__pill--button:hover{border-color:#B9C6D6}
+.standalone-principles__pill--button.is-open{
+    background:#3E5172;
+    border-color:#3E5172;
+    color:#FFFFFF;
+}
+.standalone-principles__pill:focus-visible,
+.standalone-principles__pill--button:focus-visible{
+    outline:3px solid #397F7B;
+    outline-offset:3px;
+}
+.standalone-principles__chevron{
+    flex:none;
+    transition:transform 200ms ease;
+}
+.standalone-principles__chevron.is-open{transform:rotate(180deg)}
+.standalone-principles__panels{margin-block-start:12px}
+.standalone-principles__panel{
+    display:grid;
+    grid-template-rows:0fr;
+    transition:grid-template-rows 200ms ease;
+}
+.standalone-principles__panel.is-open{grid-template-rows:1fr}
+.standalone-principles__panel-inner{overflow:hidden}
+.standalone-principles__panel-body{
+    margin-block-start:0;
+    padding:16px 18px;
+    background:#FFFFFF;
+    border-inline-start:4px solid #DAC3A3;
+    border-start-start-radius:0;border-end-start-radius:0;border-start-end-radius:6px;border-end-end-radius:6px;
+    color:var(--ink, #1f2937);
+    font-size:16px;
+    line-height:1.9;
+}
+.standalone-principles__panel:not(.is-open) .standalone-principles__panel-body{
+    padding-block:0;
+    border-inline-start-width:0;
+}
+.standalone-principles__panel-body p{margin:0;text-align:start;text-wrap:pretty}
+@media (min-width:768px){
+    .standalone-section--principles{padding-block-start:40px}
+    .standalone-principles{padding:36px}
+    .standalone-principles__title{font-size:36px}
+    .standalone-principles__intro,.standalone-principles__panel-body{font-size:17px}
+}
+@media (min-width:1024px){
+    .standalone-principles{padding:40px}
+}
+@media (prefers-reduced-motion: reduce){
+    .standalone-principles__chevron,.standalone-principles__panel{transition:none}
+}
 @media (max-width: 640px){.standalone-body{padding-block-end:calc(96px + env(safe-area-inset-bottom,0px))}}
 </style>

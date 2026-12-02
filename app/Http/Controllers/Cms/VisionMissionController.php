@@ -14,6 +14,7 @@ use App\Services\HomepageService;
 use App\Services\VisionMissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -102,6 +103,7 @@ final class VisionMissionController extends Controller
             'item_key' => $item->item_key,
         ]);
         $this->homepage->flush();
+        $this->flushPrinciplesCache();
 
         return back()->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
     }
@@ -130,6 +132,7 @@ final class VisionMissionController extends Controller
 
         $this->audit->record('cms.vision_mission.principle.updated', 'homepage_section_item', (string) $item->id);
         $this->homepage->flush();
+        $this->flushPrinciplesCache();
 
         return back()->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
     }
@@ -142,6 +145,7 @@ final class VisionMissionController extends Controller
         $item->delete();
         $this->audit->record('cms.vision_mission.principle.deleted', 'homepage_section_item', $id);
         $this->homepage->flush();
+        $this->flushPrinciplesCache();
 
         return back()->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
     }
@@ -158,6 +162,7 @@ final class VisionMissionController extends Controller
             'is_published' => (bool) $item->is_published,
         ]);
         $this->homepage->flush();
+        $this->flushPrinciplesCache();
 
         return back()->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
     }
@@ -170,41 +175,53 @@ final class VisionMissionController extends Controller
             'order.*.id' => ['required', 'integer', 'distinct'],
             'order.*.sort_order' => ['required', 'integer', 'min:0'],
         ]);
-        $section = $this->aboutSection();
+        $sectionIds = HomepageSection::query()
+            ->whereIn('key', ['about', 'vision_mission'])
+            ->pluck('id')
+            ->all();
 
-        DB::transaction(function () use ($validated, $section): void {
+        DB::transaction(function () use ($validated, $sectionIds): void {
             foreach ($validated['order'] as $row) {
                 HomepageSectionItem::query()
                     ->where('id', (int) $row['id'])
-                    ->where('homepage_section_id', $section->id)
+                    ->whereIn('homepage_section_id', $sectionIds)
                     ->where('item_key', 'like', 'value-%')
                     ->update(['sort_order' => (int) $row['sort_order']]);
             }
         });
 
-        $this->audit->record('cms.vision_mission.principles.reordered', 'homepage_section', (string) $section->id);
+        $about = $this->aboutSection();
+        $this->audit->record('cms.vision_mission.principles.reordered', 'homepage_section', (string) $about->id);
         $this->homepage->flush();
+        $this->flushPrinciplesCache();
 
         return back()->with('flash', ['success' => __('website.cms.saved', [], $locale)]);
     }
 
+
+    private function flushPrinciplesCache(): void
+    {
+        foreach ((array) config('website.locales', ['ar', 'en']) as $locale) {
+            Cache::forget('public.principles.'.(string) $locale);
+        }
+    }
     /**
      * @return list<array<string, mixed>>
      */
     private function principlesPayload(): array
     {
-        $section = HomepageSection::query()->where('key', 'about')->first();
-        if ($section === null) {
-            return [];
-        }
+        $sectionIds = HomepageSection::query()
+            ->whereIn('key', ['about', 'vision_mission'])
+            ->pluck('id', 'key');
 
-        return HomepageSectionItem::query()
-            ->where('homepage_section_id', $section->id)
+        $query = HomepageSectionItem::query()
+            ->whereIn('homepage_section_id', $sectionIds->values()->all())
             ->where('item_key', 'like', 'value-%')
             ->with('translations')
             ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
+            ->orderBy('id');
+
+        return $query->get()
             ->map(function (HomepageSectionItem $item): array {
                 $translations = [];
                 foreach ((array) config('website.locales', ['ar', 'en']) as $loc) {
@@ -242,8 +259,12 @@ final class VisionMissionController extends Controller
 
     private function resolvePrinciple(HomepageSectionItem $item): HomepageSectionItem
     {
-        $section = $this->aboutSection();
-        if ((int) $item->homepage_section_id !== (int) $section->id || ! str_starts_with((string) $item->item_key, 'value-')) {
+        $sectionIds = HomepageSection::query()
+            ->whereIn('key', ['about', 'vision_mission'])
+            ->pluck('id')
+            ->all();
+        if (! in_array((int) $item->homepage_section_id, array_map('intval', $sectionIds), true)
+            || ! str_starts_with((string) $item->item_key, 'value-')) {
             throw ValidationException::withMessages(['principle' => 'Invalid principle.']);
         }
 

@@ -17,10 +17,12 @@ const COPY = {
         albums: 'ألبوم الصور',
         stories: 'قصص نجاح',
         empty: 'لا توجد محتويات منشورة بعد.',
-        visionLead: 'رؤية الجمعية ورسالتها كما تنشرها المصادر المعتمدة.',
-        objectivesLead: 'الأهداف الاستراتيجية المعتمدة في المحتوى المنشور.',
-        achievementsLead: 'إنجازات الجمعية وأهدافها الاستراتيجية كما تنشرها المصادر المعتمدة.',
-        boardLead: 'أعضاء مجلس الإدارة وفق المحتوى المنشور.',
+        visionLead: 'رؤية الجمعية ورسالتها وقيمها التي تقوم عليها مبادراتها.',
+        objectivesLead: 'أحد عشر هدفاً استراتيجياً توجّه عمل الجمعية وبرامجها خلال الأعوام 2027–2029.',
+        principles: 'مبادئنا',
+        principlesIntro: 'تسترشد الجمعية في عملها بالقيم المؤسسية التالية.',
+        achievementsLead: 'إنجازات الجمعية وأهدافها الاستراتيجية في خدمة المجتمع الفلسطيني بقطاع غزة.',
+        boardLead: 'أعضاء مجلس الإدارة الذين يشرفون على حوكمة الجمعية وتوجيه سياساتها.',
         newsLead: 'الأخبار والأنشطة المنشورة.',
         albumsLead: 'ألبومات الصور المنشورة.',
         storiesLead: 'قصص النجاح المنشورة.',
@@ -38,13 +40,15 @@ const COPY = {
         albums: 'Photo album',
         stories: 'Success stories',
         empty: 'No published content yet.',
-        visionLead: 'The published vision and mission of the association.',
-        objectivesLead: 'The published strategic goals of the association.',
-        achievementsLead: 'Published achievements and strategic goals of the association.',
-        boardLead: 'The published members of the board of directors.',
+        visionLead: 'The association’s vision, mission, and values that guide its initiatives.',
+        objectivesLead: 'Eleven strategic goals guiding the association’s work and programs during 2027–2029.',
+        achievementsLead: 'The association’s achievements and strategic goals in serving the Palestinian community in the Gaza Strip.',
+        boardLead: 'Members of the board of directors overseeing the association’s governance and policies.',
         newsLead: 'Published news and activities.',
         albumsLead: 'Published photo albums.',
         storiesLead: 'Published success stories.',
+        principles: 'Our Principles',
+        principlesIntro: 'The association is guided in its work by the following institutional values.',
     },
 }
 
@@ -60,24 +64,39 @@ export function aboutVisionPage(content, locale) {
     const copy = copyFor(locale)
     const vision = content?.vision ?? {}
     const mission = content?.mission ?? {}
+    const principles = array(content?.principles)
+
+    const blocks = [
+        {
+            id: 'vision',
+            kicker: copy.vision,
+            title: vision.title || copy.vision,
+            type: 'statements',
+            items: [
+                { key: 'vision', title: vision.title || copy.vision, body: vision.body },
+                { key: 'mission', title: mission.title || copy.mission, body: mission.body },
+            ],
+            empty: copy.empty,
+        },
+    ]
+
+    if (principles.length > 0) {
+        blocks.push({
+            id: 'principles',
+            kicker: copy.principles,
+            title: copy.principles,
+            intro: copy.principlesIntro,
+            type: 'principles',
+            items: principles,
+            empty: copy.empty,
+        })
+    }
 
     return {
         eyebrow: copy.about,
         title: copy.vision,
         lead: copy.visionLead,
-        blocks: [
-            {
-                id: 'vision',
-                kicker: copy.vision,
-                title: vision.title || copy.vision,
-                type: 'statements',
-                items: [
-                    { key: 'vision', title: vision.title || copy.vision, body: vision.body },
-                    { key: 'mission', title: mission.title || copy.mission, body: mission.body },
-                ],
-                empty: copy.empty,
-            },
-        ],
+        blocks,
     }
 }
 

@@ -318,7 +318,7 @@ function submit() {
                                 </div>
                             </fieldset>
 
-                            <div class="complaints-field complaints-field--full">
+                            <div v-if="!form.is_anonymous" class="complaints-field complaints-field--full">
                                 <SelectionControl
                                     v-model="form.locale"
                                     name="locale"

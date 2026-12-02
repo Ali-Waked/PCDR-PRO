@@ -110,6 +110,7 @@ final class HomepageService
                     Cache::forget($this->cacheKey((string) $locale, $onlyEnabled, $includeUnpublished));
                 }
             }
+            Cache::forget('public.principles.'.(string) $locale);
         }
     }
 
@@ -338,7 +339,7 @@ final class HomepageService
 
             foreach ($this->defaultTabLabels((string) $targetKey, $locale) as $key => $label) {
                 if (! array_key_exists($key, $tabLabels)
-                    && $this->shouldAddDefaultTabLabel((string) $targetKey, (string) $key, $mergedSourceKeys)) {
+                    && $this->shouldAddDefaultTabLabel((string) $targetKey, (string) $key, $mergedSourceKeys, array_map("strval", (array) $sourceKeys))) {
                     $tabLabels[$key] = $label;
                 }
             }
@@ -505,18 +506,38 @@ final class HomepageService
      * means the tab must not be shown.
      *
      * @param  list<string>  $mergedSourceKeys
+     * @param  list<string>  $configuredSourceKeys
      */
-    private function shouldAddDefaultTabLabel(string $targetKey, string $tabKey, array $mergedSourceKeys): bool
+    private function shouldAddDefaultTabLabel(string $targetKey, string $tabKey, array $mergedSourceKeys, array $configuredSourceKeys = []): bool
     {
         return match ($targetKey) {
             'news' => $tabKey === 'news' || ($tabKey === 'projects' && in_array('latest_projects', $mergedSourceKeys, true)),
             'about' => match ($tabKey) {
+                'vision' => $this->aboutTabAvailable('vision', $mergedSourceKeys, $configuredSourceKeys),
                 'objectives' => in_array('objectives', $mergedSourceKeys, true),
-                'mission', 'vision' => in_array('vision_mission', $mergedSourceKeys, true),
+                'mission' => $this->aboutTabAvailable('mission', $mergedSourceKeys, $configuredSourceKeys),
                 default => true,
             },
             default => true,
         };
+    }
+
+    /**
+     * @param  list<string>  $mergedSourceKeys
+     * @param  list<string>  $configuredSourceKeys
+     */
+    private function aboutTabAvailable(string $tabKey, array $mergedSourceKeys, array $configuredSourceKeys): bool
+    {
+        $hasDedicated = in_array($tabKey, $configuredSourceKeys, true);
+        if ($hasDedicated && in_array($tabKey, $mergedSourceKeys, true)) {
+            return true;
+        }
+
+        if ($hasDedicated && HomepageSection::query()->where('key', $tabKey)->exists()) {
+            return false; // dedicated section exists but is disabled/missing from payload
+        }
+
+        return in_array('vision_mission', $mergedSourceKeys, true);
     }
 
     /**

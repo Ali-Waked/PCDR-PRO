@@ -48,7 +48,11 @@ final class StoreComplaintRequest extends FormRequest
                     ? ['nullable', 'size:0']
                     : ['nullable', 'string', 'max:50']),
 
-            'locale' => ['required', 'string', Rule::in(array_values((array) config('website.locales', ['ar', 'en'])))],
+            'locale' => [
+                $this->shouldRequirePreferredLocale() ? 'required' : 'nullable',
+                'string',
+                Rule::in(array_values((array) config('website.locales', ['ar', 'en']))),
+            ],
             'preferred_locale' => ['sometimes', 'nullable', 'string', Rule::in(array_values((array) config('website.locales', ['ar', 'en'])))],
 
             'attachments' => $attachmentRules['attachments'],
@@ -109,6 +113,9 @@ final class StoreComplaintRequest extends FormRequest
             $merge['email'] = '';
             $merge['phone'] = '';
             $merge['contact_method'] = '';
+            if (! $this->filled('locale') && ! $this->filled('preferred_locale')) {
+                $merge['locale'] = (string) app()->getLocale();
+            }
         }
 
         if ($merge !== []) {
@@ -124,6 +131,37 @@ final class StoreComplaintRequest extends FormRequest
     private function requiresIdentity(): bool
     {
         return ! $this->isAnonymous();
+    }
+
+    private function shouldRequirePreferredLocale(): bool
+    {
+        if ($this->isAnonymous()) {
+            return $this->hasUsableContactMethod();
+        }
+
+        return true;
+    }
+
+    private function hasUsableContactMethod(): bool
+    {
+        if ($this->isAnonymous()) {
+            return false;
+        }
+
+        $contactMethod = $this->string('contact_method')->lower()->toString();
+        if ($contactMethod === '' && $this->filled('preferred_contact_method')) {
+            $contactMethod = $this->string('preferred_contact_method')->lower()->toString();
+        }
+
+        $email = $this->string('email')->toString();
+        $phone = $this->string('phone')->toString();
+
+        return match ($contactMethod) {
+            ComplaintContactMethod::Email->value => $email !== '',
+            ComplaintContactMethod::Phone->value => $phone !== '',
+            ComplaintContactMethod::Both->value => $email !== '' || $phone !== '',
+            default => $email !== '' || $phone !== '',
+        };
     }
 
     /** @return array<string, list<string>> */

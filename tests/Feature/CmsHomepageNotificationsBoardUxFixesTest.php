@@ -42,13 +42,13 @@ final class CmsHomepageNotificationsBoardUxFixesTest extends TestCase
 
         foreach ([
             'intro', 'framework', 'targets', 'community', 'knowledge', 'cta',
-            'program_areas', 'partners', 'objectives', 'areas', 'about',
+            'program_areas', 'partners', 'areas', 'about', 'vision_mission',
         ] as $hidden) {
             $this->assertNotContains($hidden, $keys, "Hidden key {$hidden} should not appear in CMS content management.");
             $this->assertDatabaseHas('homepage_sections', ['key' => $hidden]);
         }
 
-        foreach (['hero', 'ticker', 'news', 'latest_projects', 'vision_mission'] as $kept) {
+        foreach (['hero', 'ticker', 'news', 'latest_projects', 'vision', 'mission', 'objectives'] as $kept) {
             $this->assertContains($kept, $keys, "Real section {$kept} should remain in CMS content management.");
         }
     }
@@ -84,28 +84,57 @@ final class CmsHomepageNotificationsBoardUxFixesTest extends TestCase
         $this->assertNull(collect($props['sections'])->firstWhere('key', 'news'));
     }
 
-    public function test_homepage_about_tabs_hide_disabled_sources_and_keep_enabled_empty_states(): void
+    public function test_homepage_about_tabs_order_and_independent_visibility(): void
     {
         $this->seedPublicSite();
+        app(HomepageService::class)->flush();
 
-        // Disable objectives source only: objectives tab hidden, mission/vision remain.
+        $props = $this->inertiaProps($this->get('/en')->assertOk());
+        $about = collect($props['sections'])->firstWhere('key', 'about');
+        $this->assertNotNull($about);
+        $tabKeys = array_keys((array) ($about['tabLabels'] ?? []));
+        $this->assertSame(['vision', 'objectives', 'mission'], array_values(array_intersect(['vision', 'objectives', 'mission'], $tabKeys)));
+
+        // Disable goals only.
         HomepageSection::query()->where('key', 'objectives')->update(['is_enabled' => false]);
         app(HomepageService::class)->flush();
         $props = $this->inertiaProps($this->get('/en')->assertOk());
         $about = collect($props['sections'])->firstWhere('key', 'about');
-        $this->assertNotNull($about);
-        $this->assertArrayHasKey('mission', $about['tabLabels'] ?? []);
-        $this->assertArrayHasKey('vision', $about['tabLabels'] ?? []);
-        $this->assertArrayNotHasKey('objectives', $about['tabLabels'] ?? []);
+        $tabLabels = (array) ($about['tabLabels'] ?? []);
+        $this->assertArrayHasKey('vision', $tabLabels);
+        $this->assertArrayHasKey('mission', $tabLabels);
+        $this->assertArrayNotHasKey('objectives', $tabLabels);
 
-        // Disable vision_mission too: no tabs left, section should not render as tabbed content.
-        HomepageSection::query()->where('key', 'vision_mission')->update(['is_enabled' => false]);
+        // Disable vision only (re-enable goals).
+        HomepageSection::query()->where('key', 'objectives')->update(['is_enabled' => true]);
+        HomepageSection::query()->where('key', 'vision')->update(['is_enabled' => false]);
+        app(HomepageService::class)->flush();
+        $props = $this->inertiaProps($this->get('/en')->assertOk());
+        $about = collect($props['sections'])->firstWhere('key', 'about');
+        $tabLabels = (array) ($about['tabLabels'] ?? []);
+        $this->assertArrayNotHasKey('vision', $tabLabels);
+        $this->assertArrayHasKey('objectives', $tabLabels);
+        $this->assertArrayHasKey('mission', $tabLabels);
+
+        // Disable mission only (re-enable vision).
+        HomepageSection::query()->where('key', 'vision')->update(['is_enabled' => true]);
+        HomepageSection::query()->where('key', 'mission')->update(['is_enabled' => false]);
+        app(HomepageService::class)->flush();
+        $props = $this->inertiaProps($this->get('/en')->assertOk());
+        $about = collect($props['sections'])->firstWhere('key', 'about');
+        $tabLabels = (array) ($about['tabLabels'] ?? []);
+        $this->assertArrayHasKey('vision', $tabLabels);
+        $this->assertArrayHasKey('objectives', $tabLabels);
+        $this->assertArrayNotHasKey('mission', $tabLabels);
+
+        // All three disabled: no about tab labels.
+        HomepageSection::query()->whereIn('key', ['vision', 'mission', 'objectives', 'vision_mission'])->update(['is_enabled' => false]);
         app(HomepageService::class)->flush();
         $props = $this->inertiaProps($this->get('/en')->assertOk());
         $about = collect($props['sections'])->firstWhere('key', 'about');
         $tabLabels = is_array($about['tabLabels'] ?? null) ? $about['tabLabels'] : [];
-        $this->assertArrayNotHasKey('mission', $tabLabels);
         $this->assertArrayNotHasKey('vision', $tabLabels);
+        $this->assertArrayNotHasKey('mission', $tabLabels);
         $this->assertArrayNotHasKey('objectives', $tabLabels);
     }
 

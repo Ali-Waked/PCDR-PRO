@@ -401,7 +401,7 @@ return [
             'related_project' => 'Related project',
             'location' => 'Location',
             'anonymous' => 'Submit anonymously',
-            'anonymous_hint' => 'Your name and contact details will not be recorded with the complaint.',
+            'anonymous_hint' => 'You can submit this complaint without identifying yourself. If you do not provide contact details, the organization will not be able to send a direct response or request additional information.',
             'identity_title' => 'Contact details (optional)',
             'name' => 'Name',
             'preferred_contact_method' => 'Preferred contact method',
@@ -576,6 +576,8 @@ return [
         'no_documents' => 'No documents have been published yet.',
         'partnership_intro' => 'We work through documented coordination and vetted partnerships. No partner list is published here until details are verified.',
         'partnership_principles' => 'Principles for cooperation',
+        'about_principles_title' => 'Our Principles',
+        'about_principles_intro' => 'The association is guided in its work by the following institutional values.',
         'social_links' => 'Social links',
         'social_platforms' => [
             'facebook' => 'Facebook',

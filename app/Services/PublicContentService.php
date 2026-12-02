@@ -102,6 +102,7 @@ final class PublicContentService
             'mission' => $content['mission'],
             'body' => $about['body'],
             'image' => $about['image'],
+            'principles' => $this->publishedPrinciples($locale),
         ];
     }
 
@@ -417,6 +418,63 @@ final class PublicContentService
      * @param  list<string>  $prefixes
      * @return list<array<string, mixed>>
      */
+    /**
+     * @return list<array{id:int,key:string,title:string,body:?string,fallbackLocale:?string}>
+     */
+    private function publishedPrinciples(string $locale): array
+    {
+        return Cache::remember("public.principles.{$locale}", 3600, function () use ($locale): array {
+            $sectionIds = \App\Models\HomepageSection::query()
+                ->whereIn('key', ['about', 'vision_mission'])
+                ->where('is_enabled', true)
+                ->where('status', 'published')
+                ->pluck('id');
+
+            if ($sectionIds->isEmpty()) {
+                return [];
+            }
+
+            return \App\Models\HomepageSectionItem::query()
+                ->whereIn('homepage_section_id', $sectionIds->all())
+                ->where('item_key', 'like', 'value-%')
+                ->with('translations')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->filter(static fn (\App\Models\HomepageSectionItem $item): bool => $item->isEligibleNow())
+                ->map(function (\App\Models\HomepageSectionItem $item) use ($locale): array {
+                $preferred = $item->translations->firstWhere('locale', $locale);
+                $fallbackLocale = null;
+                $title = trim((string) ($preferred?->title ?? $preferred?->label ?? ''));
+                $body = trim((string) ($preferred?->body ?? $preferred?->display_value ?? ''));
+
+                if ($title === '') {
+                    foreach (array_values(array_diff((array) config('website.locales', ['ar', 'en']), [$locale])) as $alt) {
+                        $altTranslation = $item->translations->firstWhere('locale', (string) $alt);
+                        $altTitle = trim((string) ($altTranslation?->title ?? $altTranslation?->label ?? ''));
+                        if ($altTitle !== '') {
+                            $title = $altTitle;
+                            $body = $body !== '' ? $body : trim((string) ($altTranslation?->body ?? $altTranslation?->display_value ?? ''));
+                            $fallbackLocale = (string) $alt;
+                            break;
+                        }
+                    }
+                }
+
+                return [
+                    'id' => (int) $item->id,
+                    'key' => (string) $item->item_key,
+                    'title' => $title,
+                    'body' => $body !== '' ? $body : null,
+                    'fallbackLocale' => $fallbackLocale,
+                ];
+            })
+            ->filter(static fn (array $item): bool => $item['title'] !== '')
+            ->values()
+            ->all();
+        });
+    }
+
     private function namedItems(array $items, array $prefixes): array
     {
         return collect($items)

@@ -23,6 +23,8 @@ final class WebsiteStructureService
     /** @return array{pages: list<array<string, mixed>>, sections: list<array<string, mixed>>} */
     public function structure(string $locale): array
     {
+        $this->ensureRegistrySections();
+
         $registry = config('cms_structure.sections', []);
         $pageRegistry = config('cms_structure.pages', []);
         $hiddenSectionKeys = $this->hiddenFromContentManagement();
@@ -89,6 +91,33 @@ final class WebsiteStructureService
         ];
     }
 
+
+    private function ensureRegistrySections(): void
+    {
+        $legacyVisionMission = HomepageSection::query()->where('key', 'vision_mission')->first();
+
+        foreach ((array) config('cms_structure.sections', []) as $key => $definition) {
+            $exists = HomepageSection::query()->where('key', $key)->exists();
+            if ($exists) {
+                continue;
+            }
+
+            $enabled = true;
+            if (in_array($key, ['vision', 'mission'], true) && $legacyVisionMission !== null) {
+                $enabled = (bool) $legacyVisionMission->is_enabled;
+            }
+
+            HomepageSection::query()->create([
+                'key' => $key,
+                'page_key' => $definition['page'] ?? 'home',
+                'type' => $key,
+                'status' => 'published',
+                'published_at' => now(),
+                'is_enabled' => $enabled,
+                'display_order' => $definition['order'] ?? 0,
+            ]);
+        }
+    }
     /**
      * Irrelevant/duplicate entries hidden from Content Management UI only.
      * Records and public behavior remain intact.
@@ -106,7 +135,7 @@ final class WebsiteStructureService
             'cta',
             'program_areas',
             'partners',
-            'objectives',
+            'vision_mission',
             'areas',
             'about',
         ];
@@ -230,6 +259,7 @@ final class WebsiteStructureService
         }
 
         return match ($key) {
+            'vision', 'mission', 'vision_mission' => route('cms.vision-mission.edit', ['locale' => $locale]),
             'news', 'media_news' => route('cms.news.index', ['locale' => $locale]),
             'latest_projects', 'projects_list' => route('cms.projects.index', ['locale' => $locale]),
             'areas', 'program_areas', 'objectives', 'areas_list' => route('cms.pillars.index', ['locale' => $locale]),

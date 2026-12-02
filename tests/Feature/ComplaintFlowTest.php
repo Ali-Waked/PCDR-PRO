@@ -374,6 +374,45 @@ final class ComplaintFlowTest extends TestCase
         $this->assertSame('under_review', $assigned->fresh()->status->value);
     }
 
+    public function test_anonymous_submission_without_contact_information_does_not_require_preferred_reply_language(): void
+    {
+        $payload = $this->payload();
+        unset($payload['locale']);
+
+        $response = $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), $payload);
+
+        $response->assertRedirect()->assertSessionHas('flash.reference');
+        $complaint = Complaint::query()->where('reference', session('flash.reference'))->firstOrFail();
+        $this->assertTrue($complaint->isAnonymous());
+        $this->assertNull($complaint->preferred_locale);
+    }
+
+    public function test_preferred_reply_language_is_required_for_identified_submission_and_rejects_invalid_values(): void
+    {
+        $identified = $this->payload([
+            'is_anonymous' => false,
+            'name' => 'Concerned Person',
+            'contact_method' => 'email',
+            'email' => 'concerned@example.test',
+        ]);
+
+        $missingLocale = $identified;
+        unset($missingLocale['locale']);
+        $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), $missingLocale)
+            ->assertSessionHasErrors('locale');
+
+        $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), array_merge($identified, [
+            'locale' => 'fr',
+        ]))->assertSessionHasErrors('locale');
+
+        $this->post(route('public.complaints.store', ['locale' => self::LOCALE]), array_merge($identified, [
+            'locale' => 'ar',
+        ]))->assertRedirect()->assertSessionHas('flash.reference');
+
+        $complaint = Complaint::query()->latest('id')->firstOrFail();
+        $this->assertSame('ar', $complaint->locale);
+    }
+
     /** @param array<string, mixed> $overrides @return array<string, mixed> */
     private function payload(array $overrides = []): array
     {

@@ -12,7 +12,7 @@ const content = useHomepageContent(() => props.sections)
 const logo = computed(() => site.value?.logo || '/assets/pcdr-homepage/logo/pcdr-prototype-logo.jpg')
 
 const chrome = computed(() => (locale.value === 'ar' ? {
-    group: 'رسالتنا وأهدافنا ورؤيتنا',
+    group: 'رؤيتنا وأهدافنا ورسالتنا',
     principles: 'المبادئ المؤسسية',
     emptyMission: 'لا توجد رسالة منشورة حالياً.',
     emptyObjectives: 'لا توجد أهداف منشورة حالياً.',
@@ -30,9 +30,9 @@ const eyebrow = computed(() => content.sectionNumber('about') || content.text(se
 const heading = computed(() => content.text(section.value, 'title'))
 
 const tabs = computed(() => [
-    { id: 'mission', domId: 'mission', label: content.text(section.value?.tabLabels, 'mission') },
-    { id: 'objectives', domId: 'goals', label: content.text(section.value?.tabLabels, 'objectives') },
     { id: 'vision', domId: 'vision', label: content.text(section.value?.tabLabels, 'vision') },
+    { id: 'objectives', domId: 'goals', label: content.text(section.value?.tabLabels, 'objectives') },
+    { id: 'mission', domId: 'mission', label: content.text(section.value?.tabLabels, 'mission') },
 ].filter((tab) => tab.label))
 
 const allItems = computed(() => content.items('about'))
@@ -61,7 +61,7 @@ const principles = computed(() => content.items('about', 'value-')
     }))
     .filter((item) => item.title))
 
-const active = ref('mission')
+const active = ref('vision')
 const buttons = ref([])
 
 watch(tabs, (value) => {
@@ -129,20 +129,15 @@ function onKeydown(event, index) {
                 <div
                     class="panel about-panel"
                     role="tabpanel"
-                    id="about-mission"
-                    aria-labelledby="about-mission-t"
-                    :hidden="active !== 'mission'"
+                    id="about-vision"
+                    aria-labelledby="about-vision-t"
+                    :hidden="active !== 'vision'"
                     tabindex="0"
                 >
                     <div class="mission">
                         <div class="mark"><img :src="logo" alt="" width="210" height="210"></div>
-                        <div>
-                            <p v-if="mission">{{ mission }}</p>
-                            <p v-else class="empty" role="status">{{ chrome.emptyMission }}</p>
-                            <ul v-if="principles.length" class="vals" :aria-label="chrome.principles">
-                                <li v-for="principle in principles" :key="principle.key">{{ principle.title }}</li>
-                            </ul>
-                        </div>
+                        <p v-if="vision">{{ vision }}</p>
+                        <p v-else class="empty" role="status">{{ chrome.emptyVision }}</p>
                     </div>
                 </div>
 
@@ -165,15 +160,20 @@ function onKeydown(event, index) {
                 <div
                     class="panel about-panel"
                     role="tabpanel"
-                    id="about-vision"
-                    aria-labelledby="about-vision-t"
-                    :hidden="active !== 'vision'"
+                    id="about-mission"
+                    aria-labelledby="about-mission-t"
+                    :hidden="active !== 'mission'"
                     tabindex="0"
                 >
                     <div class="mission">
                         <div class="mark"><img :src="logo" alt="" width="210" height="210"></div>
-                        <p v-if="vision">{{ vision }}</p>
-                        <p v-else class="empty" role="status">{{ chrome.emptyVision }}</p>
+                        <div>
+                            <p v-if="mission">{{ mission }}</p>
+                            <p v-else class="empty" role="status">{{ chrome.emptyMission }}</p>
+                            <ul v-if="principles.length" class="vals" :aria-label="chrome.principles">
+                                <li v-for="principle in principles" :key="principle.key">{{ principle.title }}</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>

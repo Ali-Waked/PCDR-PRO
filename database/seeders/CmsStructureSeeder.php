@@ -62,16 +62,23 @@ final class CmsStructureSeeder extends Seeder
 
     private function seedSections(): void
     {
+        $legacyVisionMission = HomepageSection::query()->where('key', 'vision_mission')->first();
+
         foreach (config('cms_structure.sections', []) as $key => $definition) {
             $section = HomepageSection::query()->firstOrNew(['key' => $key]);
 
             if (! $section->exists) {
+                $enabled = true;
+                if (in_array($key, ['vision', 'mission'], true) && $legacyVisionMission !== null) {
+                    $enabled = (bool) $legacyVisionMission->is_enabled;
+                }
+
                 $section->fill([
                     'page_key' => $definition['page'],
                     'type' => $key,
                     'status' => 'published',
                     'published_at' => now(),
-                    'is_enabled' => true,
+                    'is_enabled' => $enabled,
                     'display_order' => $definition['order'],
                 ]);
                 $section->save();
@@ -88,8 +95,7 @@ final class CmsStructureSeeder extends Seeder
 
     private function moveLegacyItems(): void
     {
-        $this->moveItems('about', 'vision_mission', fn (HomepageSectionItem $item): bool => in_array($item->item_key, ['mission', 'vision'], true)
-            || str_starts_with((string) $item->item_key, 'value-'));
+        $this->moveItems('about', 'vision_mission', fn (HomepageSectionItem $item): bool => in_array($item->item_key, ['mission', 'vision'], true));
         $this->moveItems('about', 'objectives', fn (HomepageSectionItem $item): bool => str_starts_with((string) $item->item_key, 'objective-'));
         // Axis items stay in the neutral "areas" homepage section: moving them
         // to the removed Programs-owned section would strip pillar content.
