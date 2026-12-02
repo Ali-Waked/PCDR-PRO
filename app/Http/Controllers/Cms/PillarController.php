@@ -29,6 +29,8 @@ final class PillarController extends ContentController
 
     protected string $routeBase = 'cms.pillars';
 
+    protected string $pageTranslationKey = 'goals';
+
     protected string $foreignKey = 'strategic_pillar_id';
 
     /** @var list<string> */
@@ -137,8 +139,8 @@ final class PillarController extends ContentController
             'resource' => $this->resource,
             'label' => $this->label,
             'routeBase' => $this->routeBase,
-            'pageTitle' => __('website.ui.cms_goals_page.title', [], $locale),
-            'pageDescription' => __('website.ui.cms_goals_page.description', [], $locale),
+            'pageTitle' => __("website.ui.cms_{$this->pageTranslationKey}_page.title", [], $locale),
+            'pageDescription' => __("website.ui.cms_{$this->pageTranslationKey}_page.description", [], $locale),
             'items' => $items->through(function (StrategicPillar $item) use ($locale): array {
                 return [
                     'id' => $item->getKey(),

@@ -59,7 +59,8 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
     min-inline-size: 0;
     min-block-size: 44px;
     padding-block: 10px;
-    padding-inline: 12px;
+    padding-inline-start: var(--pc-control-padding-start, 12px);
+    padding-inline-end: var(--pc-control-padding-end, 12px);
     border: 1px solid var(--pcdr-form-border);
     border-radius: var(--pcdr-form-radius);
     background: var(--pcdr-form-surface);
@@ -122,7 +123,6 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control {
     min-inline-size: 0;
     min-block-size: 44px;
     padding-block: 10px;
-    padding-inline: 12px;
     border: 1px solid var(--pcdr-form-border);
     border-radius: var(--pcdr-form-radius);
     background: var(--pcdr-form-surface);
@@ -134,12 +134,12 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control {
     transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input.has-leading .pc-icon-input__control {
-    padding-inline-start: var(--pc-icon-input-padding) !important;
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input.has-leading {
+    --pc-control-padding-start: var(--pc-icon-input-padding);
 }
 
-html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input.has-trailing .pc-icon-input__control {
-    padding-inline-end: var(--pc-icon-input-padding) !important;
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input.has-trailing {
+    --pc-control-padding-end: var(--pc-icon-input-padding);
 }
 
 html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control::placeholder {
@@ -147,20 +147,30 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control::pla
     opacity: 1;
 }
 
-html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__icon {
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__affix {
     position: absolute;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    color: var(--pcdr-form-placeholder);
+    inset-block: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--pc-icon-input-padding);
     pointer-events: none;
 }
 
-html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__icon--start {
-    inset-inline-start: var(--pc-icon-input-inset);
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__affix--start {
+    inset-inline-start: 0;
 }
 
-html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__icon--end {
-    inset-inline-end: var(--pc-icon-input-inset);
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__affix--end {
+    inset-inline-end: 0;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__affix--action {
+    pointer-events: auto;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__icon {
+    color: var(--pcdr-form-placeholder);
+    pointer-events: none;
 }
 
 html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input:focus-within .pc-icon-input__icon {
@@ -212,9 +222,9 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__action:focus
     outline-offset: -2px;
 }
 
-@media (min-width: 768px) {
+@media (pointer: coarse) {
     html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-icon-input__control {
-        min-block-size: 40px;
+        min-block-size: 48px;
     }
 }
 
@@ -381,12 +391,28 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
     .checkbox-row
 ) {
     display: inline-flex;
-    align-items: center;
-    gap: 9px;
+    align-items: flex-start;
+    gap: 12px;
     min-inline-size: 0;
+    min-block-size: 44px;
+    padding-block: 10px;
     color: var(--pcdr-form-text);
     font-size: 0.82rem;
     cursor: pointer;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
+    .pc-check,
+    .pc-checkbox,
+    .pcdr-check-control,
+    .checkbox-row
+) + :is(
+    .pc-check,
+    .pc-checkbox,
+    .pcdr-check-control,
+    .checkbox-row
+) {
+    margin-block-start: 16px;
 }
 
 html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input[type='checkbox'], input[type='radio']) {
@@ -467,8 +493,8 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']:focus-vi
 
 /* Toggle switches reuse the checkbox input and keep its checked semantics. */
 html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox'] {
-    inline-size: 38px;
-    block-size: 22px;
+    inline-size: 44px;
+    block-size: 26px;
     border: 0;
     border-radius: var(--pcdr-id-radius-pill);
     background: var(--pcdr-form-surface-disabled);
@@ -479,8 +505,8 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='check
     position: absolute;
     inset-block-start: 2px;
     inset-inline-start: 2px;
-    inline-size: 17px;
-    block-size: 17px;
+    inline-size: 22px;
+    block-size: 22px;
     border: 0;
     border-radius: 50%;
     background: var(--pcdr-form-surface);
@@ -496,8 +522,109 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='check
 }
 
 html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox']:checked::before {
-    inset-inline-start: calc(100% - 19px);
+    inset-inline-start: calc(100% - 24px);
     transform: none;
+}
+
+/* One shared row for checkbox, radio and switch controls. The row owns the
+   touch target, spacing and focus treatment so pages never restyle controls. */
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-block-size: 44px;
+    padding-block: 10px;
+    color: var(--pcdr-form-text);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row--switch {
+    gap: 14px;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row + .pc-toggle-row {
+    margin-block-start: 16px;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row.is-disabled {
+    cursor: not-allowed;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row__control {
+    display: inline-flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: center;
+    min-block-size: 26px;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row__copy {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row__label {
+    color: var(--pcdr-form-text);
+    font-weight: 600;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row__description {
+    color: var(--pcdr-form-placeholder);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(.pc-toggle-row--checkbox, .pc-toggle-row--radio) .pc-toggle-row__input {
+    margin-block-start: 3px;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row--switch .pc-toggle-row__input {
+    appearance: none;
+    position: relative;
+    flex: 0 0 auto;
+    inline-size: 44px;
+    block-size: 26px;
+    margin: 0;
+    border: 1px solid var(--pcdr-form-border-hover);
+    border-radius: 999px;
+    background: var(--pcdr-form-surface-disabled);
+    box-shadow: inset 0 0 0 1px transparent;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row--switch .pc-toggle-row__input::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-start: 2px;
+    inline-size: 22px;
+    block-size: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--pcdr-form-surface);
+    box-shadow: var(--pcdr-form-shadow);
+    transform: none;
+    transition: inset-inline-start 160ms ease;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row--switch .pc-toggle-row__input:checked {
+    border-color: transparent;
+    background: var(--pcdr-form-accent);
+    box-shadow: none;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row--switch .pc-toggle-row__input:checked::before {
+    inset-inline-start: calc(100% - 24px);
+    transform: none;
+}
+
+html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row__input:focus-visible {
+    outline: 3px solid var(--pcdr-form-focus);
+    outline-offset: 2px;
 }
 
 /* Labels, hints and validation copy. */
@@ -593,8 +720,8 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
 html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm)
     :is(.pc-selection--dashboard, .pc-selection--auth).pc-selection--sm
     .pc-selection__trigger {
-    min-block-size: 36px;
-    padding-block: 6px;
+    min-block-size: 44px;
+    padding-block: 8px;
     font-size: 0.82rem;
 }
 
@@ -698,7 +825,7 @@ html .pc-app .pc-media-picker__item.is-selected {
         .cms-textarea,
         .textarea
     ) {
-        min-block-size: 46px;
+        min-block-size: 48px;
         font-size: 16px;
     }
 
@@ -712,7 +839,9 @@ html .pc-app .pc-media-picker__item.is-selected {
     html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(input, textarea, select, .pcdr-input, .pc-input, .pc-select, .pc-textarea),
     html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='checkbox']::before,
     html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) input[type='radio']::before,
-    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox']::before {
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle input[type='checkbox']::before,
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row__input,
+    html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) .pc-toggle-row--switch .pc-toggle-row__input::before {
         transition: none;
     }
 }

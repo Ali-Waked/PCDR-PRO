@@ -10,6 +10,7 @@ import EmptyState from '../../../../Components/Dashboard/EmptyState.vue'
 import MetricCard from '../../../../Components/Dashboard/MetricCard.vue'
 import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
+import UiIcon from '../../../../Components/Dashboard/UiIcon.vue'
 import { useDashboardCrudDialog } from '../../../../composables/useDashboardCrudDialog'
 import { useLocale } from '../../../../Composables/useLocale'
 import { useAdminNotifications } from '../../../../composables/useAdminNotifications'
@@ -185,12 +186,18 @@ const keepEditingLabel = computed(() => t('ui.keep_editing', locale.value === 'a
             :subtitle="t('ui.board_page.terms_subtitle')"
         >
             <template #actions>
-                <Link :href="url('/admin/board/members')" class="pc-btn pc-btn--ghost pc-btn--sm">
-                    {{ t('ui.board_page.view_members') }}
-                </Link>
                 <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
                     {{ t('ui.board_page.new_term') }}
                 </button>
+                <Link
+                    v-if="can.viewMembers"
+                    :href="url('/admin/board/members')"
+                    class="pc-btn pc-btn--secondary pc-btn--sm"
+                >
+                    <UiIcon name="users" :size="16" />
+                    {{ t('ui.board_page.manage_members') }}
+                    <span v-if="currentMembers.length" class="pc-badge pc-badge--slate">{{ currentMembers.length }}</span>
+                </Link>
             </template>
         </PageHeader>
 

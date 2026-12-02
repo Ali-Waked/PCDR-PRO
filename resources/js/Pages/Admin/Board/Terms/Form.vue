@@ -6,6 +6,7 @@ import CheckboxField from '../../../../Components/Ui/CheckboxField.vue'
 import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import SelectField from '../../../../Components/Ui/SelectField.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
+import UiIcon from '../../../../Components/Dashboard/UiIcon.vue'
 import { useLocale } from '../../../../Composables/useLocale'
 
 defineOptions({
@@ -68,7 +69,8 @@ function submit() {
             :subtitle="t('ui.board_page.form_term_subtitle')"
         >
             <template #actions>
-                <Link :href="backUrl" class="pc-btn pc-btn--ghost pc-btn--sm">
+                <Link :href="backUrl" class="pc-btn pc-btn--secondary pc-btn--sm">
+                    <UiIcon name="arrowBack" :size="16" />
                     {{ t('ui.board_page.back_to_terms') }}
                 </Link>
             </template>
@@ -129,7 +131,7 @@ function submit() {
                 <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing" :aria-busy="form.processing">
                     {{ t('ui.save') }}
                 </button>
-                <Link :href="backUrl" class="pc-btn pc-btn--ghost">{{ t('ui.cancel') }}</Link>
+                <Link :href="backUrl" class="pc-btn pc-btn--secondary">{{ t('ui.cancel') }}</Link>
             </div>
         </form>
     </div>

@@ -37,6 +37,7 @@ final class AdminNavigationReorganizationTest extends TestCase
         'pillars' => 'cms.pillars.index',
         'board_terms' => 'admin.board.terms.index',
         'board_members' => 'admin.board.members.index',
+        'achievements' => 'admin.achievements.index',
         'projects' => 'cms.projects.index',
         'news' => 'cms.news.index',
         'success_stories' => 'cms.success-stories.index',
@@ -74,7 +75,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 ['vision_mission', '/cms/vision-mission'],
                 ['pillars', '/cms/pillars'],
                 ['board_terms', '/admin/board/terms'],
-                ['board_members', '/admin/board/members'],
+                ['achievements', '/admin/achievements'],
                 ['projects', '/cms/projects'],
                 ['news', '/cms/news'],
                 ['success_stories', '/cms/success-stories'],
@@ -170,7 +171,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['نظرة عامة', 'المحتوى والموقع', 'التواصل', 'الهوية والأمان', 'النظام'],
                 'items' => [
                     'overview' => ['لوحة التحكم'],
-                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الرؤية والرسالة', 'الأهداف الاستراتيجية', 'دورات المجلس', 'أعضاء المجلس', 'الإنجازات السنوية', 'المشاريع', 'الأخبار', 'قصص النجاح', 'الشركاء', 'ألبوم الصور', 'مكتبة الوسائط', 'إعدادات الموقع'],
+                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الرؤية والرسالة', 'الأهداف الاستراتيجية', 'دورات المجلس', 'الإنجازات السنوية', 'المشاريع', 'الأخبار', 'قصص النجاح', 'الشركاء', 'ألبوم الصور', 'مكتبة الوسائط', 'إعدادات الموقع'],
                     'communications' => ['الاستفسارات', 'الإشعارات', 'قوالب البريد الإلكتروني'],
                     'identity' => ['الأدوار والصلاحيات', 'المستخدمون', 'سجلات التدقيق', 'أرشيف سجلات التدقيق'],
                     'system' => ['إعدادات المنصة'],
@@ -181,7 +182,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['Overview', 'Content & Website', 'Communications', 'Identity & Security', 'System'],
                 'items' => [
                     'overview' => ['Dashboard'],
-                    'content' => ['Content dashboard', 'Content Management', 'Vision & Mission', 'Strategic Goals', 'Board terms', 'Board members', 'Annual achievements', 'Projects', 'News', 'Success stories', 'Partners', 'Photo Gallery', 'Media library', 'Site settings'],
+                    'content' => ['Content dashboard', 'Content Management', 'Vision & Mission', 'Strategic Goals', 'Board terms', 'Annual achievements', 'Projects', 'News', 'Success stories', 'Partners', 'Photo Gallery', 'Media library', 'Site settings'],
                     'communications' => ['Inquiries', 'Notifications', 'Email templates'],
                     'identity' => ['Roles & Permissions', 'Users', 'Audit logs', 'Audit archives'],
                     'system' => ['Platform settings'],
@@ -229,6 +230,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             'cms_dashboard' => ['Content dashboard', 'لوحة المحتوى'],
             'board_terms' => ['Board terms', 'دورات المجلس'],
             'board_members' => ['Board members', 'أعضاء المجلس'],
+            'board_members_in_terms' => ['Board members — within board terms', 'أعضاء المجلس — ضمن دورات المجلس'],
             'success_stories' => ['Success stories', 'قصص النجاح'],
             'vision_mission' => ['Vision & Mission', 'الرؤية والرسالة'],
             'gallery' => ['Photo Gallery', 'ألبوم الصور'],
@@ -240,6 +242,87 @@ final class AdminNavigationReorganizationTest extends TestCase
         foreach ($labels as $key => [$english, $arabic]) {
             $this->assertSame($english, __("ui.admin_nav.{$key}", [], 'en'));
             $this->assertSame($arabic, __("ui.admin_nav.{$key}", [], 'ar'));
+        }
+    }
+
+    public function test_merged_board_entry_tracks_active_paths_and_search_aliases(): void
+    {
+        $owner = User::factory()->platformOwner()->create();
+
+        $this->actingAs($owner)->get('/ar/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('adminNavigation', function ($groups): bool {
+                    $content = $groups->firstWhere('key', 'content');
+
+                    if (! is_array($content)) {
+                        return false;
+                    }
+
+                    $board = collect($content['items'])->firstWhere('key', 'board_terms');
+
+                    return is_array($board)
+                        && $board['path'] === '/admin/board/terms'
+                        && $board['active_paths'] === ['/admin/board/terms', '/admin/board/members']
+                        && array_column($board['search_aliases'], 'path') === ['/admin/board/members']
+                        && $board['search_aliases'][0]['label'] === 'أعضاء المجلس — ضمن دورات المجلس'
+                        && collect($content['items'])->doesntContain(fn (array $item): bool => $item['key'] === 'board_members');
+                }));
+    }
+
+    public function test_board_entry_falls_back_to_members_when_terms_permission_is_missing(): void
+    {
+        $role = Role::create(['key' => 'board_members_only', 'name' => 'Board members only']);
+        $permission = Permission::create(['key' => 'board.view', 'name' => 'View board', 'module' => 'website']);
+        $role->permissions()->attach($permission);
+
+        $user = User::factory()->create();
+        app(AccessManagementService::class)->syncRoles($user, [$role->id]);
+
+        $originalGroups = config('admin_navigation.groups');
+
+        config()->set('admin_navigation.groups', [
+            [
+                'key' => 'content',
+                'label' => 'content_website',
+                'feature' => 'content',
+                'items' => [
+                    [
+                        'key' => 'board_terms',
+                        'label' => 'board_terms',
+                        'path' => '/admin/board/terms',
+                        'permission' => 'board.create',
+                        'fallback' => [
+                            'key' => 'board_members',
+                            'label' => 'board_members',
+                            'path' => '/admin/board/members',
+                            'permission' => 'board.view',
+                        ],
+                        'active_paths' => ['/admin/board/members'],
+                        'search_aliases' => [
+                            ['label' => 'board_members_in_terms', 'path' => '/admin/board/members'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        try {
+            $this->actingAs($user)->get('/ar/dashboard')
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('adminNavigation', function ($groups): bool {
+                        $item = $groups->firstWhere('key', 'content')['items'][0] ?? null;
+
+                        return is_array($item)
+                            && $item['key'] === 'board_members'
+                            && $item['path'] === '/admin/board/members'
+                            && $item['permission'] === 'board.view'
+                            && $item['active_paths'] === ['/admin/board/members']
+                            && $item['search_aliases'][0]['path'] === '/admin/board/members';
+                    }));
+        } finally {
+            config()->set('admin_navigation.groups', $originalGroups);
         }
     }
 

@@ -66,12 +66,17 @@ function clear() {
         :data-icon-start="leadingIcon || undefined"
         :data-icon-end="trailingIcon || (clearable ? 'close' : undefined)"
     >
-        <UiIcon
+        <span
             v-if="leadingIcon"
-            :name="leadingIcon"
-            :size="20"
-            class="pc-icon-input__icon pc-icon-input__icon--start absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
-        />
+            class="pc-icon-input__affix pc-icon-input__affix--start"
+            aria-hidden="true"
+        >
+            <UiIcon
+                :name="leadingIcon"
+                :size="20"
+                class="pc-icon-input__icon pc-icon-input__icon--start"
+            />
+        </span>
         <input
             :id="inputId"
             class="pc-icon-input__control pcdr-input pc-input"
@@ -91,13 +96,21 @@ function clear() {
             :maxlength="maxlength"
             @input="onInput"
         />
-        <UiIcon
+        <span
             v-if="trailingIcon && !(clearable && hasValue)"
-            :name="trailingIcon"
-            :size="20"
-            class="pc-icon-input__icon pc-icon-input__icon--end absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none"
-        />
-        <span v-if="$slots.trailing || (clearable && hasValue)" class="pc-icon-input__trailing absolute end-0 top-1/2 -translate-y-1/2">
+            class="pc-icon-input__affix pc-icon-input__affix--end"
+            aria-hidden="true"
+        >
+            <UiIcon
+                :name="trailingIcon"
+                :size="20"
+                class="pc-icon-input__icon pc-icon-input__icon--end"
+            />
+        </span>
+        <span
+            v-if="$slots.trailing || (clearable && hasValue)"
+            class="pc-icon-input__affix pc-icon-input__affix--end pc-icon-input__affix--action"
+        >
             <button
                 v-if="clearable && hasValue"
                 type="button"

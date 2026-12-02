@@ -1109,7 +1109,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-block-size: 40px;
+    min-block-size: 44px;
     padding: 0 16px;
     border: 1px solid transparent;
     border-radius: 10px;
@@ -1134,9 +1134,20 @@
 
 .pc-btn:disabled,
 .pc-btn[aria-disabled='true'] {
-    opacity: 0.55;
+    opacity: 1;
     cursor: not-allowed;
     transform: none;
+}
+
+/* Disabled controls are explicitly filled so their label keeps a >=3:1
+   contrast on light and dark surfaces instead of fading into transparency. */
+html .pc-app .pc-btn:disabled,
+html .pc-app .pc-btn[aria-disabled='true'] {
+    background: var(--pcdr-id-surface);
+    border-color: var(--pcdr-id-border-strong);
+    color: var(--pcdr-id-text);
+    box-shadow: none;
+    opacity: 1;
 }
 
 .pc-btn--primary {
@@ -1162,8 +1173,8 @@
 }
 
 .pc-btn--ghost {
-    background: transparent;
-    color: var(--pc-muted);
+    background: var(--pc-surface-2);
+    color: var(--pc-text);
 }
 
 .pc-btn--ghost:hover {
@@ -1214,7 +1225,7 @@ html .pc-app .pc-btn--secondary:hover {
 
 html .pc-app .pc-btn--ghost,
 html .pc-app .pc-btn--ghost:focus-visible {
-    background: transparent;
+    background: var(--pcdr-id-surface-sunken);
     color: var(--pcdr-id-text);
 }
 
@@ -1242,9 +1253,9 @@ html .pc-app :is(.pc-btn--primary, .pc-btn--secondary, .pc-btn--ghost, .pc-btn--
 }
 
 .pc-btn--sm {
-    min-block-size: 32px;
-    padding-inline: 11px;
-    font-size: 0.76rem;
+    min-block-size: 44px;
+    padding-inline: 12px;
+    font-size: 0.8125rem;
     border-radius: 8px;
 }
 
@@ -5785,9 +5796,10 @@ html.dark .pc-audit-page,
 
 .pc-audit-check {
     display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    align-items: flex-start;
+    gap: 12px;
     min-block-size: 44px;
+    padding-block: 10px;
     color: var(--audit-text);
     font-size: 0.84rem;
 }

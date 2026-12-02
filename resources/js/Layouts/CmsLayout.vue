@@ -62,12 +62,15 @@ const navigationGroups = computed(() => (page.props.adminNavigation ?? []).map((
     ...group,
     items: group.items.map((item) => {
         const href = localPath(item.path.replace(/^\//, ''))
+        const activePaths = (item.active_paths ?? []).map((path) => localPath(String(path).replace(/^\//, '')))
 
         return {
             ...item,
             href,
             icon: iconFor[item.key] ?? 'file',
-            active: currentPath.value === href || (href !== localPath('cms') && currentPath.value.startsWith(`${href}/`)),
+            active: currentPath.value === href
+                || (href !== localPath('cms') && currentPath.value.startsWith(`${href}/`))
+                || activePaths.some((path) => currentPath.value === path || currentPath.value.startsWith(`${path}/`)),
         }
     }),
 })))

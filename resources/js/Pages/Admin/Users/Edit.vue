@@ -127,7 +127,10 @@ function saveRoles() {
                 </div>
                 <div class="pc-card__body pc-form-actions">
                     <Button type="submit" :processing="form.processing" :disabled="profileLocked || !form.isDirty">{{ t('save') }}</Button>
-                    <Link :href="localePath('/admin/users')" class="pc-btn pc-btn--ghost">{{ t('users_page.back_to_list') }}</Link>
+                    <Link :href="localePath('/admin/users')" class="pc-btn pc-btn--secondary">
+                        <UiIcon name="arrowBack" :size="16" />
+                        {{ t('users_page.back_to_list') }}
+                    </Link>
                 </div>
             </section>
         </form>

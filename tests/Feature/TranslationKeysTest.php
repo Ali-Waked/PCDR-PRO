@@ -48,6 +48,14 @@ class TranslationKeysTest extends TestCase
                 }
                 foreach ($m[1] as $match) {
                     [$key, $offset] = $match;
+
+                    // Keys ending with a dot are concatenated at runtime
+                    // (for example `__('website.complaints.categories.'.$type)`)
+                    // and cannot be statically verified.
+                    if (str_ends_with($key, '.')) {
+                        continue;
+                    }
+
                     $line = substr_count(substr($src, 0, $offset), "\n") + 1;
                     $resolved = $p['kind'] === 't'
                         ? $this->resolveT($key, $usesLocale, $usesI18n)

@@ -256,7 +256,7 @@ html.dark .sel-status__dot--slate {
 
 .pc-selection__label {
     color: var(--sel-text);
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     line-height: 1.35;
 }
@@ -291,7 +291,7 @@ html.dark .sel-status__dot--slate {
     gap: 8px;
     inline-size: 100%;
     min-inline-size: 0;
-    min-block-size: 42px;
+    min-block-size: 44px;
     padding-block: 8px;
     padding-inline: 12px 36px;
     border: 1px solid var(--sel-border-strong);
@@ -332,9 +332,9 @@ html.dark .sel-status__dot--slate {
 }
 
 .pc-selection--sm .pc-selection__trigger {
-    min-block-size: 34px;
-    padding-block: 5px;
-    font-size: 0.78rem;
+    min-block-size: 44px;
+    padding-block: 7px;
+    font-size: 0.82rem;
 }
 
 .pc-selection--lg .pc-selection__trigger {
@@ -733,7 +733,7 @@ html.dark .sel-status__dot--slate {
 
 @media (max-width: 640px) {
     .pc-selection__trigger {
-        min-block-size: 44px;
+        min-block-size: 48px;
         font-size: 0.9rem;
     }
 

@@ -7,6 +7,7 @@ import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import PageHeader from '../../../Components/Dashboard/PageHeader.vue'
 import SelectField from '../../../Components/Ui/SelectField.vue'
 import TextField from '../../../Components/Ui/TextField.vue'
+import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import { useLocale } from '../../../Composables/useLocale'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 
@@ -15,6 +16,7 @@ defineOptions({
         titleKey: 'ui.achievements.annual_achievements',
         subtitleKey: 'ui.achievements.public_lead',
         eyebrowKey: 'ui.admin_nav.content_website',
+        showHeader: false,
     }, () => page),
 })
 
@@ -56,6 +58,13 @@ const metricForm = useForm({
 
 const isEdit = computed(() => Boolean(props.year?.id))
 const metrics = computed(() => props.year?.metrics ?? [])
+const headerTitle = computed(() => isEdit.value
+    ? `${t('ui.edit')}: ${yearForm.year}`
+    : `${t('ui.new')}: ${yearForm.year}`)
+const breadcrumb = computed(() => [
+    { label: t('ui.achievements.annual_achievements'), href: url('/admin/achievements') },
+    { label: headerTitle.value },
+])
 
 function saveYear() {
     if (isEdit.value) {
@@ -115,11 +124,14 @@ function moveMetric(index, dir) {
     <div class="pc-stack pcdr-enter">
         <PageHeader
             :eyebrow="t('ui.admin_nav.content_website')"
-            :title="isEdit ? `${t('ui.edit')} ${yearForm.year}` : t('ui.new', locale === 'ar' ? 'جديد' : 'New')"
-            :subtitle="t('ui.achievements.public_lead')"
+            :title="headerTitle"
+            :breadcrumb="breadcrumb"
         >
             <template #actions>
-                <Link :href="url('/admin/achievements')" class="pc-btn pc-btn--ghost pc-btn--sm">{{ t('ui.back') }}</Link>
+                <Link :href="url('/admin/achievements')" class="pc-btn pc-btn--secondary pc-btn--sm">
+                    <UiIcon name="arrowBack" :size="16" />
+                    {{ t('ui.back') }}
+                </Link>
             </template>
         </PageHeader>
 

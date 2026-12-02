@@ -93,7 +93,10 @@ const localeOptions = [
 
             <div class="pc-form-actions">
                 <Button type="submit" :processing="form.processing">{{ t('create') }}</Button>
-                <Link :href="localePath('/admin/users')" class="pc-btn pc-btn--ghost">{{ t('users_page.back_to_list') }}</Link>
+                <Link :href="localePath('/admin/users')" class="pc-btn pc-btn--secondary">
+                    <UiIcon name="arrowBack" :size="16" />
+                    {{ t('users_page.back_to_list') }}
+                </Link>
             </div>
         </form>
     </div>

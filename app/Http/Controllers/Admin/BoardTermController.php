@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Board\StoreBoardTermRequest;
 use App\Http\Requests\Admin\Board\UpdateBoardTermRequest;
 use App\Http\Resources\Board\BoardTermResource;
+use App\Models\BoardMember;
 use App\Models\BoardTerm;
 use App\Services\BoardQueryService;
 use Illuminate\Http\RedirectResponse;
@@ -165,6 +166,7 @@ final class BoardTermController extends Controller
     {
         return [
             'view' => Gate::allows('board.view'),
+            'viewMembers' => Gate::allows('viewAny', BoardMember::class),
             'create' => Gate::allows('board.create'),
             'update' => Gate::allows('board.update'),
             'delete' => Gate::allows('board.delete'),

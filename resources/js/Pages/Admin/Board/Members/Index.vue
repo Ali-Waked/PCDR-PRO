@@ -11,6 +11,7 @@ import MetricCard from '../../../../Components/Dashboard/MetricCard.vue'
 import PageHeader from '../../../../Components/Dashboard/PageHeader.vue'
 import SelectField from '../../../../Components/Ui/SelectField.vue'
 import TextField from '../../../../Components/Ui/TextField.vue'
+import UiIcon from '../../../../Components/Dashboard/UiIcon.vue'
 import { useDashboardCrudDialog } from '../../../../composables/useDashboardCrudDialog'
 import { useLocale } from '../../../../Composables/useLocale'
 import { useAdminNotifications } from '../../../../composables/useAdminNotifications'
@@ -37,6 +38,11 @@ const props = defineProps({
 
 const { t, locale, localePath } = useLocale()
 const { confirm, notify } = useAdminNotifications()
+
+const breadcrumb = computed(() => [
+    { label: t('ui.board_page.terms_title'), href: localePath('/admin/board/terms') },
+    { label: t('ui.board_page.members_title') },
+])
 
 const orderedMembers = ref([...props.members])
 const search = ref(props.filters.search ?? '')
@@ -318,15 +324,16 @@ const keepEditingLabel = computed(() => t('ui.keep_editing', locale.value === 'a
         <PageHeader
             :eyebrow="t('ui.admin_nav.board')"
             :title="t('ui.board_page.members_title')"
-            :subtitle="t('ui.board_page.members_subtitle')"
+            :breadcrumb="breadcrumb"
         >
             <template #actions>
-                <Link :href="url('/admin/board/terms')" class="pc-btn pc-btn--ghost pc-btn--sm">
-                    {{ t('ui.board_page.back_to_terms') }}
-                </Link>
                 <button v-if="can.create" type="button" class="pc-btn pc-btn--primary pc-btn--sm" @click="editor.openCreate()">
                     {{ t('ui.board_page.new_member') }}
                 </button>
+                <Link :href="url('/admin/board/terms')" class="pc-btn pc-btn--secondary pc-btn--sm">
+                    <UiIcon name="arrowBack" :size="16" />
+                    {{ t('ui.board_page.back_to_terms') }}
+                </Link>
             </template>
         </PageHeader>
 

@@ -81,8 +81,8 @@ async function remove() {
         <Head :title="target.name" />
 
         <div class="pc-page-actions">
-            <Link :href="localePath('/admin/users')" class="pc-btn pc-btn--ghost">
-                <UiIcon name="chevronBack" :size="16" />
+            <Link :href="localePath('/admin/users')" class="pc-btn pc-btn--secondary">
+                <UiIcon name="arrowBack" :size="16" />
                 {{ t('users_page.back_to_list') }}
             </Link>
         </div>
@@ -143,7 +143,7 @@ async function remove() {
                     </button>
                     <button
                         v-if="can.resetPassword"
-                        class="pc-btn pc-btn--ghost pc-btn--sm"
+                        class="pc-btn pc-btn--secondary pc-btn--sm"
                         type="button"
                         :disabled="!canReset"
                         :title="canReset ? t('users_page.reset_password') : protectedMessage"

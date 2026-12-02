@@ -184,7 +184,15 @@ const displayLabel = computed(() => {
 
 const activeTone = computed(() => selectedOption.value?.tone || statusTone(props.modelValue))
 
-const resolvedEmptyText = computed(() => props.emptyText || t('ui.no_results', 'No results'))
+const resolvedEmptyText = computed(() => {
+    if (props.emptyText) {
+        return props.emptyText
+    }
+
+    return normalizedOptions.value.length === 0
+        ? t('ui.no_options', 'No options available.')
+        : t('ui.no_results', 'No results')
+})
 const resolvedClearLabel = computed(() => props.clearLabel || t('ui.clear', 'Clear'))
 const resolvedLoadingText = computed(() => props.loadingText || t('ui.loading', 'Loading…'))
 const resolvedSearchPlaceholder = computed(() => props.searchPlaceholder || props.label || t('ui.search', 'Search'))
@@ -461,7 +469,13 @@ watch(() => props.modelValue, () => {
     }
 })
 
-onMounted(() => document.addEventListener('pointerdown', onPointerDown))
+onMounted(() => {
+    document.addEventListener('pointerdown', onPointerDown)
+
+    if (import.meta.env.DEV && props.options.length === 0) {
+        console.warn(`[SelectionControl] "${props.name || props.label || 'select'}" rendered with no options.`)
+    }
+})
 
 onBeforeUnmount(() => {
     document.removeEventListener('pointerdown', onPointerDown)

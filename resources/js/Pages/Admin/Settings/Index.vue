@@ -3,6 +3,7 @@ import { computed, reactive } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AppLayout from '../../../Layouts/AppLayout.vue'
 import Button from '../../../Components/Ui/Button.vue'
+import FormToggleRow from '../../../Components/Ui/FormToggleRow.vue'
 import MultiSelect from '../../../Components/Selection/MultiSelect.vue'
 import PageHeader from '../../../Components/Dashboard/PageHeader.vue'
 import SelectField from '../../../Components/Ui/SelectField.vue'
@@ -154,7 +155,7 @@ function submit() {
             :subtitle="t('settings_page.subtitle')"
         >
             <template #actions>
-                <Link :href="localePath('/cms/settings')" class="pc-btn pc-btn--ghost">
+                <Link :href="localePath('/cms/settings')" class="pc-btn pc-btn--secondary">
                     <UiIcon name="settings" :size="16" />
                     {{ t('admin_nav.cms_settings') }}
                 </Link>
@@ -225,10 +226,13 @@ function submit() {
                             :clearable="false"
                         />
 
-                        <label v-else-if="fieldKind(definition) === 'boolean'" class="pc-checkbox pc-field--action">
-                            <input v-model="draft[definition.key]" type="checkbox" :disabled="!canUpdate">
-                            <span>{{ definition.label }}</span>
-                        </label>
+                        <FormToggleRow
+                            v-else-if="fieldKind(definition) === 'boolean'"
+                            v-model="draft[definition.key]"
+                            :name="definition.key"
+                            :label="definition.label"
+                            :disabled="!canUpdate"
+                        />
 
                         <TextField
                             v-else-if="fieldKind(definition) === 'integer'"

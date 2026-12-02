@@ -16,6 +16,7 @@ defineOptions({
         titleKey: 'ui.achievements.annual_achievements',
         subtitleKey: 'ui.achievements.public_lead',
         eyebrowKey: 'ui.admin_nav.content_website',
+        showHeader: false,
     }, () => page),
 })
 

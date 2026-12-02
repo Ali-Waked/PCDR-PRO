@@ -104,20 +104,60 @@ const iconFor = {
     seo: 'search',
 }
 
-const navigationGroups = computed(() => (page.props.adminNavigation ?? []).map((group) => ({
-    ...group,
-    items: group.items
-        .filter((item) => item.label?.toLowerCase?.().includes(navSearch.value.toLowerCase()))
-        .map((item) => {
-            const href = isCms.value ? localPath(String(item.path).replace(/^\//, '')) : localPath(String(item.path))
-            return {
-                ...item,
-                href,
-                icon: iconFor[item.key] ?? 'file',
-                active: currentPath.value === href || (href !== homePath.value && currentPath.value.startsWith(`${href}/`)),
+function navigationHref(path) {
+    return isCms.value ? localPath(String(path).replace(/^\//, '')) : localPath(String(path))
+}
+
+function navigationItem(item, overrides = {}) {
+    const source = { ...item, ...overrides }
+    const href = navigationHref(source.path)
+    const activePaths = (item.active_paths ?? []).map(navigationHref)
+
+    return {
+        ...source,
+        href,
+        icon: iconFor[source.key] ?? 'file',
+        active: currentPath.value === href
+            || (href !== homePath.value && currentPath.value.startsWith(`${href}/`))
+            || activePaths.some((path) => currentPath.value === path || currentPath.value.startsWith(`${path}/`)),
+    }
+}
+
+const navigationGroups = computed(() => {
+    const term = navSearch.value.trim().toLowerCase()
+
+    return (page.props.adminNavigation ?? []).map((group) => {
+        const items = []
+
+        for (const item of group.items) {
+            const aliases = item.search_aliases ?? []
+            const labelMatches = !term || String(item.label ?? '').toLowerCase().includes(term)
+
+            if (labelMatches) {
+                items.push(navigationItem(item))
             }
-        }),
-})).filter((group) => group.items.length))
+
+            if (!term) {
+                continue
+            }
+
+            aliases.forEach((alias, index) => {
+                if (!String(alias.label ?? '').toLowerCase().includes(term)) {
+                    return
+                }
+
+                items.push(navigationItem(item, {
+                    key: `${item.key}-alias-${index}`,
+                    label: alias.label,
+                    path: alias.path,
+                    active_paths: [alias.path],
+                }))
+            })
+        }
+
+        return { ...group, items }
+    }).filter((group) => group.items.length)
+})
 
 function hrefFor(path) {
     return isCms.value ? localPath(path.replace(/^\//, '')) : localPath(path)
