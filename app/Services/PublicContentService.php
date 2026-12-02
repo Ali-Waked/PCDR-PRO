@@ -144,11 +144,12 @@ final class PublicContentService
      */
     public function mediaNews(string $locale): array
     {
-        $media = $this->mediaCenter($locale);
+        $content = $this->editorial->index('news', $locale);
 
         return [
-            'news' => $media['news'],
-            'activities' => $media['activities'],
+            'items' => $content['items'],
+            'news' => $content['items'],
+            'activities' => [],
         ];
     }
 

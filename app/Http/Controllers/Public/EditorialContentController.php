@@ -88,6 +88,17 @@ final class EditorialContentController extends PublicController
         $record = $editorial->detail($type, $locale, $slug);
         abort_unless(is_array($record), 404);
 
+        $backUrl = match ($type) {
+            'news' => "/{$locale}/media/news",
+            'success-stories' => "/{$locale}/media/stories",
+            default => $record['backUrl'],
+        };
+        $backLabel = match ($type) {
+            'news' => $locale === 'ar' ? 'العودة إلى الأخبار والأنشطة' : 'Back to News & Activities',
+            'success-stories' => $locale === 'ar' ? 'العودة إلى قصص النجاح' : 'Back to Success Stories',
+            default => $record['backLabel'],
+        };
+
         return Inertia::render('Public/Editorial/Detail', [
             'record' => $record,
             'page' => [
@@ -95,8 +106,8 @@ final class EditorialContentController extends PublicController
                 'eyebrow' => $record['eyebrow'],
                 'title' => $record['title'],
                 'lead' => $record['shortDescription'],
-                'backLabel' => $record['backLabel'],
-                'backUrl' => $record['backUrl'],
+                'backLabel' => $backLabel,
+                'backUrl' => $backUrl,
                 'category' => $record['strategicGoal']['title'] ?? null,
                 'contentType' => $record['eyebrow'],
                 'image' => $record['image'] ?? null,

@@ -29,7 +29,7 @@ final class PillarController extends ContentController
 
     protected string $routeBase = 'cms.pillars';
 
-    protected string $pageTranslationKey = 'goals';
+    protected string $pageTranslationKey = 'pillars';
 
     protected string $foreignKey = 'strategic_pillar_id';
 

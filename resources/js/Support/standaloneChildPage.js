@@ -12,7 +12,7 @@ const COPY = {
         objectives: 'الأهداف الاستراتيجية',
         achievements: 'الإنجازات بالأرقام',
         board: 'مجلس الإدارة',
-        news: 'الأخبار',
+        news: 'الأخبار والأنشطة',
         activities: 'الأنشطة',
         albums: 'ألبوم الصور',
         stories: 'قصص نجاح',
@@ -35,7 +35,7 @@ const COPY = {
         objectives: 'Strategic Goals',
         achievements: 'Achievements in numbers',
         board: 'Board of directors',
-        news: 'News',
+        news: 'News & Activities',
         activities: 'Activities',
         albums: 'Photo album',
         stories: 'Success stories',
@@ -170,6 +170,7 @@ export function aboutBoardPage(content, locale) {
 
 export function mediaNewsPage(content, locale) {
     const copy = copyFor(locale)
+    const items = array(content?.items?.length ? content.items : content?.news)
 
     return {
         eyebrow: copy.media,
@@ -177,19 +178,11 @@ export function mediaNewsPage(content, locale) {
         lead: copy.newsLead,
         blocks: [
             {
-                id: 'news',
+                id: 'news-activities',
                 kicker: copy.news,
                 title: copy.news,
-                type: 'articles',
-                items: array(content?.news),
-                empty: copy.empty,
-            },
-            {
-                id: 'activities',
-                kicker: copy.activities,
-                title: copy.activities,
-                type: 'articles',
-                items: array(content?.activities),
+                type: 'editorial',
+                items,
                 empty: copy.empty,
             },
         ],

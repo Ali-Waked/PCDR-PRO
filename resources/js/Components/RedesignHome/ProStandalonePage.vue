@@ -428,11 +428,20 @@ function closePrinciple(id = null, focus = false) {
 
                         <ul v-else-if="block.type === 'stories' && hasItems(block)" class="stories">
                             <li v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="story">
-                                <div class="thumb g2" :style="photoStyle(item.media?.url)" aria-hidden="true" />
-                                <div>
-                                    <h3>{{ item.title || item.label }}</h3>
-                                    <p>{{ item.body || item.caption || item.display }}</p>
-                                </div>
+                                <a v-if="item.url" :href="item.url" class="story__link">
+                                    <div class="thumb g2" :style="photoStyle(item.media?.url)" aria-hidden="true" />
+                                    <div>
+                                        <h3>{{ item.title || item.label }}</h3>
+                                        <p>{{ item.body || item.caption || item.display }}</p>
+                                    </div>
+                                </a>
+                                <template v-else>
+                                    <div class="thumb g2" :style="photoStyle(item.media?.url)" aria-hidden="true" />
+                                    <div>
+                                        <h3>{{ item.title || item.label }}</h3>
+                                        <p>{{ item.body || item.caption || item.display }}</p>
+                                    </div>
+                                </template>
                             </li>
                         </ul>
 

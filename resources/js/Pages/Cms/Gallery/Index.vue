@@ -126,11 +126,26 @@ function openEditor(album) {
     editorOpen.value = true
 }
 
-function closeEditor() {
+function hasUnsavedChanges() {
+    return form.isDirty
+}
+
+function closeEditor(force = false) {
+    if (!force && hasUnsavedChanges() && !window.confirm(t('ui.gallery_unsaved_confirm', 'You have unsaved changes. Close without saving?'))) {
+        return
+    }
+
     editorOpen.value = false
     editingId.value = null
     pickerOpen.value = false
     clearForm()
+}
+
+function onEditorKeydown(event) {
+    if (event.key === 'Escape' && editorOpen.value && !pickerOpen.value) {
+        event.preventDefault()
+        closeEditor()
+    }
 }
 
 function submit() {
@@ -251,15 +266,31 @@ watch(() => props.filters?.search, (value) => {
     searchTerm.value = value ?? ''
 })
 
+function focusEditor() {
+    window.requestAnimationFrame(() => {
+        document.querySelector('[data-gallery-dialog] input, [data-gallery-dialog] textarea, [data-gallery-dialog] button')?.focus?.()
+    })
+}
+
+watch(editorOpen, (open) => {
+    document.body.style.overflow = open ? 'hidden' : ''
+    if (open) {
+        focusEditor()
+    }
+})
+
 onMounted(() => {
     stopStart = router.on('start', () => { navigating.value = true })
     stopFinish = router.on('finish', () => { navigating.value = false })
+    window.addEventListener('keydown', onEditorKeydown)
 })
 
 onBeforeUnmount(() => {
     window.clearTimeout(searchTimer)
     stopStart?.()
     stopFinish?.()
+    window.removeEventListener('keydown', onEditorKeydown)
+    document.body.style.overflow = ''
 })
 </script>
 
@@ -367,103 +398,106 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <section v-if="editorOpen" class="pc-card gallery-editor" aria-labelledby="gallery-editor-title">
-                <div class="pc-card__head">
-                    <div>
-                        <h2 id="gallery-editor-title" class="pc-card__title">{{ editorTitle }}</h2>
-                        <p class="pc-card__subtitle">{{ t('ui.gallery_public_images_hint') }}</p>
-                    </div>
-                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="closeEditor">
-                        <UiIcon name="close" :size="16" />
-                        <span class="sr-only">{{ t('ui.gallery_cancel') }}</span>
-                    </button>
-                </div>
-
-                <form class="pc-card__body pc-stack" @submit.prevent="submit">
-                    <p v-if="Object.keys(form.errors).length" class="pc-error" role="alert">
-                        {{ t('ui.gallery_validation_error') }}
-                    </p>
-
-                    <div class="pc-form-grid pc-form-grid--2">
-                        <label class="pc-field">
-                            <span>{{ t('ui.gallery_arabic_title') }}</span>
-                            <input v-model="form.translations.ar.title" type="text" maxlength="255" required>
-                            <small v-if="form.errors['translations.ar.title']" class="pc-error">{{ form.errors['translations.ar.title'] }}</small>
-                        </label>
-                        <label class="pc-field">
-                            <span>{{ t('ui.gallery_english_title') }}</span>
-                            <input v-model="form.translations.en.title" type="text" maxlength="255" required>
-                            <small v-if="form.errors['translations.en.title']" class="pc-error">{{ form.errors['translations.en.title'] }}</small>
-                        </label>
-                        <label class="pc-field pc-field--full">
-                            <span>{{ t('ui.gallery_arabic_description') }}</span>
-                            <textarea v-model="form.translations.ar.short_description" rows="3" maxlength="500" required />
-                            <small class="pc-field__hint">{{ t('ui.gallery_image_order_hint') }}</small>
-                            <small v-if="form.errors['translations.ar.short_description']" class="pc-error">{{ form.errors['translations.ar.short_description'] }}</small>
-                        </label>
-                        <label class="pc-field pc-field--full">
-                            <span>{{ t('ui.gallery_english_description') }}</span>
-                            <textarea v-model="form.translations.en.short_description" rows="3" maxlength="500" required />
-                            <small v-if="form.errors['translations.en.short_description']" class="pc-error">{{ form.errors['translations.en.short_description'] }}</small>
-                        </label>
-                        <label class="pc-field">
-                            <span>{{ t('ui.gallery_event_date') }}</span>
-                            <input v-model="form.event_date" type="date" required>
-                            <small class="pc-field__hint">{{ t('ui.gallery_event_date_hint') }}</small>
-                            <small v-if="form.errors.event_date" class="pc-error">{{ form.errors.event_date }}</small>
-                        </label>
-                        <div class="pc-field">
-                            <SelectionControl
-                                v-model="form.status"
-                                :label="t('ui.gallery_publication')"
-                                :options="statusOptions"
-                                :error="form.errors.status || ''"
-                                :searchable="false"
-                            />
+            <div v-if="editorOpen" class="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="gallery-editor-title" data-gallery-dialog>
+                <div class="pc-dialog__backdrop" @click="closeEditor()" />
+                <section class="pc-card gallery-editor pc-dialog__panel">
+                    <div class="pc-card__head">
+                        <div>
+                            <h2 id="gallery-editor-title" class="pc-card__title">{{ editorTitle }}</h2>
+                            <p class="pc-card__subtitle">{{ t('ui.gallery_public_images_hint') }}</p>
                         </div>
-                    </div>
-
-                    <div class="gallery-editor__images">
-                        <div class="gallery-editor__head">
-                            <h3>{{ t('ui.gallery_album_images') }}</h3>
-                            <button
-                                v-if="canEdit || canCreate"
-                                type="button"
-                                class="pc-btn pc-btn--secondary pc-btn--sm"
-                                @click="pickerOpen = true"
-                            >{{ t('ui.gallery_select_images') }}</button>
-                        </div>
-
-                        <p v-if="!imageItems.length" class="pc-empty">{{ t('ui.gallery_no_images') }}</p>
-                        <ul v-else class="gallery-editor__image-list">
-                            <li v-for="(image, index) in imageItems" :key="image.mediaId" class="gallery-editor__image">
-                                <img v-if="image.url" :src="image.url" :alt="image.name" loading="lazy">
-                                <span class="gallery-editor__order">{{ index + 1 }}</span>
-                                <span class="gallery-editor__name">{{ image.name }}</span>
-                                <span v-if="Number(form.cover_media_id) === Number(image.mediaId)" class="pc-badge pc-badge--teal">
-                                    {{ t('ui.gallery_cover_badge') }}
-                                </span>
-                                <div class="gallery-editor__image-actions">
-                                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="t('ui.gallery_move_up')" :disabled="index === 0" @click="moveImage(index, -1)">↑</button>
-                                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="t('ui.gallery_move_down')" :disabled="index === imageItems.length - 1" @click="moveImage(index, 1)">↓</button>
-                                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :disabled="Number(form.cover_media_id) === Number(image.mediaId)" @click="form.cover_media_id = Number(image.mediaId)">{{ t('ui.gallery_make_cover') }}</button>
-                                    <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="t('ui.gallery_remove_image')" @click="removeImage(index)">×</button>
-                                </div>
-                            </li>
-                        </ul>
-                        <p class="pc-field__hint">{{ t('ui.gallery_cover_hint') }}</p>
-                        <small v-if="form.errors.images" class="pc-error">{{ form.errors.images }}</small>
-                        <small v-if="form.errors.cover_media_id" class="pc-error">{{ form.errors.cover_media_id }}</small>
-                    </div>
-
-                    <div class="gallery-editor__actions">
-                        <button type="button" class="pc-btn pc-btn--ghost" @click="closeEditor">{{ t('ui.gallery_cancel') }}</button>
-                        <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing">
-                            {{ form.processing ? (editingId ? t('ui.gallery_updating') : t('ui.gallery_creating')) : t('ui.gallery_save') }}
+                        <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" @click="closeEditor()">
+                            <UiIcon name="close" :size="16" />
+                            <span class="sr-only">{{ t('ui.gallery_cancel') }}</span>
                         </button>
                     </div>
-                </form>
-            </section>
+
+                    <form class="pc-card__body pc-stack" @submit.prevent="submit">
+                        <p v-if="Object.keys(form.errors).length" class="pc-error" role="alert">
+                            {{ t('ui.gallery_validation_error') }}
+                        </p>
+
+                        <div class="pc-form-grid pc-form-grid--2">
+                            <label class="pc-field">
+                                <span>{{ t('ui.gallery_arabic_title') }}</span>
+                                <input v-model="form.translations.ar.title" type="text" maxlength="255" required>
+                                <small v-if="form.errors['translations.ar.title']" class="pc-error">{{ form.errors['translations.ar.title'] }}</small>
+                            </label>
+                            <label class="pc-field">
+                                <span>{{ t('ui.gallery_english_title') }}</span>
+                                <input v-model="form.translations.en.title" type="text" maxlength="255" required>
+                                <small v-if="form.errors['translations.en.title']" class="pc-error">{{ form.errors['translations.en.title'] }}</small>
+                            </label>
+                            <label class="pc-field pc-field--full">
+                                <span>{{ t('ui.gallery_arabic_description') }}</span>
+                                <textarea v-model="form.translations.ar.short_description" rows="3" maxlength="500" required />
+                                <small class="pc-field__hint">{{ t('ui.gallery_image_order_hint') }}</small>
+                                <small v-if="form.errors['translations.ar.short_description']" class="pc-error">{{ form.errors['translations.ar.short_description'] }}</small>
+                            </label>
+                            <label class="pc-field pc-field--full">
+                                <span>{{ t('ui.gallery_english_description') }}</span>
+                                <textarea v-model="form.translations.en.short_description" rows="3" maxlength="500" required />
+                                <small v-if="form.errors['translations.en.short_description']" class="pc-error">{{ form.errors['translations.en.short_description'] }}</small>
+                            </label>
+                            <label class="pc-field">
+                                <span>{{ t('ui.gallery_event_date') }}</span>
+                                <input v-model="form.event_date" type="date" required>
+                                <small class="pc-field__hint">{{ t('ui.gallery_event_date_hint') }}</small>
+                                <small v-if="form.errors.event_date" class="pc-error">{{ form.errors.event_date }}</small>
+                            </label>
+                            <div class="pc-field">
+                                <SelectionControl
+                                    v-model="form.status"
+                                    :label="t('ui.gallery_publication')"
+                                    :options="statusOptions"
+                                    :error="form.errors.status || ''"
+                                    :searchable="false"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="gallery-editor__images">
+                            <div class="gallery-editor__head">
+                                <h3>{{ t('ui.gallery_album_images') }}</h3>
+                                <button
+                                    v-if="canEdit || canCreate"
+                                    type="button"
+                                    class="pc-btn pc-btn--secondary pc-btn--sm"
+                                    @click="pickerOpen = true"
+                                >{{ t('ui.gallery_select_images') }}</button>
+                            </div>
+
+                            <p v-if="!imageItems.length" class="pc-empty">{{ t('ui.gallery_no_images') }}</p>
+                            <ul v-else class="gallery-editor__image-list">
+                                <li v-for="(image, index) in imageItems" :key="image.mediaId" class="gallery-editor__image">
+                                    <img v-if="image.url" :src="image.url" :alt="image.name" loading="lazy">
+                                    <span class="gallery-editor__order">{{ index + 1 }}</span>
+                                    <span class="gallery-editor__name">{{ image.name }}</span>
+                                    <span v-if="Number(form.cover_media_id) === Number(image.mediaId)" class="pc-badge pc-badge--teal">
+                                        {{ t('ui.gallery_cover_badge') }}
+                                    </span>
+                                    <div class="gallery-editor__image-actions">
+                                        <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="t('ui.gallery_move_up')" :disabled="index === 0" @click="moveImage(index, -1)">↑</button>
+                                        <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="t('ui.gallery_move_down')" :disabled="index === imageItems.length - 1" @click="moveImage(index, 1)">↓</button>
+                                        <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :disabled="Number(form.cover_media_id) === Number(image.mediaId)" @click="form.cover_media_id = Number(image.mediaId)">{{ t('ui.gallery_make_cover') }}</button>
+                                        <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="t('ui.gallery_remove_image')" @click="removeImage(index)">×</button>
+                                    </div>
+                                </li>
+                            </ul>
+                            <p class="pc-field__hint">{{ t('ui.gallery_cover_hint') }}</p>
+                            <small v-if="form.errors.images" class="pc-error">{{ form.errors.images }}</small>
+                            <small v-if="form.errors.cover_media_id" class="pc-error">{{ form.errors.cover_media_id }}</small>
+                        </div>
+
+                        <div class="gallery-editor__actions">
+                            <button type="button" class="pc-btn pc-btn--ghost" @click="closeEditor()">{{ t('ui.gallery_cancel') }}</button>
+                            <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing">
+                                {{ form.processing ? (editingId ? t('ui.gallery_updating') : t('ui.gallery_creating')) : t('ui.gallery_save') }}
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
         </div>
 
         <MediaPickerModal
@@ -501,10 +535,15 @@ onBeforeUnmount(() => {
 .gallery-editor__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gallery-editor__image-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .gallery-editor__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.pc-dialog { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; }
+.pc-dialog__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
+.pc-dialog__panel { position: relative; width: min(100%, 960px); max-height: calc(100dvh - 32px); overflow: auto; margin: 0; }
 
 @media (max-width: 760px) {
     .gallery-list__item { grid-template-columns: 64px minmax(0, 1fr); }
     .gallery-list__cover { width: 64px; height: 56px; }
     .gallery-list__actions { grid-column: 1 / -1; justify-content: flex-start; }
+    .pc-dialog { padding: 8px; }
+    .pc-dialog__panel { max-height: calc(100dvh - 16px); }
 }
 </style>

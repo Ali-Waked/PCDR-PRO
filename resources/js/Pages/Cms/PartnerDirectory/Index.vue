@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import CmsPagination from '../../../Components/Dashboard/CmsPagination.vue'
@@ -46,10 +46,14 @@ function formState(value, categories = props.view === 'categories') {
 }
 
 const form = useForm(formState(props.form))
+const localEditing = ref(null)
+const localView = ref(null)
 const basePath = computed(() => localPath('cms/partner-directory'))
 const categoriesPath = computed(() => `${basePath.value}/categories`)
-const isCategories = computed(() => props.view === 'categories')
-const isEditing = computed(() => props.editing !== null && props.editing !== 'new')
+const activeEditing = computed(() => localEditing.value ?? props.editing)
+const activeView = computed(() => localView.value ?? props.view)
+const isCategories = computed(() => activeView.value === 'categories')
+const isEditing = computed(() => activeEditing.value !== null && activeEditing.value !== 'new')
 const currentQuery = computed(() => {
     const url = String(page.url ?? '')
     const index = url.indexOf('?')
@@ -101,7 +105,7 @@ const formStatusOptions = computed(() => statusOptions.value.slice(1).filter((op
         return true
     }
     if (option.value === 'published') {
-        return props.editing !== null && props.editing !== 'new'
+        return activeEditing.value !== null && activeEditing.value !== 'new'
             ? (Boolean(props.form.status === 'published') || Boolean(props.can.publish))
             : Boolean(props.can.publish)
     }
@@ -171,8 +175,19 @@ watch(() => props.form, (value) => {
 }, { deep: true })
 
 watch(() => props.editing, (value) => {
+    localEditing.value = null
+    localView.value = null
     formOpen.value = value !== null
 }, { immediate: true })
+
+watch(formOpen, (open) => {
+    document.body.style.overflow = open ? 'hidden' : ''
+    if (open) {
+        window.requestAnimationFrame(() => {
+            document.querySelector('[data-partner-dialog] input, [data-partner-dialog] select, [data-partner-dialog] textarea, [data-partner-dialog] button')?.focus?.()
+        })
+    }
+})
 
 watch(() => props.filters, (filters) => {
     searchTerm.value = filters?.search ?? ''
@@ -296,13 +311,65 @@ function clearLogoSelection() {
     }
 }
 
+function closeForm(force = false) {
+    if (!force && form.isDirty && !window.confirm(t('ui.partner_directory.unsaved_confirm', 'You have unsaved changes. Close without saving?'))) {
+        return
+    }
+
+    formOpen.value = false
+    localEditing.value = null
+    localView.value = null
+}
+
+function openPartnerCreate() {
+    form.defaults(formState({
+        directory_partner_category_id: '',
+        status: 'draft',
+        published_at: '',
+        display_order: 0,
+        logo: null,
+        currentLogo: null,
+    }, false))
+    form.reset()
+    form.clearErrors()
+    clearLogoSelection()
+    localView.value = 'partners'
+    localEditing.value = 'new'
+    formOpen.value = true
+}
+
+function openCategoryCreate() {
+    form.defaults(formState({
+        slug: '',
+        is_active: true,
+        display_order: 0,
+        translations: {
+            ar: { name: '', description: '' },
+            en: { name: '', description: '' },
+        },
+    }, true))
+    form.reset()
+    form.clearErrors()
+    clearLogoSelection()
+    localView.value = 'categories'
+    localEditing.value = 'new'
+    formOpen.value = true
+}
+
+function onFormKeydown(event) {
+    if (event.key === 'Escape' && formOpen.value) {
+        event.preventDefault()
+        closeForm()
+    }
+}
+
 function submitForm() {
     const url = isCategories.value
         ? (isEditing.value
-            ? `${basePath.value}/categories/${props.editing}`
+            ? `${basePath.value}/categories/${activeEditing.value}`
             : `${basePath.value}/categories`)
         : (isEditing.value
-            ? `${basePath.value}/partners/${props.editing}`
+            ? `${basePath.value}/partners/${activeEditing.value}`
             : `${basePath.value}/partners`)
 
     form[isEditing.value ? 'put' : 'post'](withQuery(url), {
@@ -310,6 +377,8 @@ function submitForm() {
         forceFormData: !isCategories.value,
         onSuccess: () => {
             formOpen.value = false
+            localEditing.value = null
+            localView.value = null
             clearLogoSelection()
         },
     })
@@ -415,9 +484,15 @@ function requestDelete(row) {
     })
 }
 
+onMounted(() => {
+    window.addEventListener('keydown', onFormKeydown)
+})
+
 onBeforeUnmount(() => {
     window.clearTimeout(debounceTimer)
     releaseLogoPreview()
+    window.removeEventListener('keydown', onFormKeydown)
+    document.body.style.overflow = ''
 })
 </script>
 
@@ -447,22 +522,24 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div class="pdd-head__actions">
-                        <Link
+                        <button
                             v-if="can.create"
-                            :href="withQuery(`${basePath}/partners/create`)"
+                            type="button"
                             class="pc-btn pc-btn--primary pc-btn--sm"
+                            @click="openPartnerCreate"
                         >
                             <UiIcon name="plus" :size="14" />
                             {{ t('ui.partner_directory.new_partner') }}
-                        </Link>
-                        <Link
+                        </button>
+                        <button
                             v-if="can.create"
-                            :href="withQuery(`${basePath}/categories/create`)"
+                            type="button"
                             class="pc-btn pc-btn--secondary pc-btn--sm"
+                            @click="openCategoryCreate"
                         >
                             <UiIcon name="layers" :size="14" />
                             {{ t('ui.partner_directory.new_category') }}
-                        </Link>
+                        </button>
                     </div>
                 </div>
 
@@ -797,15 +874,17 @@ onBeforeUnmount(() => {
                 />
             </section>
 
-            <section v-if="formOpen" class="pc-card pdd-form" :aria-label="isCategories ? t('ui.partner_directory.edit_category') : t('ui.partner_directory.edit_partner')">
+            <div v-if="formOpen" class="pc-dialog" role="dialog" aria-modal="true" :aria-labelledby="isCategories ? 'pdd-category-form-title' : 'pdd-partner-form-title'" data-partner-dialog>
+                <div class="pc-dialog__backdrop" @click="closeForm()" />
+            <section class="pc-card pdd-form pc-dialog__panel" :aria-label="isCategories ? t('ui.partner_directory.edit_category') : t('ui.partner_directory.edit_partner')">
                 <div class="pc-card__head">
                     <div>
-                        <h2 class="pc-card__title">
+                        <h2 :id="isCategories ? 'pdd-category-form-title' : 'pdd-partner-form-title'" class="pc-card__title">
                             {{ isCategories ? t('ui.partner_directory.edit_category') : t('ui.partner_directory.edit_partner') }}
                         </h2>
                         <p class="pc-card__subtitle">{{ t('ui.partner_directory.cms_disclaimer') }}</p>
                     </div>
-                    <button class="pc-btn pc-btn--ghost pc-btn--sm" type="button" @click="formOpen = false">
+                    <button class="pc-btn pc-btn--ghost pc-btn--sm" type="button" @click="closeForm()">
                         <UiIcon name="close" :size="14" />
                         {{ t('cms_close') }}
                     </button>
@@ -968,12 +1047,23 @@ onBeforeUnmount(() => {
                             <span v-if="form.processing" class="pc-btn__spinner" aria-hidden="true" />
                             {{ form.processing ? t('ui.partner_directory.saving') : t('cms_save') }}
                         </button>
-                        <button class="pc-btn pc-btn--ghost pc-btn--sm" type="button" @click="formOpen = false">
+                        <button class="pc-btn pc-btn--ghost pc-btn--sm" type="button" @click="closeForm()">
                             {{ t('ui.cancel') }}
                         </button>
                     </div>
                 </form>
             </section>
+            </div>
         </div>
     </CmsDashboardLayout>
 </template>
+
+<style scoped>
+.pc-dialog { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; }
+.pc-dialog__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
+.pc-dialog__panel { position: relative; width: min(100%, 980px); max-height: calc(100dvh - 32px); overflow: auto; margin: 0; }
+@media (max-width: 760px) {
+    .pc-dialog { padding: 8px; }
+    .pc-dialog__panel { max-height: calc(100dvh - 16px); }
+}
+</style>
