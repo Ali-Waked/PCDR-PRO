@@ -320,20 +320,39 @@ final class SectionContentService
     public function savePresentation(string $key, array $data): HomepageSection
     {
         $definition = $this->definition($key);
-        abort_unless(($definition['content'] ?? '') === 'announcements', 422, 'This section does not manage presentation labels.');
+        $content = (string) ($definition['content'] ?? '');
+        abort_unless(in_array($content, ['announcements', 'programs'], true), 422, 'This section does not manage presentation labels.');
 
         $section = $this->section($key);
 
-        DB::transaction(function () use ($section, $data): void {
+        DB::transaction(function () use ($section, $data, $content): void {
+            if (array_key_exists('display_limit', $data) && $section->isFillable('display_limit')) {
+                $section->display_limit = $data['display_limit'] !== null ? (int) $data['display_limit'] : null;
+                $section->save();
+            }
+
             foreach (config('website.locales', ['ar', 'en']) as $locale) {
                 $values = $data['translations'][$locale] ?? [];
                 if (! is_array($values)) {
                     continue;
                 }
 
-                $section->translations()->updateOrCreate(['locale' => $locale], [
-                    'ticker_label' => $values['ticker_label'] ?? null,
-                ]);
+                $payload = [];
+                if ($content === 'announcements') {
+                    $payload['ticker_label'] = $values['ticker_label'] ?? null;
+                }
+                if ($content === 'programs') {
+                    if (array_key_exists('eyebrow', $values)) {
+                        $payload['eyebrow'] = $values['eyebrow'] !== '' ? $values['eyebrow'] : null;
+                    }
+                    if (array_key_exists('title', $values)) {
+                        $payload['title'] = $values['title'] !== '' ? $values['title'] : null;
+                    }
+                }
+
+                if ($payload !== []) {
+                    $section->translations()->updateOrCreate(['locale' => $locale], $payload);
+                }
             }
 
             $this->homepage->flush();
@@ -344,9 +363,20 @@ final class SectionContentService
 
     public function section(string $key): HomepageSection
     {
-        $this->definition($key);
+        $definition = $this->definition($key);
 
-        $section = HomepageSection::query()->where('key', $key)->firstOrFail();
+        $section = HomepageSection::query()->where('key', $key)->first();
+        if (! $section) {
+            $section = HomepageSection::query()->create([
+                'key' => $key,
+                'page_key' => $definition['page'] ?? 'home',
+                'type' => $key,
+                'status' => 'published',
+                'published_at' => now(),
+                'is_enabled' => true,
+                'display_order' => $definition['order'] ?? 0,
+            ]);
+        }
 
         return $section->loadMissing(['items.translations', 'items.media.translations']);
     }

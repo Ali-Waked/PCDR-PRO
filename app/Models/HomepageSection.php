@@ -18,7 +18,7 @@ class HomepageSection extends Model
     use Publishable;
 
     protected $fillable = [
-        'key', 'page_key', 'type', 'status', 'published_at', 'is_enabled', 'display_order',
+        'key', 'page_key', 'type', 'status', 'published_at', 'is_enabled', 'display_order', 'display_limit',
     ];
 
     protected function casts(): array
@@ -28,6 +28,7 @@ class HomepageSection extends Model
             'published_at' => 'datetime',
             'is_enabled' => 'boolean',
             'display_order' => 'integer',
+            'display_limit' => 'integer',
         ];
     }
 

@@ -21,8 +21,11 @@ final class UpdateSectionPresentationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'display_limit' => ['nullable', 'integer', 'min:1', 'max:100'],
             'translations' => ['required', 'array', 'min:1'],
             'translations.*.ticker_label' => ['nullable', 'string', 'max:120'],
+            'translations.*.eyebrow' => ['nullable', 'string', 'max:120'],
+            'translations.*.title' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -30,9 +33,11 @@ final class UpdateSectionPresentationRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            $definition = config('cms_structure.sections.'.(string) $this->route('section'));
+            $key = (string) $this->route('section');
+            $definition = config('cms_structure.sections.'.$key);
+            $allowed = is_array($definition) && in_array(($definition['content'] ?? ''), ['announcements', 'programs'], true);
 
-            if (! is_array($definition) || ($definition['content'] ?? '') !== 'announcements') {
+            if (! $allowed) {
                 $validator->errors()->add('section', 'This section does not manage presentation labels.');
             }
         });

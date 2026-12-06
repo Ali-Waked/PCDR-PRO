@@ -284,6 +284,13 @@ return [
             'label' => ['ar' => 'الأثر والأرقام', 'en' => 'Impact and figures'],
             'content' => 'inline',
         ],
+        'programs' => [
+            'page' => 'home',
+            'order' => 3,
+            'label' => ['ar' => 'برامجنا', 'en' => 'Our Programs'],
+            'content' => 'programs',
+            'source' => 'program',
+        ],
         'framework' => [
             'page' => 'home',
             'order' => 3,
@@ -360,6 +367,7 @@ return [
     'homepage_settings' => [
         'hero' => ['ar' => 'شريط الصور الرئيسي', 'en' => 'Hero slider', 'content' => 'slides'],
         'impact' => ['ar' => 'بصمتنا في المجتمع', 'en' => 'Our impact', 'content' => 'inline'],
+        'programs' => ['ar' => 'برامجنا', 'en' => 'Our Programs', 'content' => 'programs'],
     ],
 
     /** Sections whose items may be edited through the shared content routes. */
@@ -387,6 +395,7 @@ return [
         'areas_list' => ['source' => 'pillar', 'limit' => 24],
         'objectives' => ['source' => 'pillar', 'limit' => 24],
         'partners_list' => ['source' => 'partner', 'limit' => 24],
+        'programs' => ['source' => 'program', 'limit' => 8],
     ],
 
     'presentation_merges' => [

@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/vue3'
 import ProAboutTabs from '../../Components/RedesignHome/ProAboutTabs.vue'
 import ProHeroCarousel from '../../Components/RedesignHome/ProHeroCarousel.vue'
 import ProImpact from '../../Components/RedesignHome/ProImpact.vue'
+import ProPrograms from '../../Components/RedesignHome/ProPrograms.vue'
 import ProMediaGallery from '../../Components/RedesignHome/ProMediaGallery.vue'
 import ProNewsTabs from '../../Components/RedesignHome/ProNewsTabs.vue'
 import ProPillHeader from '../../Components/RedesignHome/ProPillHeader.vue'
@@ -26,6 +27,7 @@ const SECTION_COMPONENTS = {
     hero: ProHeroCarousel,
     ticker: ProTicker,
     impact: ProImpact,
+    programs: ProPrograms,
     news: ProNewsTabs,
     albums: ProMediaGallery,
     about: ProAboutTabs,

@@ -11,6 +11,7 @@ use App\Models\HomepageSection;
 use App\Models\HomepageSectionItem;
 use App\Models\Media;
 use App\Models\Page;
+use App\Models\Program;
 use App\Models\Project;
 use App\Models\StrategicPillar;
 use App\Models\SuccessStory;
@@ -632,7 +633,7 @@ final class HomepageService
 
         $items = array_values(array_merge(
             $items,
-            $this->authoritativeItems($section->key, $locale, $linked, $homepage),
+            $this->authoritativeItems($section, $locale, $linked, $homepage),
         ));
 
         if ($section->key === 'albums') {
@@ -668,11 +669,16 @@ final class HomepageService
      * @param  list<string>  $linked
      * @return list<array<string, mixed>>
      */
-    private function authoritativeItems(string $sectionKey, string $locale, array $linked, bool $homepage): array
+    private function authoritativeItems(HomepageSection $section, string $locale, array $linked, bool $homepage): array
     {
+        $sectionKey = (string) $section->key;
         $definition = (array) config('cms_structure.authoritative_sections.'.$sectionKey, []);
         $source = (string) ($definition['source'] ?? '');
         $limit = max(1, (int) ($definition['limit'] ?? 24));
+
+        if ($section->display_limit !== null && (int) $section->display_limit > 0) {
+            $limit = (int) $section->display_limit;
+        }
 
         if ($homepage) {
             $limit = $this->homepageAuthoritativeLimit($sectionKey, $limit);
@@ -684,6 +690,7 @@ final class HomepageService
             'success_story' => [SuccessStory::class, ['cover'], 'success_story'],
             'pillar' => [StrategicPillar::class, [], 'pillar'],
             'partner' => [DirectoryPartner::class, ['logo'], 'partner'],
+            'program' => [Program::class, [], 'program'],
             default => ['', [], ''],
         };
 
@@ -747,6 +754,7 @@ final class HomepageService
         return match ($sectionKey) {
             'news', 'latest_projects' => 5,
             'stories' => self::HOMEPAGE_LIMITS['stories'],
+            'programs' => $fallback,
             default => $fallback,
         };
     }
@@ -772,8 +780,28 @@ final class HomepageService
             : null;
         $excerpt = $shortDescription ?? $this->excerpt($richBody, $locale);
         $media = $record->cover ?? $record->featuredImage ?? $record->logo ?? null;
-        $pillar = $record->pillar ?? null;
+        $pillar = $record->pillar ?? $record->strategicPillar ?? null;
         $status = $record->getAttribute('workflow_status') ?? $record->getAttribute('status');
+
+        if ($type === 'program') {
+            $summary = is_string($shortDescription) ? trim(strip_tags($shortDescription)) : '';
+            $summary = preg_replace('/\s+/u', ' ', $summary) ?? $summary;
+            if (mb_strlen($summary) > 120) {
+                $cut = mb_substr($summary, 0, 120);
+                $space = mb_strrpos($cut, ' ');
+                $summary = trim($space !== false ? mb_substr($cut, 0, $space) : $cut);
+            }
+
+            return [
+                'id' => (int) $record->getKey(),
+                'key' => $type.'-'.$record->getKey(),
+                'type' => $type,
+                'sortOrder' => $order,
+                'title' => $title,
+                'summary' => $summary !== '' ? $summary : null,
+                'url' => null,
+            ];
+        }
 
         return [
             'id' => (int) $record->getKey(),

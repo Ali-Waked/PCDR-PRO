@@ -32,6 +32,7 @@ use App\Http\Controllers\Cms\InquiryController;
 use App\Http\Controllers\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Cms\MediaPickerController;
 use App\Http\Controllers\Cms\PillarController as CmsPillarController;
+use App\Http\Controllers\Cms\ProgramController as CmsProgramController;
 use App\Http\Controllers\Cms\PreviewController;
 use App\Http\Controllers\Cms\ProjectController as CmsProjectController;
 use App\Http\Controllers\Cms\RichTextMediaController;
@@ -316,6 +317,17 @@ Route::prefix('{locale}')
                     Route::delete('/pillars/{content}', [CmsPillarController::class, 'destroy'])->name('pillars.destroy');
                     Route::post('/pillars/reorder', [CmsPillarController::class, 'reorder'])->name('pillars.reorder');
                     Route::post('/pillars/{content}/status', [CmsPillarController::class, 'status'])->name('pillars.status');
+                });
+
+                Route::middleware('cms:programs.view')->group(function (): void {
+                    Route::get('/programs', [CmsProgramController::class, 'index'])->name('programs.index');
+                    Route::get('/programs/create', [CmsProgramController::class, 'create'])->name('programs.create');
+                    Route::post('/programs', [CmsProgramController::class, 'store'])->name('programs.store');
+                    Route::get('/programs/{content}/edit', [CmsProgramController::class, 'edit'])->name('programs.edit');
+                    Route::put('/programs/{content}', [CmsProgramController::class, 'update'])->name('programs.update');
+                    Route::delete('/programs/{content}', [CmsProgramController::class, 'destroy'])->name('programs.destroy');
+                    Route::post('/programs/reorder', [CmsProgramController::class, 'reorder'])->name('programs.reorder');
+                    Route::post('/programs/{content}/status', [CmsProgramController::class, 'status'])->name('programs.status');
                 });
 
                 Route::middleware('cms:projects.view')->group(function (): void {
