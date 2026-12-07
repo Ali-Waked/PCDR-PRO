@@ -10,8 +10,8 @@ declare(strict_types=1);
  */
 return [
     'name' => [
-        'ar' => 'جمعية العمل التشاركي في الأزمات والكوارث الخيرية',
-        'en' => 'Participatory Community for Disaster Response',
+        'ar' => 'جمعية العمل التشاركي في الأزمات والكوارث',
+        'en' => 'The Association for Collaborative Action in Crises and Disasters',
     ],
 
     'short_name' => [
@@ -25,8 +25,8 @@ return [
     ],
 
     'slogan' => [
-        'ar' => 'من الاستجابة الإنسانية إلى التعافي والتنمية المستدامة',
-        'en' => 'From humanitarian response to recovery and sustainable development',
+        'ar' => 'معاً من أجل استجابة إنسانية أكثر فاعلية ومجتمع أكثر صموداً',
+        'en' => 'Together for a More Effective Humanitarian Response and a More Resilient Community',
     ],
 
     'footer_video' => [
@@ -48,8 +48,8 @@ return [
     ],
 
     'description' => [
-        'ar' => 'منصة مؤسسية تقدم الرؤية والرسالة والأهداف الاستراتيجية والمشاريع والمحتوى المؤسسي لجمعية العمل التشاركي في الأزمات والكوارث الخيرية.',
-        'en' => 'The institutional platform of the Participatory Community for Disaster Response (PCDR): vision, mission, strategic goals, projects and institutional content.',
+        'ar' => 'مؤسسة أهلية فلسطينية تعمل على تعزيز الاستجابة الإنسانية والتنسيق والعمل التشاركي في مواجهة الأزمات والكوارث، ودعم المجتمعات المتضررة وتعزيز صمودها.',
+        'en' => 'A Palestinian civil society institution working to strengthen humanitarian response, coordination, and collaborative action in crises and disasters, supporting affected communities and enhancing their resilience.',
     ],
 
     /*
@@ -81,26 +81,24 @@ return [
     ],
 
     'values' => [
-        ['ar' => 'الإنسانية وصون الكرامة', 'en' => 'Humanity and the preservation of dignity'],
-        ['ar' => 'العدالة وعدم التمييز وتكافؤ الفرص', 'en' => 'Justice, non-discrimination and equal opportunity'],
-        ['ar' => 'النزاهة والشفافية والمساءلة', 'en' => 'Integrity, transparency and accountability'],
-        ['ar' => 'المشاركة المجتمعية والعمل التطوعي', 'en' => 'Community participation and voluntary action'],
-        ['ar' => 'المهنية والكفاءة والاستدامة', 'en' => 'Professionalism, efficiency and sustainability'],
-        ['ar' => 'الشراكة والتكامل وعدم الازدواجية', 'en' => 'Partnership, integration and avoidance of duplication'],
-        ['ar' => 'الاستجابة السريعة والمرونة في إدارة الأزمات', 'en' => 'Rapid response and flexibility in crisis management'],
-        ['ar' => 'حماية الفئات الأكثر هشاشة', 'en' => 'Protection of the most vulnerable groups'],
-        ['ar' => 'احترام الخصوصية وحماية البيانات', 'en' => 'Respect for privacy and data protection'],
-        ['ar' => 'التعلم والتطوير والتحسين المستمر', 'en' => 'Learning, development and continuous improvement'],
+        ['ar' => 'الكرامة الإنسانية', 'en' => 'Human dignity'],
+        ['ar' => 'النزاهة والشفافية', 'en' => 'Integrity and transparency'],
+        ['ar' => 'المساءلة', 'en' => 'Accountability'],
+        ['ar' => 'الشراكة', 'en' => 'Partnership'],
+        ['ar' => 'الاستقلالية', 'en' => 'Independence'],
+        ['ar' => 'عدم التمييز', 'en' => 'Non-discrimination'],
+        ['ar' => 'احترام القانون', 'en' => 'Respect for the law'],
+        ['ar' => 'الاستجابة القائمة على الاحتياج', 'en' => 'Needs-based response'],
     ],
 
     'vision' => [
-        'ar' => 'الريادة في العمل الإنساني والتنموي التشاركي، والمساهمة في بناء مجتمع فلسطيني أكثر قدرة على الصمود والتعافي، يتمتع فيه الأفراد والأسر بالكرامة والعدالة وتكافؤ الفرص.',
-        'en' => 'To lead participatory humanitarian and development work and to contribute to building a Palestinian society more capable of resilience and recovery, in which individuals and families enjoy dignity, justice and equal opportunity.',
+        'ar' => 'مجتمع آمن وقادر على الصمود والتعافي، تتوافر فيه منظومة إنسانية وتنموية تشاركية تستجيب للاحتياجات وتحفظ الكرامة الإنسانية وتعزز العدالة والفرص.',
+        'en' => 'A safe and resilient society capable of recovery, with a participatory humanitarian and development system that responds to needs, preserves human dignity, and promotes justice and opportunity.',
     ],
 
     'mission' => [
-        'ar' => 'تنسيق الجهود الإنسانية وتعزيز الشراكات المحلية والدولية، وتقديم الاستجابات الإغاثية والتنموية المتكاملة، وتمكين الفئات الأكثر هشاشة، وتحسين الظروف المعيشية للأسر المتضررة والفقيرة، من خلال مشاريع مهنية ومستدامة تقوم على المشاركة المجتمعية والشفافية والمساءلة.',
-        'en' => 'To coordinate humanitarian efforts, strengthen local and international partnerships, deliver integrated relief and development responses, empower the most vulnerable groups and improve the living conditions of affected and poor families through professional and sustainable projects founded on community participation, transparency and accountability.',
+        'ar' => 'العمل بالشراكة والتنسيق مع المؤسسات والجهات ذات العلاقة لتطوير استجابات إنسانية وتنموية فعالة ومستدامة، وتعزيز حماية الفئات الأكثر هشاشة، ودعم التعافي وإعادة بناء المجتمعات المتضررة من الأزمات والكوارث.',
+        'en' => 'To work in partnership and coordination with relevant institutions and actors to develop effective and sustainable humanitarian and development responses, strengthen protection for the most vulnerable groups, and support recovery and the rebuilding of communities affected by crises and disasters.',
     ],
 
     'about' => [

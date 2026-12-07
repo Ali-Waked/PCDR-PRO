@@ -723,6 +723,7 @@ return [
         'achievements' => 'الإنجازات السنوية',
         'projects' => 'المشاريع',
         'news' => 'الأخبار',
+        'publications' => 'الدراسات والتقارير',
         'success_stories' => 'قصص النجاح',
         'partner_directory' => 'الشركاء',
         'gallery' => 'ألبوم الصور',

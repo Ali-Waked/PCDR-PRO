@@ -48,33 +48,44 @@ final class WebsiteSeeder extends Seeder
                 'key' => 'home', 'ar' => 'الرئيسية', 'en' => 'Home', 'children' => [],
             ],
             [
-                'key' => 'about', 'ar' => 'عن الجمعية', 'en' => 'About PCDR',
+                'key' => 'about', 'ar' => 'عن الجمعية', 'en' => 'About',
                 'children' => [
-                    ['key' => 'about_vision', 'ar' => 'رؤيتنا', 'en' => 'Our vision'],
-                    ['key' => 'about_objectives', 'ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Goals'],
-                    ['key' => 'about_achievements', 'ar' => 'إنجازاتنا بالأرقام', 'en' => 'Our achievements in numbers'],
-                    ['key' => 'about_board', 'ar' => 'مجلس الإدارة', 'en' => 'Board of directors'],
+                    ['key' => 'about', 'ar' => 'من نحن', 'en' => 'Who We Are'],
+                    ['key' => 'about_vision', 'ar' => 'الرؤية والرسالة', 'en' => 'Vision & Mission'],
+                    ['key' => 'about_objectives', 'ar' => 'الأهداف الاستراتيجية', 'en' => 'Strategic Objectives'],
+                    ['key' => 'about_achievements', 'ar' => 'إنجازاتنا بالأرقام', 'en' => 'Achievements in Numbers'],
+                    ['key' => 'about_board', 'ar' => 'مجلس الإدارة', 'en' => 'Board of Directors'],
                 ],
             ],
             [
-                'key' => 'projects', 'ar' => 'المشاريع', 'en' => 'Projects', 'children' => [],
+                'key' => 'work_areas', 'ar' => 'مجالات العمل', 'en' => 'Work Areas', 'children' => [],
             ],
             [
-                'key' => 'media', 'ar' => 'المركز الإعلامي', 'en' => 'Media centre',
+                'key' => 'programs', 'ar' => 'برامجنا', 'en' => 'Programs', 'children' => [],
+            ],
+            [
+                'key' => 'projects', 'ar' => 'مشروعاتنا', 'en' => 'Projects', 'children' => [],
+            ],
+            [
+                'key' => 'media', 'ar' => 'المركز الإعلامي', 'en' => 'Media & Knowledge',
                 'children' => [
-                    ['key' => 'media_news', 'ar' => 'الأخبار والأنشطة', 'en' => 'News & activities'],
-                    ['key' => 'media_albums', 'ar' => 'ألبوم الصور', 'en' => 'Photo album'],
-                    ['key' => 'media_stories', 'ar' => 'قصص نجاح', 'en' => 'Success stories'],
+                    ['key' => 'media_news', 'ar' => 'الأخبار والأنشطة', 'en' => 'News & Activities'],
+                    ['key' => 'media_stories', 'ar' => 'قصص النجاح والأثر', 'en' => 'Success Stories & Impact'],
+                    ['key' => 'media_albums', 'ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
+                    ['key' => 'reports', 'ar' => 'الدراسات والتقارير', 'en' => 'Studies & Reports'],
                 ],
             ],
             [
-                'key' => 'partners', 'ar' => 'شركاؤنا', 'en' => 'Our partners', 'children' => [],
+                'key' => 'information_center', 'ar' => 'مركز المعلومات الإنساني', 'en' => 'Humanitarian Information Center', 'children' => [],
             ],
             [
-                'key' => 'contact', 'ar' => 'اتصل بنا', 'en' => 'Contact us', 'children' => [],
+                'key' => 'partners', 'ar' => 'الشراكات والتمويل', 'en' => 'Partnerships & Funding', 'children' => [],
             ],
             [
-                'key' => 'complaints', 'ar' => 'صندوق الشكاوى', 'en' => 'Complaints', 'children' => [],
+                'key' => 'participate', 'ar' => 'التطوع والمشاركة', 'en' => 'Volunteering & Participation', 'children' => [],
+            ],
+            [
+                'key' => 'contact', 'ar' => 'اتصل بنا', 'en' => 'Contact Us', 'children' => [],
             ],
         ];
 
@@ -92,16 +103,18 @@ final class WebsiteSeeder extends Seeder
 
         $this->normalizeProjectLabels();
 
-        // The parent rows remain dropdown labels only; the removed aggregate
-        // landing links are kept as disabled history instead of being shown.
-        $groupParentIds = NavigationItem::query()
+        // The parent rows remain dropdown labels only for groups that do not have
+        // a dedicated landing child link. "About" now includes an explicit
+        // "Who we are" child (link_value=about), so we only disable the media
+        // aggregate duplicate child.
+        $mediaParentIds = NavigationItem::query()
             ->whereNull('parent_id')
-            ->whereIn('link_value', ['about', 'media'])
+            ->where('link_value', 'media')
             ->pluck('id');
         NavigationItem::query()
-            ->whereIn('parent_id', $groupParentIds)
+            ->whereIn('parent_id', $mediaParentIds)
             ->where('link_type', 'internal')
-            ->whereIn('link_value', ['about', 'media'])
+            ->where('link_value', 'media')
             ->update(['is_enabled' => false]);
 
         // Older seeds exposed retired pages and previously removed public links.

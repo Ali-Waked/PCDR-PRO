@@ -53,6 +53,7 @@ return [
                 ['key' => 'achievements', 'label' => 'achievements', 'path' => '/admin/achievements', 'permission' => 'achievements.view'],
                 ['key' => 'projects', 'label' => 'projects', 'path' => '/cms/projects', 'permission' => 'projects.view'],
                 ['key' => 'news', 'label' => 'news', 'path' => '/cms/news', 'permission' => 'news.view'],
+                ['key' => 'publications', 'label' => 'publications', 'path' => '/cms/publications', 'permission' => 'news.view'],
                 ['key' => 'success_stories', 'label' => 'success_stories', 'path' => '/cms/success-stories', 'permission' => 'homepage.view'],
                 ['key' => 'partner_directory', 'label' => 'partner_directory', 'path' => '/cms/partner-directory', 'permission' => 'directory_partners.view'],
                 ['key' => 'gallery', 'label' => 'gallery', 'path' => '/cms/gallery', 'permission' => 'homepage.view'],

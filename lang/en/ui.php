@@ -723,6 +723,7 @@ return [
         'achievements' => 'Annual achievements',
         'projects' => 'Projects',
         'news' => 'News',
+        'publications' => 'Studies & Reports',
         'success_stories' => 'Success stories',
         'partner_directory' => 'Partners',
         'gallery' => 'Photo Gallery',

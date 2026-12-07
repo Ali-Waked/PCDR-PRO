@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\HumanitarianIndicator;
+use App\Models\Publication;
+use App\Support\RichText;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+
+final class PublicationsService
+{
+    /**
+     * @return array{items: list<array<string,mixed>>, meta: array<string,mixed>}
+     */
+    public function list(string $locale, ?string $type = null, int $perPage = 12, ?string $search = null): array
+    {
+        $query = Publication::query()
+            ->with(['translations', 'cover.translations', 'file.translations'])
+            ->publiclyVisible()
+            ->when($type, fn (Builder $q) => $q->where('type', $type))
+            ->when($search !== null && trim($search) !== '', function (Builder $q) use ($search, $locale): void {
+                $term = '%'.addcslashes(trim($search), '%_\\').'%';
+                $q->whereHas('translations', function (Builder $t) use ($term, $locale): void {
+                    $t->where('locale', $locale)
+                        ->where(function (Builder $w) use ($term): void {
+                            $w->where('title', 'like', $term)
+                                ->orWhere('summary', 'like', $term);
+                        });
+                });
+            })
+            ->orderByDesc('publication_date')
+            ->orderByDesc('published_at')
+            ->orderBy('display_order');
+
+        /** @var LengthAwarePaginator $paginator */
+        $paginator = $query->paginate($perPage)->withQueryString();
+
+        return [
+            'items' => collect($paginator->items())->map(fn (Publication $p) => $this->serialize($p, $locale))->values()->all(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    public function detail(string $locale, string $slug): ?array
+    {
+        $publication = Publication::query()
+            ->with(['translations', 'cover.translations', 'file.translations'])
+            ->publiclyVisible()
+            ->whereHas('translations', fn (Builder $q) => $q->where('locale', $locale)->where('slug', $slug))
+            ->first();
+
+        if (! $publication) {
+            return null;
+        }
+
+        return $this->serialize($publication, $locale, true);
+    }
+
+    /**
+     * @return list<array<string,mixed>>
+     */
+    public function indicators(string $locale, ?string $category = null, int $limit = 12): array
+    {
+        return HumanitarianIndicator::query()
+            ->with('translations')
+            ->publiclyVisible()
+            ->when($category, fn (Builder $q) => $q->where('category', $category))
+            ->orderBy('display_order')
+            ->orderByDesc('as_of_date')
+            ->limit($limit)
+            ->get()
+            ->map(fn (HumanitarianIndicator $i) => $this->serializeIndicator($i, $locale))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function serialize(Publication $publication, string $locale, bool $full = false): array
+    {
+        $t = $publication->translate($locale);
+        $cover = $publication->cover;
+        $file = $publication->file;
+
+        return [
+            'id' => $publication->id,
+            'type' => $publication->type,
+            'title' => $t?->title,
+            'slug' => $t?->slug,
+            'summary' => $t?->summary,
+            'body' => $full ? RichText::sanitize($t?->body) : null,
+            'externalUrl' => $t?->external_url,
+            'fileLabel' => $t?->file_label,
+            'sourceName' => $publication->source_name,
+            'authorName' => $publication->author_name,
+            'geographicScope' => $publication->geographic_scope,
+            'publicationDate' => $publication->publication_date?->toDateString(),
+            'publishedAt' => $publication->published_at?->toIso8601String(),
+            'coverUrl' => $cover?->url(),
+            'coverAlt' => $cover?->translate($locale)?->alt_text ?: $t?->title,
+            'fileUrl' => $file?->url(),
+            'fileName' => $file?->original_name,
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function serializeIndicator(HumanitarianIndicator $indicator, string $locale): array
+    {
+        $t = $indicator->translate($locale);
+
+        return [
+            'id' => $indicator->id,
+            'category' => $indicator->category,
+            'title' => $t?->title,
+            'summary' => $t?->summary,
+            'methodologyNote' => $t?->methodology_note,
+            'value' => $indicator->value,
+            'unit' => $indicator->unit,
+            'period' => $indicator->period,
+            'geographicScope' => $indicator->geographic_scope,
+            'sourceName' => $indicator->source_name,
+            'sourceUrl' => $indicator->source_url,
+            'asOfDate' => $indicator->as_of_date?->toDateString(),
+        ];
+    }
+}

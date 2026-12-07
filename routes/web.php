@@ -32,9 +32,10 @@ use App\Http\Controllers\Cms\InquiryController;
 use App\Http\Controllers\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Cms\MediaPickerController;
 use App\Http\Controllers\Cms\PillarController as CmsPillarController;
-use App\Http\Controllers\Cms\ProgramController as CmsProgramController;
 use App\Http\Controllers\Cms\PreviewController;
+use App\Http\Controllers\Cms\ProgramController as CmsProgramController;
 use App\Http\Controllers\Cms\ProjectController as CmsProjectController;
+use App\Http\Controllers\Cms\PublicationController;
 use App\Http\Controllers\Cms\RichTextMediaController;
 use App\Http\Controllers\Cms\SectionContentController;
 use App\Http\Controllers\Cms\SettingController;
@@ -52,13 +53,17 @@ use App\Http\Controllers\Public\EditorialContentController;
 use App\Http\Controllers\Public\GalleryController as PublicGalleryController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\HomepageApiController;
+use App\Http\Controllers\Public\KnowledgeCenterController;
 use App\Http\Controllers\Public\MediaCenterController;
 use App\Http\Controllers\Public\MediaChildController;
 use App\Http\Controllers\Public\MediaController;
+use App\Http\Controllers\Public\ParticipationController;
 use App\Http\Controllers\Public\PartnersController;
+use App\Http\Controllers\Public\ProgramsController;
 use App\Http\Controllers\Public\PublicBoardController;
 use App\Http\Controllers\Public\RobotsController;
 use App\Http\Controllers\Public\SitemapController;
+use App\Http\Controllers\Public\WorkAreasController;
 use App\Http\Middleware\EnsureDashboardFeatureAvailable;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RedirectToLocalizedUrl;
@@ -194,6 +199,13 @@ Route::prefix('{locale}')
             ->name('public.success-stories.index');
         Route::get('/success-stories/{story}', [EditorialContentController::class, 'storyShow'])
             ->name('public.success-stories.show');
+
+        Route::get('/work-areas', [WorkAreasController::class, 'index'])->name('public.work-areas');
+        Route::get('/programs', [ProgramsController::class, 'index'])->name('public.programs.index');
+        Route::get('/reports', [KnowledgeCenterController::class, 'reports'])->name('public.reports.index');
+        Route::get('/reports/{slug}', [KnowledgeCenterController::class, 'reportShow'])->name('public.reports.show');
+        Route::get('/information-center', [KnowledgeCenterController::class, 'informationCenter'])->name('public.information-center');
+        Route::get('/participate', [ParticipationController::class, 'index'])->name('public.participate');
 
         Route::get('/partners', PartnersController::class)->name('public.partners');
         Route::get('/contact', [ContactController::class, 'index'])->name('public.contact');
@@ -348,6 +360,16 @@ Route::prefix('{locale}')
                     Route::put('/news/{content}', [ArticleController::class, 'update'])->name('news.update');
                     Route::delete('/news/{content}', [ArticleController::class, 'destroy'])->name('news.destroy');
                     Route::post('/news/{content}/status', [ArticleController::class, 'status'])->name('news.status');
+                });
+
+                Route::middleware('cms:news.view')->group(function (): void {
+                    Route::get('/publications', [PublicationController::class, 'index'])->name('publications.index');
+                    Route::get('/publications/create', [PublicationController::class, 'create'])->name('publications.create');
+                    Route::post('/publications', [PublicationController::class, 'store'])->name('publications.store');
+                    Route::get('/publications/{publication}/edit', [PublicationController::class, 'edit'])->name('publications.edit');
+                    Route::put('/publications/{publication}', [PublicationController::class, 'update'])->name('publications.update');
+                    Route::delete('/publications/{publication}', [PublicationController::class, 'destroy'])->name('publications.destroy');
+                    Route::post('/publications/{publication}/status', [PublicationController::class, 'status'])->name('publications.status');
                 });
 
                 // Success stories reuse the existing homepage permissions instead
