@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Cms;
+
+use App\Models\VolunteerOpportunity;
+
+final class VolunteerOpportunityController extends ManagedContentController
+{
+    protected string $modelClass = VolunteerOpportunity::class;
+
+    protected string $permissionPrefix = 'volunteer_opportunities';
+
+    protected string $routeName = 'cms.volunteer-opportunities';
+
+    protected string $path = 'cms/volunteer-opportunities';
+
+    protected string $viewDirectory = 'Cms/Managed';
+
+    protected array $title = ['ar' => 'فرص التطوع', 'en' => 'Volunteer Opportunities'];
+
+    protected function fields(): array
+    {
+        return [
+            $this->statusField(),
+            [
+                'key' => 'location',
+                'type' => 'text',
+                'label' => ['ar' => 'الموقع', 'en' => 'Location'],
+            ],
+            [
+                'key' => 'commitment',
+                'type' => 'text',
+                'label' => ['ar' => 'الالتزام الزمني', 'en' => 'Commitment'],
+            ],
+            [
+                'key' => 'deadline',
+                'type' => 'date',
+                'label' => ['ar' => 'آخر موعد للتقديم', 'en' => 'Application deadline'],
+            ],
+            [
+                'key' => 'slots',
+                'type' => 'number',
+                'label' => ['ar' => 'عدد المقاعد', 'en' => 'Available slots'],
+                'max' => 1000,
+            ],
+            [
+                'key' => 'is_remote',
+                'type' => 'checkbox',
+                'label' => ['ar' => 'تطوع عن بُعد', 'en' => 'Remote volunteering'],
+                'default' => false,
+            ],
+            $this->displayOrderField(),
+            $this->publicField('فرصة تطوع معتمدة للنشر العام', 'Approved for public display'),
+        ];
+    }
+
+    protected function translationFields(): array
+    {
+        return [
+            [
+                'key' => 'title',
+                'type' => 'text',
+                'required' => ['ar'],
+                'label' => ['ar' => 'عنوان الفرصة', 'en' => 'Opportunity title'],
+            ],
+            [
+                'key' => 'slug',
+                'type' => 'text',
+                'label' => ['ar' => 'الرابط اللطيف', 'en' => 'Slug'],
+                'max' => 180,
+            ],
+            [
+                'key' => 'summary',
+                'type' => 'textarea',
+                'label' => ['ar' => 'وصف مختصر', 'en' => 'Short description'],
+            ],
+            [
+                'key' => 'description',
+                'type' => 'textarea',
+                'label' => ['ar' => 'الوصف التفصيلي', 'en' => 'Full description'],
+            ],
+            [
+                'key' => 'requirements',
+                'type' => 'textarea',
+                'label' => ['ar' => 'المتطلبات', 'en' => 'Requirements'],
+            ],
+        ];
+    }
+}

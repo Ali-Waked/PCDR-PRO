@@ -27,8 +27,11 @@ use App\Http\Controllers\Cms\DashboardController;
 use App\Http\Controllers\Cms\DirectoryPartnerCategoryController;
 use App\Http\Controllers\Cms\DirectoryPartnerController;
 use App\Http\Controllers\Cms\EmailTemplateController;
+use App\Http\Controllers\Cms\FundingOpportunityController as CmsFundingOpportunityController;
 use App\Http\Controllers\Cms\GalleryController as CmsGalleryController;
+use App\Http\Controllers\Cms\IndicatorController as CmsIndicatorController;
 use App\Http\Controllers\Cms\InquiryController;
+use App\Http\Controllers\Cms\MapLayerController as CmsMapLayerController;
 use App\Http\Controllers\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Cms\MediaPickerController;
 use App\Http\Controllers\Cms\PillarController as CmsPillarController;
@@ -43,6 +46,8 @@ use App\Http\Controllers\Cms\StructureController;
 use App\Http\Controllers\Cms\SubmissionEmailController;
 use App\Http\Controllers\Cms\SuccessStoryController;
 use App\Http\Controllers\Cms\VisionMissionController;
+use App\Http\Controllers\Cms\VolunteerApplicationController as CmsVolunteerApplicationController;
+use App\Http\Controllers\Cms\VolunteerOpportunityController as CmsVolunteerOpportunityController;
 use App\Http\Controllers\Phase5\WebhookController;
 use App\Http\Controllers\Public\AboutChildController;
 use App\Http\Controllers\Public\AboutController;
@@ -72,57 +77,10 @@ use App\Http\Middleware\SetWebsiteLocale;
 use App\Services\SiteSettings;
 use Illuminate\Support\Facades\Route;
 
-// use Illuminate\Support\Facades\Artisan;
-// use Illuminate\Support\Facades\Route;
-
-Route::get('/_run/', function () {
-    // $expected = (string) config('services.setup_token');
-    // abort_unless($expected !== '' && hash_equals($expected, $token), 404);
-
-    set_time_limit(300);
-
-    $directories = [
-        storage_path('framework/cache/data'),
-        storage_path('framework/sessions'),
-        storage_path('framework/views'),
-        storage_path('framework/testing'),
-        storage_path('logs'),
-        base_path('bootstrap/cache'),
-    ];
-
-    foreach ($directories as $directory) {
-        if (! is_dir($directory)) {
-            mkdir($directory, 0775, true);
-        }
-    }
-
-    $steps = [
-        ['optimize:clear', []],
-        ['migrate',        ['--force' => true]],
-        ['db:seed',
-            [
-                '--class' => 'Database\\Seeders\\Demo\\DemoDatabaseSeeder',
-                '--force' => true,
-                '--no-interaction' => true,
-            ], ],
-        ['storage:link',   []],
-        ['view:cache',     []],
-        ['event:cache',    []],
-    ];
-
-    $out = '';
-    foreach ($steps as [$cmd, $args]) {
-        try {
-            Artisan::call($cmd, $args);
-            $out .= "== $cmd ==\n".Artisan::output()."\n";
-        } catch (Throwable $e) {
-            $out .= "== $cmd FAILED ==\n".$e->getMessage()."\n";
-            break; // وقف عند أول فشل
-        }
-    }
-
-    return response($out, 200, ['Content-Type' => 'text/plain']);
-});
+// Installation and destructive maintenance endpoints are intentionally not
+// exposed over HTTP. Privileged setup is performed only through the CLI with
+// explicit operator access to the server. The former unauthenticated
+// `/_run/` migration/seeding endpoint was a critical security defect.
 
 $sectionPattern = implode('|', array_map(
     static fn (string $key): string => preg_quote($key, '/'),
@@ -202,10 +160,18 @@ Route::prefix('{locale}')
 
         Route::get('/work-areas', [WorkAreasController::class, 'index'])->name('public.work-areas');
         Route::get('/programs', [ProgramsController::class, 'index'])->name('public.programs.index');
+        Route::get('/programs/{program}', [ProgramsController::class, 'show'])->name('public.programs.show');
         Route::get('/reports', [KnowledgeCenterController::class, 'reports'])->name('public.reports.index');
         Route::get('/reports/{slug}', [KnowledgeCenterController::class, 'reportShow'])->name('public.reports.show');
         Route::get('/information-center', [KnowledgeCenterController::class, 'informationCenter'])->name('public.information-center');
+        Route::get('/funding-opportunities', [KnowledgeCenterController::class, 'funding'])->name('public.funding.index');
+        Route::get('/funding-opportunities/{slug}', [KnowledgeCenterController::class, 'fundingShow'])->name('public.funding.show');
         Route::get('/participate', [ParticipationController::class, 'index'])->name('public.participate');
+        Route::get('/participate/{opportunity}', [ParticipationController::class, 'show'])
+            ->name('public.volunteer.show');
+        Route::post('/participate/{opportunity}/apply', [ParticipationController::class, 'apply'])
+            ->middleware('throttle:6,10')
+            ->name('public.volunteer.apply');
 
         Route::get('/partners', PartnersController::class)->name('public.partners');
         Route::get('/contact', [ContactController::class, 'index'])->name('public.contact');
@@ -362,7 +328,7 @@ Route::prefix('{locale}')
                     Route::post('/news/{content}/status', [ArticleController::class, 'status'])->name('news.status');
                 });
 
-                Route::middleware('cms:news.view')->group(function (): void {
+                Route::middleware('cms:publications.view')->group(function (): void {
                     Route::get('/publications', [PublicationController::class, 'index'])->name('publications.index');
                     Route::get('/publications/create', [PublicationController::class, 'create'])->name('publications.create');
                     Route::post('/publications', [PublicationController::class, 'store'])->name('publications.store');
@@ -370,6 +336,53 @@ Route::prefix('{locale}')
                     Route::put('/publications/{publication}', [PublicationController::class, 'update'])->name('publications.update');
                     Route::delete('/publications/{publication}', [PublicationController::class, 'destroy'])->name('publications.destroy');
                     Route::post('/publications/{publication}/status', [PublicationController::class, 'status'])->name('publications.status');
+                });
+
+                Route::middleware('cms:indicators.view')->group(function (): void {
+                    Route::get('/indicators', [CmsIndicatorController::class, 'index'])->name('indicators.index');
+                    Route::get('/indicators/create', [CmsIndicatorController::class, 'create'])->name('indicators.create');
+                    Route::post('/indicators', [CmsIndicatorController::class, 'store'])->name('indicators.store');
+                    Route::get('/indicators/{record}/edit', [CmsIndicatorController::class, 'edit'])->name('indicators.edit');
+                    Route::put('/indicators/{record}', [CmsIndicatorController::class, 'update'])->name('indicators.update');
+                    Route::delete('/indicators/{record}', [CmsIndicatorController::class, 'destroy'])->name('indicators.destroy');
+                    Route::post('/indicators/{record}/status', [CmsIndicatorController::class, 'status'])->name('indicators.status');
+                });
+
+                Route::middleware('cms:map_layers.view')->group(function (): void {
+                    Route::get('/map-layers', [CmsMapLayerController::class, 'index'])->name('map-layers.index');
+                    Route::get('/map-layers/create', [CmsMapLayerController::class, 'create'])->name('map-layers.create');
+                    Route::post('/map-layers', [CmsMapLayerController::class, 'store'])->name('map-layers.store');
+                    Route::get('/map-layers/{record}/edit', [CmsMapLayerController::class, 'edit'])->name('map-layers.edit');
+                    Route::put('/map-layers/{record}', [CmsMapLayerController::class, 'update'])->name('map-layers.update');
+                    Route::delete('/map-layers/{record}', [CmsMapLayerController::class, 'destroy'])->name('map-layers.destroy');
+                    Route::post('/map-layers/{record}/status', [CmsMapLayerController::class, 'status'])->name('map-layers.status');
+                });
+
+                Route::middleware('cms:funding_opportunities.view')->group(function (): void {
+                    Route::get('/funding-opportunities', [CmsFundingOpportunityController::class, 'index'])->name('funding-opportunities.index');
+                    Route::get('/funding-opportunities/create', [CmsFundingOpportunityController::class, 'create'])->name('funding-opportunities.create');
+                    Route::post('/funding-opportunities', [CmsFundingOpportunityController::class, 'store'])->name('funding-opportunities.store');
+                    Route::get('/funding-opportunities/{record}/edit', [CmsFundingOpportunityController::class, 'edit'])->name('funding-opportunities.edit');
+                    Route::put('/funding-opportunities/{record}', [CmsFundingOpportunityController::class, 'update'])->name('funding-opportunities.update');
+                    Route::delete('/funding-opportunities/{record}', [CmsFundingOpportunityController::class, 'destroy'])->name('funding-opportunities.destroy');
+                    Route::post('/funding-opportunities/{record}/status', [CmsFundingOpportunityController::class, 'status'])->name('funding-opportunities.status');
+                });
+
+                Route::middleware('cms:volunteer_opportunities.view')->group(function (): void {
+                    Route::get('/volunteer-opportunities', [CmsVolunteerOpportunityController::class, 'index'])->name('volunteer-opportunities.index');
+                    Route::get('/volunteer-opportunities/create', [CmsVolunteerOpportunityController::class, 'create'])->name('volunteer-opportunities.create');
+                    Route::post('/volunteer-opportunities', [CmsVolunteerOpportunityController::class, 'store'])->name('volunteer-opportunities.store');
+                    Route::get('/volunteer-opportunities/{record}/edit', [CmsVolunteerOpportunityController::class, 'edit'])->name('volunteer-opportunities.edit');
+                    Route::put('/volunteer-opportunities/{record}', [CmsVolunteerOpportunityController::class, 'update'])->name('volunteer-opportunities.update');
+                    Route::delete('/volunteer-opportunities/{record}', [CmsVolunteerOpportunityController::class, 'destroy'])->name('volunteer-opportunities.destroy');
+                    Route::post('/volunteer-opportunities/{record}/status', [CmsVolunteerOpportunityController::class, 'status'])->name('volunteer-opportunities.status');
+                });
+
+                Route::middleware('cms:volunteer_applications.view')->group(function (): void {
+                    Route::get('/volunteer-applications', [CmsVolunteerApplicationController::class, 'index'])->name('volunteer-applications.index');
+                    Route::get('/volunteer-applications/{application}', [CmsVolunteerApplicationController::class, 'show'])->name('volunteer-applications.show');
+                    Route::patch('/volunteer-applications/{application}', [CmsVolunteerApplicationController::class, 'update'])->name('volunteer-applications.update');
+                    Route::delete('/volunteer-applications/{application}', [CmsVolunteerApplicationController::class, 'destroy'])->name('volunteer-applications.destroy');
                 });
 
                 // Success stories reuse the existing homepage permissions instead

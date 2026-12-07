@@ -39,3 +39,10 @@
 - Added audit/plan/completion docs.
 - Staged only task files.
 - Created local commit (no push).
+
+## Pass update (2026-12-07, this session)
+- Completed CMS CRUD (metadata-driven) for indicators, map layers, funding/partnership opportunities, and volunteer opportunities; added volunteer application review UI.
+- Completed public funding listing/detail pages and volunteering application flow (consent + validation + rate limit + no IP storage).
+- Information Center now renders approved map layers (custom SVG GeoJSON renderer) and funding opportunities; safe empty states preserved.
+- RBAC permissions/nav/seed wiring added for new modules; dangerous `/_run` route source removed; route/config caches cleared locally.
+- Stale removal tests updated to match the restored-module spec; new contract tests added. App DB migrations not run (safety/no verified local disposable DB); PHPUnit ran on SQLite :memory:.

@@ -22,12 +22,22 @@ final class CmsRolesSeeder extends Seeder
         $view = [
             'news.view', 'projects.view',
             'pillars.view', 'media.view',
+            'programs.view', 'publications.view', 'indicators.view',
+            'map_layers.view', 'funding_opportunities.view',
+            'volunteer_opportunities.view', 'volunteer_applications.view',
             'homepage.view', 'directory_partners.view',
         ];
         $editContent = [
             'news.create', 'news.update',
             'projects.create', 'projects.update',
             'pillars.create', 'pillars.update',
+            'programs.create', 'programs.update', 'programs.reorder',
+            'publications.create', 'publications.update',
+            'indicators.create', 'indicators.update',
+            'map_layers.create', 'map_layers.update',
+            'funding_opportunities.create', 'funding_opportunities.update',
+            'volunteer_opportunities.create', 'volunteer_opportunities.update',
+            'volunteer_applications.update',
             'media.upload', 'media.update', 'homepage.update',
             'directory_partners.create', 'directory_partners.update',
         ];
@@ -35,6 +45,12 @@ final class CmsRolesSeeder extends Seeder
             'news.publish', 'news.unpublish',
             'projects.publish', 'projects.unpublish',
             'pillars.publish', 'pillars.unpublish',
+            'programs.publish', 'programs.unpublish',
+            'publications.publish', 'publications.unpublish',
+            'indicators.publish', 'indicators.unpublish',
+            'map_layers.publish', 'map_layers.unpublish',
+            'funding_opportunities.publish', 'funding_opportunities.unpublish',
+            'volunteer_opportunities.publish', 'volunteer_opportunities.unpublish',
             'directory_partners.publish', 'directory_partners.unpublish',
         ];
         $inquiries = [
@@ -66,7 +82,10 @@ final class CmsRolesSeeder extends Seeder
                 'permissions' => array_values(array_unique(array_merge(
                     $view, $editContent, $publish, $inquiries, $complaints, $templates, $access, $board,
                     ['directory_partners.delete', 'media.delete', 'settings.view', 'settings.update',
-                        'website_structure.view', 'website_structure.update'],
+                        'website_structure.view', 'website_structure.update',
+                        'programs.delete', 'publications.delete', 'indicators.delete',
+                        'map_layers.delete', 'funding_opportunities.delete',
+                        'volunteer_opportunities.delete', 'volunteer_applications.delete'],
                 ))),
             ],
             'content_editor' => [

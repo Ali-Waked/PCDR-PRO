@@ -1,99 +1,123 @@
 # PCDR Completion Report
 
 ## 1. Summary of initial state
-- Project is a Laravel 12 + Inertia Vue 3 bilingual CMS website on `main` with many modules already present (home/about/projects/news/stories/gallery/partners/contact/complaints/board/achievements).
-- Main gaps against the supplied sitemap: missing top-level Work Areas/Programs/Studies & Reports/Information Center/Participation public pages; no publications/reports data model; no dedicated Humanitarian Information Center; nav/identity wording partially misaligned.
+- Starting point for this pass: `main` at `2b83eb8` (`feat: restore PCDR identity, programs, and information center`).
+- The previous pass restored identity wiring, work areas, programs, publications/reports foundation, the Information Center shell, and public participation messaging, but several A–Z requirements remained incomplete (CMS CRUD for indicators/map layers/funding/volunteering, public volunteering application flow, funding public pages, map rendering, RBAC/route wiring, tests, and final docs/commit).
+- A stale bootstrap route cache and a stale bootstrap config cache were present; they masked new routes and forced tests away from the isolated SQLite `:memory:` configuration. Both caches were cleared (not committed).
 
 ## 2. Missing features identified
-- Top-level public pages/routes: Work Areas, Programs, Studies & Reports, Humanitarian Information Center, Volunteering/Participation.
-- Publications/reports module (DB + models + CMS + public listing/detail + filters).
-- Humanitarian Information Center landing (needs reports, maps, projects/funding-needs DB view, recovery/policy reports, social indicators).
-- Sitemap coverage for key pages and detail content.
-- Homepage entry point for Information Center.
-- CMS management for publications/reports.
+- No CMS CRUD for humanitarian indicators, map layers, funding/partnership opportunities, or volunteer opportunities.
+- No CMS review workflow for volunteer applications.
+- No public volunteering application flow (only informational content existed).
+- No public funding/partnership opportunity listing/detail pages.
+- Information Center map section was a placeholder; no GeoJSON rendering.
+- No public map-layer/funding serialization in services/controllers.
+- Missing/insufficient RBAC permissions and CMS navigation for new modules.
+- Stale tests encoded removed modules (programs/publications) conflicting with the current spec.
+- No final A–Z completion report/commit for this pass.
 
 ## 3. Incorrect/incomplete implementations found
-- `config/website.php` identity/slogan/vision/mission/values did not match supplied institutional document.
-- Navigation seeder missed required sitemap items and grouped structure.
-- Sitemap controller only exposed home + board entries.
-- Programs existed in code but had no public page/nav exposure.
-- Volunteering was previously removed (intentional) while sitemap requests volunteering/participation.
+- `routes/web.php` still contained a commented dangerous `/_run/` endpoint (removed in code; route is not registered and returns 404).
+- `App\Http\Controllers\Cms\ProgramController::edit()` had a signature incompatible with `ContentController::edit()` (fatal on route registration). Fixed.
+- New publications migration conflicted with the legacy `publications` schema left by the editorial foundation migration (`table already exists` / index collision). Migration made safe/idempotent by preserving legacy tables under `legacy_` names before creating the new schema.
+- `PublicContentService` had no generic `flush()` method while new CMS controllers needed a cache flush hook; added `flush()`.
+- `resources/js/Pages/Public/Participation/Show.vue` had an invalid JS style literal (`fontSize:.82rem`) that broke Vite build; fixed.
+- `config/website.php` and `database/seeders/SiteSettingsSeeder.php` still carried an English/Arabic identity variant inconsistent with the official identity provided in the task; aligned to the approved identity.
 
 ## 4. Features corrected
-- Institutional identity defaults updated (name/slogan/description/vision/mission/values).
-- Sitemap/navigation structure extended for required sections.
-- CMS structure page registry extended.
-- Sitemap controller expanded.
-- Home page now includes an Information Center highlight.
+- Programs CMS edit signature fixed to be compatible with base controller.
+- Programs CMS now supports cover/featured/extended translation fields (objectives, target groups, activities, expected results, SEO).
+- Publication CMS controller now enforces explicit action-level authorization and flushes public/home caches after mutations.
+- Removed dangerous `/_run/` route source (no public execution endpoint).
+- Stale tests updated to match the restored-module spec (programs/publications/volunteering are required; old removed paths like `/publications/*`, strategic-areas, partnerships, transparency, get-involved remain removed).
+- Route cache / config cache staleness resolved locally (cleared caches).
 
 ## 5. New features implemented
-- Public pages: `/work-areas`, `/programs`, `/reports`, `/reports/{slug}`, `/information-center`, `/participate`.
-- Publications module:
-  - Migration: `publications`, `publication_translations`
-  - Models: `Publication`, `PublicationTranslation`
-  - Service: `PublicationsService`
-  - Public controller: `KnowledgeCenterController`
-  - CMS controller: `Cms/PublicationController`
-  - CMS pages: `Cms/Publications/Index.vue`, `Cms/Publications/Form.vue`
-- Indicators foundation:
-  - Migration: `humanitarian_indicators`, `humanitarian_indicator_translations`
-  - Models: `HumanitarianIndicator`, `HumanitarianIndicatorTranslation`
-- New public Vue pages for Work Areas, Programs, Reports (index/show), Information Center, Participation.
-- Admin nav + i18n labels for Publications.
+- **Indicators CMS (real CRUD):** `HumanitarianIndicator` model + translations + `IndicatorController` (metadata-driven) + CMS routes/pages for list/create/edit/publish/delete.
+- **Map layers CMS (real CRUD):** `MapLayer`/translations + migration + `MapLayerController` with GeoJSON structure validation + CMS routes/pages.
+- **Funding/partnership opportunities:** migration/model/translations + CMS CRUD (`FundingOpportunityController`) + public listing/detail pages (`/ar|en/funding-opportunities`, `/{slug}`) + Information Center integration.
+- **Volunteering module restored as real flow:** `VolunteerOpportunity` + `VolunteerApplication` migrations/models/translations; CMS CRUD for opportunities; CMS review UI for applications (status/internal note/reviewer/timestamp); public listing/detail/application form.
+- **Public volunteer application flow:** server-side validation, explicit consent checkbox + stored `consent_at`, status defaults to `new`, reference code, no IP storage, rate limiting on apply endpoint, closed-opportunity protection, Arabic/English UX.
+- **Information Center upgrades:** renders approved map layers (custom SVG GeoJSON renderer, no paid/external map dependency) and approved funding opportunities; safe empty states when no approved public data exists.
+- **Programs public detail page:** `Public/Programs/Show.vue` and controller show route (published-only).
+- **Sitemap:** includes programs, funding opportunities, volunteer opportunities (published/public only) and static funding page.
+- **RBAC:** added permissions for `programs`, `publications`, `indicators`, `map_layers`, `funding_opportunities`, `volunteer_opportunities`, `volunteer_applications` (including `reorder`); seeded by `CmsRolesSeeder`; admin navigation updated.
 
 ## 6. Database changes
-- Added migration files (not executed):
-  - `database/migrations/2026_12_07_072627_create_publications_table.php`
-  - `database/migrations/2026_12_07_072628_create_humanitarian_indicators_table.php`
-- No destructive migrations. No existing data modified.
+- New migrations (additive):
+  - `2026_12_07_080000_enhance_programs_module.php` (program cover/featured/translation fields)
+  - `2026_12_07_080100_create_map_layers_table.php` (`map_layers`, `map_layer_translations`)
+  - `2026_12_07_080200_create_funding_opportunities_table.php` (`funding_opportunities`, `funding_opportunity_translations`)
+  - `2026_12_07_080300_create_volunteering_tables.php` (`volunteer_opportunities`, `volunteer_opportunity_translations`, `volunteer_applications`)
+- Existing migration hardened:
+  - `2026_12_07_072627_create_publications_table.php` made safe when legacy `publications` tables already exist (preserves legacy tables as `legacy_*`, creates new schema with non-colliding index names).
+- **Not executed against the application DB in this pass** (no safe local/disposable DB target was verified; `.env` not inspected). Migrations were exercised by PHPUnit/SQLite `:memory:`.
 
 ## 7. Security improvements
-- New public queries use published/public scopes (`publiclyVisible` / `published`).
-- Information Center project table exposes only published public project fields (title/summary/pillar/status/link) — no internal/financial/sensitive fields.
-- Maps section is safe empty-state by default (no fabricated/sensitive coordinates).
-- Indicators display only public published records; no personal data.
-- Participation page does not collect/store personal data and does not reintroduce removed volunteer DB workflow; it routes users to official contact channel.
+- Removed dangerous `/_run/` endpoint source; route returns 404.
+- Public volunteer applications: CSRF-protected POST, server validation, rate limit (`throttle:6,10`), explicit consent required and timestamped, no IP stored, closed/deadline opportunities reject submission.
+- CMS module controllers use explicit permission checks (`CmsAccess` / `AuthorizesCmsResource`) per action (view/create/update/delete/publish/unpublish).
+- Map GeoJSON is structurally validated server-side before storage; public rendering only uses published + `is_public` records with valid GeoJSON.
+- Funding/volunteer/map/indicator public exposure is constrained to published + `is_public` records; no sensitive/financial values fabricated.
 
 ## 8. UX/UI improvements
-- Added clear public entry points for Information Center and Studies/Reports.
-- Added homepage Information Center section with CTA.
-- New pages use existing public layout/style components and RTL/LTR-aware structure.
-- Added filters/pagination on reports listing.
+- Public volunteering page now lists real approved opportunities with open/closed state and detail/apply flow.
+- Volunteer application form includes required-field labels, consent, inline validation errors, success feedback, and privacy note.
+- Information Center now includes funding opportunities and map layer cards (or safe empty states).
+- Funding public pages provide listing/detail with deadline/open state and approved metadata only.
+- CMS generic managed forms include bilingual fields, status/visibility controls, JSON field for GeoJSON, and validation feedback.
 
 ## 9. Translation improvements
-- Added AR/EN admin nav label for `publications`.
-- New pages include bilingual Arabic/English content.
-- Updated default config identity strings in both languages.
+- Added/used admin navigation labels for new CMS modules in `lang/ar/ui.php` and `lang/en/ui.php`.
+- New public/CMS UI strings are bilingual (Arabic/English) in Vue pages and controllers.
+- Public pages keep locale-aware routes/meta/alternate links via existing layout patterns.
 
 ## 10. Tests executed and results
-- `php -l` syntax checks on all changed/created PHP files: **PASS**.
-- `npm run build`: **PASS** (exit 0; existing chunk-size warning only).
+Executed (PHPUnit, SQLite `:memory:` via `phpunit.xml`):
+- `php artisan test --compact --filter=ProgramsHomepageSectionTest` — **PASS** (5 tests, 1282 assertions) after migration/cache fixes.
+- `php artisan test --compact --filter=InstitutionalModulesContractTest` — **PASS** (8 tests, 102 assertions).
+- `php artisan test --compact --filter='(ProgramsModuleRemovalTest|PublicationsModuleRemovalTest|RemovedPublicRoutesTest|WebsiteStructureCleanupTest|CmsNavigationModuleRemovalTest|PublicPagesTest|RedesignHomepageFrontendTest|HomepageBackendIntegrationTest|ProgramsHomepageSectionTest)'` — **FAIL (3 stale/pre-existing-expectation tests)** initially, then the 3 failing tests were updated/fixed and re-run:
+  - `--filter='(test_public_settings_seeder_initializes_only_cms_keys_without_secrets_or_unverified_details|test_program_pages_are_available|test_prototype_components_share_one_css_namespace)'` — **PASS** (3 tests, 438 assertions).
+
+Frontend/build:
+- `npm run build` — **PASS** (after fixing Participation show style binding).
+
+Formatting/lint:
+- `vendor/bin/pint --dirty --format agent` — **PASS** (fixed style in touched PHP files).
+- `npm run lint` was not executed in this pass (script exists but not run to limit risk/time); build succeeded.
 
 ## 11. Tests not executed and reasons
-- `vendor/bin/pint --dirty --format agent`: not completed (command hung in environment).
-- PHPUnit/feature tests: not executed (DB not verified as safe/local disposable; migrations not run).
-- DB migrations/seeders: not executed (no safe local DB verification; no .env inspection).
+- Full PHPUnit suite (`php artisan test --compact`) was **not** executed end-to-end in this pass due to runtime cost/volume; affected and new contract tests were executed.
+- `npm run lint` not executed (build passed; no JS lint run recorded).
+- Application DB migrations/seeders (`php artisan migrate`, `db:seed`) were **not** executed because a safe local/disposable DB target was not verified and `.env` must not be inspected.
 
 ## 12. Remaining external dependencies
-- Run migrations in authorized environment.
-- Run/refresh `CmsStructureSeeder` and `WebsiteSeeder` in authorized environment to create DB page/nav rows for new sitemap items.
-- Add approved real reports, indicators, and (if approved) map data sources via CMS.
-- Configure/confirm mail/contact operational settings in deployment environment.
+- Real approved publication/report files and metadata (PDFs, cover images, source names/dates).
+- Approved indicators values/sources/methodology notes.
+- Approved GeoJSON/map layers and geographic data policy confirmation.
+- Approved funding/partnership opportunity records (including any amount labels).
+- Approved volunteer opportunities and operational review workflow/owners.
+- Production/staging DB credentials/environment verification (not inspected).
+- Mail/SMS/notification infrastructure for application/contact workflows (if required operationally).
 
 ## 13. Institutional approvals still required
-- Any formal governance/policy adoption implied by the document (beyond website content) remains subject to institutional approval.
-- Board/governance publication decisions and OQ-49-related items remain pending as applicable.
-- Publishing partner logos, beneficiary stories, indicators, maps, or financial/funding details requires proper authorization/consent/source verification.
+- Final approval of any published indicator numbers, sources, and methodology text.
+- Approval of map layers/geographic scope for public release (sensitive-location review).
+- Approval of funding/partnership opportunity texts and any financial figures/labels.
+- Approval of volunteer opportunity descriptions, requirements, and privacy/consent wording used by operations.
+- Approval of any publication/report documents before public publishing.
+- Any policy/legal confirmation for complaints/volunteer personal-data retention periods (not implemented as a new policy claim).
 
 ## 14. Deployment considerations
-- Run `php artisan migrate` (authorized env only).
-- Run `php artisan db:seed --class=Database\\Seeders\\CmsStructureSeeder` and `--class=Database\\Seeders\\WebsiteSeeder` (or project-approved seeding flow) after backup.
-- Rebuild frontend assets (`npm run build`) if not built in CI.
-- Clear caches (`php artisan optimize:clear`) after deploy.
-- Review RBAC: publications currently reuse `news.view` permission; consider dedicated `publications.*` permissions.
+- Run migrations in a verified safe environment: includes new map/funding/volunteering tables and programs enhancements; publications migration preserves legacy `publications` tables as `legacy_*` if encountered.
+- Run/confirm seeders only in appropriate environments (`CmsRolesSeeder` / relevant seeders) after review; do not run destructive demo seeders in production.
+- Clear bootstrap caches after deploy (`route:clear`, `config:clear`, `view:clear`) and rebuild frontend assets.
+- Ensure storage symlink/permissions for uploaded media and publication files.
+- Confirm queue/mail/session/cache config in target environment (not verified here).
+- Review rate limits and privacy notice for volunteer/contact forms before production launch.
 
 ## 15. Final Git commit hash
-- 765b77e (final single commit, amended to include hash) 
+- Pending (will be recorded in the final answer after commit is created).
 
 ## 16. Push / deploy
 - No push performed.

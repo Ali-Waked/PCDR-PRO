@@ -79,7 +79,8 @@ final class KnowledgeCenterController extends PublicController
 
         $listing = $service->list($locale, $type, 9);
         $indicators = $service->indicators($locale, null, 8);
-        $mapItems = $this->mapItems($locale);
+        $mapItems = $service->mapLayers($locale, 6);
+        $fundingOpportunities = $service->fundingOpportunities($locale, 6);
         $projects = $this->publicProjects($locale);
 
         return Inertia::render('Public/InformationCenter/Index', [
@@ -97,6 +98,7 @@ final class KnowledgeCenterController extends PublicController
             'reportsMeta' => $listing['meta'],
             'indicators' => $indicators,
             'mapItems' => $mapItems,
+            'fundingOpportunities' => $fundingOpportunities,
             'projects' => $projects,
             'filters' => [
                 'type' => $type,
@@ -199,15 +201,48 @@ final class KnowledgeCenterController extends PublicController
             ->all();
     }
 
-    /**
-     * Map entries are only rendered when explicitly configured/public.
-     * No fabricated geographic data.
-     *
-     * @return list<array<string,mixed>>
-     */
-    private function mapItems(string $locale): array
+    public function funding(string $locale, Request $request, PublicationsService $service): Response
     {
-        // Safe empty-by-default: real map layers require approved data source.
-        return [];
+        $this->assertPageVisible('information_center');
+
+        $ar = $locale === 'ar';
+        $items = $service->fundingOpportunities($locale, 30);
+
+        return Inertia::render('Public/Funding/Index', [
+            'page' => [
+                'eyebrow' => $ar ? 'الشراكات والتمويل' : 'Partnerships & Funding',
+                'title' => $ar ? 'فرص التمويل والشراكة' : 'Funding & Partnership Opportunities',
+                'lead' => $ar
+                    ? 'فرص تمويل وشراكة ومناقصات معتمدة للنشر العام. تُعرض القيم المالية فقط عندما تكون معتمدة، وتخضع جميع الفرص لضوابط الجمعية.'
+                    : 'Approved funding, partnership, and tender opportunities for public display. Financial figures are shown only when approved, and all opportunities follow the association’s procedures.',
+            ],
+            'items' => $items,
+            'meta' => $this->pageSeo(
+                $locale,
+                'information_center',
+                $ar ? 'فرص التمويل والشراكة' : 'Funding & Partnership Opportunities',
+                $ar ? 'فرص تمويل وشراكة معتمدة للنشر العام.' : 'Approved funding and partnership opportunities for public display.',
+                "{$locale}/funding-opportunities",
+            ),
+        ]);
+    }
+
+    public function fundingShow(string $locale, string $slug, PublicationsService $service): Response
+    {
+        $this->assertPageVisible('information_center');
+
+        $record = $service->fundingDetail($locale, $slug);
+        abort_unless(is_array($record), 404);
+
+        return Inertia::render('Public/Funding/Show', [
+            'record' => $record,
+            'meta' => $this->pageSeo(
+                $locale,
+                'information_center',
+                (string) ($record['title'] ?? ''),
+                $record['summary'] ?? null,
+                "{$locale}/funding-opportunities/{$slug}",
+            ),
+        ]);
     }
 }

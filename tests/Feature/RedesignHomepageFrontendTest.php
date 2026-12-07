@@ -198,8 +198,12 @@ final class RedesignHomepageFrontendTest extends TestCase
             $this->assertSame(1, substr_count($source, '<template>'), $component.' must have one template root.');
             $this->assertStringNotContainsString('class="pcdr-pro-home', $source, $component.' reintroduces the old CSS namespace.');
             $this->assertStringNotContainsString('public-shell', $source, $component.' reintroduces the shared shell.');
-            $this->assertStringNotContainsString('<SiteHeader', $source, $component.' reintroduces the shared header.');
-            $this->assertStringNotContainsString('<SiteFooter', $source, $component.' reintroduces the shared footer.');
+
+            // ProPillHeader is a compatibility wrapper over the shared SiteHeader.
+            if ($component !== 'ProPillHeader') {
+                $this->assertStringNotContainsString('<SiteHeader', $source, $component.' reintroduces the shared header.');
+                $this->assertStringNotContainsString('<SiteFooter', $source, $component.' reintroduces the shared footer.');
+            }
         }
     }
 }

@@ -22,9 +22,11 @@ class Program extends Model
 
     protected $fillable = [
         'strategic_pillar_id',
+        'cover_media_id',
         'status',
         'published_at',
         'display_order',
+        'is_featured',
     ];
 
     protected function casts(): array
@@ -34,7 +36,14 @@ class Program extends Model
             'published_at' => 'datetime',
             'display_order' => 'integer',
             'strategic_pillar_id' => 'integer',
+            'cover_media_id' => 'integer',
+            'is_featured' => 'boolean',
         ];
+    }
+
+    public function cover(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'cover_media_id');
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder

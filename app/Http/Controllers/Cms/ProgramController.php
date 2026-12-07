@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Cms;
 
 use App\Enums\ContentStatus;
 use App\Http\Requests\Cms\ProgramRequest;
+use App\Models\HomepageSection;
 use App\Models\Program;
 use App\Models\StrategicPillar;
 use App\Services\CmsAccess;
@@ -35,7 +36,13 @@ final class ProgramController extends ContentController
     protected string $foreignKey = 'program_id';
 
     /** @var list<string> */
-    protected array $translationFields = ['title', 'slug', 'summary'];
+    protected array $translationFields = [
+        'title', 'slug', 'summary', 'objectives', 'target_groups',
+        'activities', 'expected_results', 'seo_title', 'seo_description',
+    ];
+
+    /** @var list<string> */
+    protected array $extraFillable = ['strategic_pillar_id', 'cover_media_id', 'is_featured'];
 
     /** @return class-string<ProgramRequest> */
     protected function validationRequestClass(): ?string
@@ -45,7 +52,7 @@ final class ProgramController extends ContentController
 
     protected function usesMediaOptions(): bool
     {
-        return false;
+        return true;
     }
 
     /** @param array<string, mixed> $data @return array<string, mixed> */
@@ -121,6 +128,7 @@ final class ProgramController extends ContentController
                 foreach (array_values($ids) as $index => $id) {
                     Program::query()->whereKey($id)->update(['display_order' => $index + 1]);
                 }
+
                 return;
             }
 
@@ -159,7 +167,7 @@ final class ProgramController extends ContentController
             ? $requestedStatus
             : 'all';
 
-        $query = Program::query()->with(['translations', 'strategicPillar.translations']);
+        $query = Program::query()->with(['translations', 'strategicPillar.translations', 'cover.translations']);
 
         if ($search !== '') {
             $query->search($search);
@@ -173,7 +181,7 @@ final class ProgramController extends ContentController
         $access = app(CmsAccess::class);
         $user = $request->user();
 
-        $section = \App\Models\HomepageSection::query()->where('key', 'programs')->with('translations')->first();
+        $section = HomepageSection::query()->where('key', 'programs')->with('translations')->first();
 
         return Inertia::render('Cms/Programs/Index', [
             'resource' => $this->resource,
@@ -206,6 +214,8 @@ final class ProgramController extends ContentController
                     'description' => Str::limit(strip_tags((string) ($item->t('summary', $locale) ?: $item->t('summary'))), 160),
                     'status' => ContentStatus::valueOf($item->status),
                     'locales' => $item->availableLocales(),
+                    'isFeatured' => (bool) $item->is_featured,
+                    'coverUrl' => $item->cover?->url(),
                     'strategicPillar' => $item->strategicPillar?->t('title', $locale) ?: $item->strategicPillar?->t('title'),
                     'updatedAt' => $item->updated_at?->toDateString(),
                 ];
@@ -238,10 +248,10 @@ final class ProgramController extends ContentController
     {
         $this->authorizeCms($this->resource.'.create');
 
-        return Inertia::render('Cms/Programs/Edit', $this->formPayload($locale, new Program()));
+        return Inertia::render('Cms/Programs/Edit', $this->formPayload($locale, new Program));
     }
 
-    public function edit(string $locale, string $content): Response
+    public function edit(string $locale, int|string $content): Response
     {
         $this->authorizeCms($this->resource.'.view');
 
@@ -266,15 +276,11 @@ final class ProgramController extends ContentController
                 'status' => ContentStatus::valueOf($program->status ?? ContentStatus::Draft),
                 'display_order' => (int) ($program->display_order ?? 0),
                 'strategic_pillar_id' => $program->strategic_pillar_id,
+                'cover_media_id' => $program->cover_media_id,
+                'is_featured' => (bool) $program->is_featured,
                 'translations' => [
-                    'ar' => [
-                        'title' => $program->translate('ar')?->title ?? '',
-                        'summary' => $program->translate('ar')?->summary ?? '',
-                    ],
-                    'en' => [
-                        'title' => $program->translate('en')?->title ?? '',
-                        'summary' => $program->translate('en')?->summary ?? '',
-                    ],
+                    'ar' => $this->translationPayload($program, 'ar'),
+                    'en' => $this->translationPayload($program, 'en'),
                 ],
             ],
             'strategicPillars' => StrategicPillar::query()->with('translations')->orderBy('display_order')->orderBy('id')->get()
@@ -282,6 +288,7 @@ final class ProgramController extends ContentController
                     'id' => $pillar->getKey(),
                     'title' => $pillar->t('title', $locale) ?: $pillar->t('title'),
                 ])->values()->all(),
+            'media' => $this->mediaOptions(),
             'can' => [
                 'create' => $user !== null && $access->allows($user, 'programs.create'),
                 'update' => $user !== null && $access->allows($user, 'programs.update'),
@@ -289,6 +296,19 @@ final class ProgramController extends ContentController
                 'publish' => $user !== null && $access->allows($user, 'programs.publish'),
             ],
         ];
+    }
+
+    /** @return array<string, string> */
+    private function translationPayload(Program $program, string $locale): array
+    {
+        $translation = $program->translate($locale);
+
+        $payload = [];
+        foreach ($this->translationFields as $field) {
+            $payload[$field] = (string) ($translation?->getAttribute($field) ?? '');
+        }
+
+        return $payload;
     }
 
     private function makeSlug(string $title, string $locale, int|string|null $ignoreId = null): string
@@ -305,6 +325,7 @@ final class ProgramController extends ContentController
             ->exists()) {
             $slug = $base.'-'.$n++;
         }
+
         return $slug;
     }
 }

@@ -66,10 +66,10 @@ final class PublicPagesTest extends TestCase
         }
     }
 
-    public function test_removed_program_pages_return_not_found(): void
+    public function test_program_pages_are_available(): void
     {
-        $this->get('/en/programs')->assertNotFound();
-        $this->get('/ar/programs')->assertNotFound();
+        $this->get('/en/programs')->assertOk();
+        $this->get('/ar/programs')->assertOk();
     }
 
     public function test_projects_page_lists_published_projects_and_hides_drafts_and_restricted_media(): void

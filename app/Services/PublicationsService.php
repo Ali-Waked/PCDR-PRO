@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\FundingOpportunity;
 use App\Models\HumanitarianIndicator;
+use App\Models\MapLayer;
 use App\Models\Publication;
 use App\Support\RichText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -112,6 +114,109 @@ final class PublicationsService
             'coverAlt' => $cover?->translate($locale)?->alt_text ?: $t?->title,
             'fileUrl' => $file?->url(),
             'fileName' => $file?->original_name,
+        ];
+    }
+
+    /**
+     * Approved public map layers. Layers are only returned when published,
+     * marked public, and carrying decodable GeoJSON. Raw or unapproved
+     * geographic data is never exposed.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function mapLayers(string $locale, int $limit = 6): array
+    {
+        return MapLayer::query()
+            ->with('translations')
+            ->publiclyVisible()
+            ->orderBy('display_order')
+            ->orderByDesc('as_of_date')
+            ->limit($limit)
+            ->get()
+            ->map(function (MapLayer $layer) use ($locale): array {
+                $translation = $layer->translate($locale);
+                $geojson = is_string($layer->geojson) ? json_decode($layer->geojson, true) : null;
+
+                return [
+                    'id' => $layer->id,
+                    'title' => $translation?->title,
+                    'slug' => $translation?->slug,
+                    'description' => $translation?->description,
+                    'layerType' => $layer->layer_type,
+                    'geojson' => is_array($geojson) ? $geojson : null,
+                    'sourceName' => $layer->source_name,
+                    'sourceUrl' => $layer->source_url,
+                    'asOfDate' => $layer->as_of_date?->toDateString(),
+                ];
+            })
+            ->filter(fn (array $item): bool => filled($item['title']) && $item['geojson'] !== null)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Published funding and partnership opportunities approved for the public.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function fundingOpportunities(string $locale, int $limit = 8): array
+    {
+        return FundingOpportunity::query()
+            ->with('translations')
+            ->publiclyVisible()
+            ->orderBy('display_order')
+            ->orderByRaw('CASE WHEN deadline IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('deadline')
+            ->limit($limit)
+            ->get()
+            ->map(fn (FundingOpportunity $opportunity): array => $this->serializeFunding($opportunity, $locale))
+            ->filter(fn (array $item): bool => filled($item['title']))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    public function fundingDetail(string $locale, string $slug): ?array
+    {
+        $opportunity = FundingOpportunity::query()
+            ->with('translations')
+            ->publiclyVisible()
+            ->whereHas('translations', fn (Builder $query) => $query
+                ->where('locale', $locale)
+                ->where('slug', $slug))
+            ->first();
+
+        return $opportunity === null ? null : $this->serializeFunding($opportunity, $locale, true);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function serializeFunding(FundingOpportunity $opportunity, string $locale, bool $full = false): array
+    {
+        $translation = $opportunity->translate($locale);
+
+        return [
+            'id' => $opportunity->id,
+            'category' => $opportunity->category,
+            'title' => $translation?->title,
+            'slug' => $translation?->slug,
+            'summary' => $translation?->summary,
+            'description' => $full ? $translation?->description : null,
+            'eligibility' => $full ? $translation?->eligibility : null,
+            'howToApply' => $full ? $translation?->how_to_apply : null,
+            'deadline' => $opportunity->deadline?->toDateString(),
+            'geographicScope' => $opportunity->geographic_scope,
+            'donorName' => $opportunity->donor_name,
+            'amountLabel' => $opportunity->amount_label,
+            'currency' => $opportunity->currency,
+            'referenceCode' => $opportunity->reference_code,
+            'isOpen' => $opportunity->isOpen(),
+            'url' => filled($translation?->slug)
+                ? route('public.funding.show', ['locale' => $locale, 'slug' => $translation->slug])
+                : null,
         ];
     }
 

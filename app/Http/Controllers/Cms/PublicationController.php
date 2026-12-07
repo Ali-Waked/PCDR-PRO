@@ -7,6 +7,9 @@ namespace App\Http\Controllers\Cms;
 use App\Enums\ContentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Publication;
+use App\Services\CmsAccess;
+use App\Services\HomepageService;
+use App\Services\PublicContentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -18,6 +21,8 @@ final class PublicationController extends Controller
 {
     public function index(Request $request): Response
     {
+        $this->authorizeAction('view');
+
         $locale = app()->getLocale();
         $items = Publication::query()
             ->with(['translations', 'file', 'cover'])
@@ -47,6 +52,8 @@ final class PublicationController extends Controller
 
     public function create(): Response
     {
+        $this->authorizeAction('create');
+
         return Inertia::render('Cms/Publications/Form', [
             'publication' => null,
             'types' => $this->typeOptions(),
@@ -56,11 +63,14 @@ final class PublicationController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->authorizeAction('create');
         $data = $this->validated($request);
+        $this->authorizeStatusChange(null, (string) $data['status']);
         $publication = new Publication;
         $this->fill($publication, $data, $request);
         $publication->save();
         $this->syncTranslations($publication, $data);
+        $this->flushPublicContent();
 
         return redirect()->route('cms.publications.index', ['locale' => app()->getLocale()])
             ->with('success', 'Publication saved.');
@@ -68,6 +78,7 @@ final class PublicationController extends Controller
 
     public function edit(Publication $publication): Response
     {
+        $this->authorizeAction('view');
         $publication->load('translations');
 
         return Inertia::render('Cms/Publications/Form', [
@@ -102,10 +113,13 @@ final class PublicationController extends Controller
 
     public function update(Request $request, Publication $publication): RedirectResponse
     {
+        $this->authorizeAction('update');
         $data = $this->validated($request);
+        $this->authorizeStatusChange($publication, (string) $data['status']);
         $this->fill($publication, $data, $request);
         $publication->save();
         $this->syncTranslations($publication, $data);
+        $this->flushPublicContent();
 
         return redirect()->route('cms.publications.index', ['locale' => app()->getLocale()])
             ->with('success', 'Publication updated.');
@@ -113,7 +127,9 @@ final class PublicationController extends Controller
 
     public function destroy(Publication $publication): RedirectResponse
     {
+        $this->authorizeAction('delete');
         $publication->delete();
+        $this->flushPublicContent();
 
         return redirect()->route('cms.publications.index', ['locale' => app()->getLocale()])
             ->with('success', 'Publication deleted.');
@@ -124,13 +140,50 @@ final class PublicationController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(ContentStatus::values())],
         ]);
-        $publication->status = $validated['status'];
+
+        $current = ContentStatus::valueOf($publication->status);
+        $target = (string) $validated['status'];
+
+        if ($target !== $current) {
+            $this->authorizeAction($target === ContentStatus::Published->value ? 'publish' : 'unpublish');
+        }
+
+        $publication->status = $target;
         if ($publication->status === ContentStatus::Published && $publication->published_at === null) {
             $publication->published_at = now();
         }
+        if ($publication->status !== ContentStatus::Published) {
+            $publication->published_at = null;
+        }
         $publication->save();
+        $this->flushPublicContent();
 
         return back()->with('success', 'Status updated.');
+    }
+
+    private function authorizeAction(string $action): void
+    {
+        abort_unless(
+            auth()->check() && app(CmsAccess::class)->allows(auth()->user(), 'publications.'.$action),
+            403,
+        );
+    }
+
+    private function flushPublicContent(): void
+    {
+        app(HomepageService::class)->flush();
+        app(PublicContentService::class)->flush();
+    }
+
+    private function authorizeStatusChange(?Publication $publication, string $target): void
+    {
+        $current = $publication === null ? ContentStatus::Draft->value : ContentStatus::valueOf($publication->status);
+
+        if ($target === $current) {
+            return;
+        }
+
+        $this->authorizeAction($target === ContentStatus::Published->value ? 'publish' : 'unpublish');
     }
 
     /**

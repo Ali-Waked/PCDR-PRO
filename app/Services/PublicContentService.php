@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Article;
+use App\Models\HomepageSection;
+use App\Models\HomepageSectionItem;
 use App\Models\Media;
 use App\Models\StrategicPillar;
 use App\Models\WebsiteOrganization;
@@ -305,6 +307,14 @@ final class PublicContentService
     }
 
     /**
+     * Flush cached public content fragments managed by this service.
+     */
+    public function flush(array $locales = ['ar', 'en']): void
+    {
+        self::forgetGoalsCache($locales);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function serializeArticle(Article $article, string $locale): array
@@ -425,7 +435,7 @@ final class PublicContentService
     private function publishedPrinciples(string $locale): array
     {
         return Cache::remember("public.principles.{$locale}", 3600, function () use ($locale): array {
-            $sectionIds = \App\Models\HomepageSection::query()
+            $sectionIds = HomepageSection::query()
                 ->whereIn('key', ['about', 'vision_mission'])
                 ->where('is_enabled', true)
                 ->where('status', 'published')
@@ -435,44 +445,44 @@ final class PublicContentService
                 return [];
             }
 
-            return \App\Models\HomepageSectionItem::query()
+            return HomepageSectionItem::query()
                 ->whereIn('homepage_section_id', $sectionIds->all())
                 ->where('item_key', 'like', 'value-%')
                 ->with('translations')
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get()
-                ->filter(static fn (\App\Models\HomepageSectionItem $item): bool => $item->isEligibleNow())
-                ->map(function (\App\Models\HomepageSectionItem $item) use ($locale): array {
-                $preferred = $item->translations->firstWhere('locale', $locale);
-                $fallbackLocale = null;
-                $title = trim((string) ($preferred?->title ?? $preferred?->label ?? ''));
-                $body = trim((string) ($preferred?->body ?? $preferred?->display_value ?? ''));
+                ->filter(static fn (HomepageSectionItem $item): bool => $item->isEligibleNow())
+                ->map(function (HomepageSectionItem $item) use ($locale): array {
+                    $preferred = $item->translations->firstWhere('locale', $locale);
+                    $fallbackLocale = null;
+                    $title = trim((string) ($preferred?->title ?? $preferred?->label ?? ''));
+                    $body = trim((string) ($preferred?->body ?? $preferred?->display_value ?? ''));
 
-                if ($title === '') {
-                    foreach (array_values(array_diff((array) config('website.locales', ['ar', 'en']), [$locale])) as $alt) {
-                        $altTranslation = $item->translations->firstWhere('locale', (string) $alt);
-                        $altTitle = trim((string) ($altTranslation?->title ?? $altTranslation?->label ?? ''));
-                        if ($altTitle !== '') {
-                            $title = $altTitle;
-                            $body = $body !== '' ? $body : trim((string) ($altTranslation?->body ?? $altTranslation?->display_value ?? ''));
-                            $fallbackLocale = (string) $alt;
-                            break;
+                    if ($title === '') {
+                        foreach (array_values(array_diff((array) config('website.locales', ['ar', 'en']), [$locale])) as $alt) {
+                            $altTranslation = $item->translations->firstWhere('locale', (string) $alt);
+                            $altTitle = trim((string) ($altTranslation?->title ?? $altTranslation?->label ?? ''));
+                            if ($altTitle !== '') {
+                                $title = $altTitle;
+                                $body = $body !== '' ? $body : trim((string) ($altTranslation?->body ?? $altTranslation?->display_value ?? ''));
+                                $fallbackLocale = (string) $alt;
+                                break;
+                            }
                         }
                     }
-                }
 
-                return [
-                    'id' => (int) $item->id,
-                    'key' => (string) $item->item_key,
-                    'title' => $title,
-                    'body' => $body !== '' ? $body : null,
-                    'fallbackLocale' => $fallbackLocale,
-                ];
-            })
-            ->filter(static fn (array $item): bool => $item['title'] !== '')
-            ->values()
-            ->all();
+                    return [
+                        'id' => (int) $item->id,
+                        'key' => (string) $item->item_key,
+                        'title' => $title,
+                        'body' => $body !== '' ? $body : null,
+                        'fallbackLocale' => $fallbackLocale,
+                    ];
+                })
+                ->filter(static fn (array $item): bool => $item['title'] !== '')
+                ->values()
+                ->all();
         });
     }
 

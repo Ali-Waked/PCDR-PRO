@@ -17,7 +17,6 @@ final class RemovedPublicRoutesTest extends TestCase
 
     private const REMOVED_GET_PATHS = [
         'strategic-areas', 'strategic-areas/health',
-        'programs', 'programs/relief',
         'publications', 'publications/report', 'publications/report/download',
         'transparency', 'partnerships', 'get-involved', 'pages/institutional',
     ];
@@ -25,7 +24,7 @@ final class RemovedPublicRoutesTest extends TestCase
     private const REMOVED_ROUTE_NAMES = [
         'public.about.focus', 'public.inquiry.contact', 'public.inquiry.volunteer', 'public.involve',
         'public.page',
-        'public.partnerships', 'public.programs.index', 'public.programs.show',
+        'public.partnerships',
         'public.publications.download', 'public.publications.index',
         'public.publications.show', 'public.pillars.index', 'public.pillars.show',
         'public.transparency',
@@ -95,8 +94,8 @@ final class RemovedPublicRoutesTest extends TestCase
     public function test_removed_public_controllers_and_frontend_stack_are_absent(): void
     {
         foreach ([
-            'PillarController', 'ProgramController', 'NewsController',
-            'PublicationController', 'StaticPageController', 'PageController',
+            'PillarController', 'NewsController',
+            'StaticPageController', 'PageController',
         ] as $controller) {
             $this->assertFalse(File::exists(app_path('Http/Controllers/Public/'.$controller.'.php')));
         }
@@ -106,7 +105,7 @@ final class RemovedPublicRoutesTest extends TestCase
         foreach ([
             'resources/css/public-site.css', 'resources/css/complaints-box.css',
             'resources/js/Layouts/PublicLayout.vue', 'resources/js/Components/Public/SiteFooter.vue',
-            'resources/js/Pages/Public/News/Index.vue', 'resources/js/Pages/Public/Programs/Index.vue',
+            'resources/js/Pages/Public/News/Index.vue',
             'resources/js/Pages/Public/Pillars/Index.vue', 'resources/js/Pages/Public/Publications/Index.vue',
             'resources/js/composables/usePublicNavigation.js', 'resources/js/Support/complaintsEmail.js',
         ] as $relativePath) {

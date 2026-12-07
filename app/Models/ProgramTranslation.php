@@ -18,6 +18,12 @@ class ProgramTranslation extends Model
         'slug',
         'title',
         'summary',
+        'objectives',
+        'target_groups',
+        'activities',
+        'expected_results',
+        'seo_title',
+        'seo_description',
     ];
 
     public function program(): BelongsTo

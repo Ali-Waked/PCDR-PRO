@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public;
 
 use App\Models\Article;
+use App\Models\FundingOpportunity;
+use App\Models\Program;
 use App\Models\Project;
 use App\Models\Publication;
+use App\Models\VolunteerOpportunity;
 use App\Services\BoardQueryService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Response;
@@ -33,6 +36,7 @@ final class SitemapController
             'news',
             'reports',
             'information-center',
+            'funding-opportunities',
             'success-stories',
             'media',
             'media/news',
@@ -59,7 +63,10 @@ final class SitemapController
         // Published content details (localized slugs).
         $this->appendTranslatedModel($entries, $locales, Article::class, 'article_id', 'news');
         $this->appendTranslatedModel($entries, $locales, Project::class, 'project_id', 'projects');
+        $this->appendTranslatedModel($entries, $locales, Program::class, 'program_id', 'programs');
         $this->appendTranslatedModel($entries, $locales, Publication::class, 'publication_id', 'reports');
+        $this->appendTranslatedModel($entries, $locales, FundingOpportunity::class, 'funding_opportunity_id', 'funding-opportunities');
+        $this->appendTranslatedModel($entries, $locales, VolunteerOpportunity::class, 'volunteer_opportunity_id', 'participate');
 
         foreach ($this->boards->sitemapEntries() as $entry) {
             $alternates = '';
@@ -85,7 +92,8 @@ final class SitemapController
     private function appendTranslatedModel(array &$entries, array $locales, string $model, string $foreignKey, string $path): void
     {
         $query = $model::query()->published()->with('translations');
-        if ($model === Publication::class) {
+
+        if (in_array($model, [Publication::class, FundingOpportunity::class, VolunteerOpportunity::class], true)) {
             $query->where('is_public', true);
         }
 

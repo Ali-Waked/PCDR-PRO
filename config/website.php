@@ -11,7 +11,7 @@ declare(strict_types=1);
 return [
     'name' => [
         'ar' => 'جمعية العمل التشاركي في الأزمات والكوارث',
-        'en' => 'The Association for Collaborative Action in Crises and Disasters',
+        'en' => 'Participatory Community for Disaster Response',
     ],
 
     'short_name' => [

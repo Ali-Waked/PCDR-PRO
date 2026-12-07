@@ -8,6 +8,7 @@ const props = defineProps({
     pageTitle: { type: String, default: '' },
     record: { type: Object, required: true },
     strategicPillars: { type: Array, default: () => [] },
+    media: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({}) },
 })
 
@@ -15,14 +16,31 @@ const { locale, localPath } = useI18n()
 const isAr = computed(() => locale.value === 'ar')
 const t = (ar, en) => (isAr.value ? ar : en)
 const isEdit = computed(() => !!props.record?.id)
+const isPublished = computed(() => form.status === 'published')
+
+function translation(code) {
+    return {
+        title: props.record.translations?.[code]?.title || '',
+        slug: props.record.translations?.[code]?.slug || '',
+        summary: props.record.translations?.[code]?.summary || '',
+        objectives: props.record.translations?.[code]?.objectives || '',
+        target_groups: props.record.translations?.[code]?.target_groups || '',
+        activities: props.record.translations?.[code]?.activities || '',
+        expected_results: props.record.translations?.[code]?.expected_results || '',
+        seo_title: props.record.translations?.[code]?.seo_title || '',
+        seo_description: props.record.translations?.[code]?.seo_description || '',
+    }
+}
 
 const form = useForm({
     status: props.record.status || 'draft',
     display_order: props.record.display_order ?? 0,
     strategic_pillar_id: props.record.strategic_pillar_id ?? '',
+    cover_media_id: props.record.cover_media_id ?? '',
+    is_featured: !!props.record.is_featured,
     translations: {
-        ar: { title: props.record.translations?.ar?.title || '', summary: props.record.translations?.ar?.summary || '' },
-        en: { title: props.record.translations?.en?.title || '', summary: props.record.translations?.en?.summary || '' },
+        ar: translation('ar'),
+        en: translation('en'),
     },
 })
 
@@ -30,6 +48,7 @@ function submit() {
     const payload = {
         ...form.data(),
         strategic_pillar_id: form.strategic_pillar_id === '' ? null : form.strategic_pillar_id,
+        cover_media_id: form.cover_media_id === '' ? null : form.cover_media_id,
     }
     if (isEdit.value) {
         form.transform(() => payload).put(localPath(`cms/programs/${props.record.id}`))
@@ -68,34 +87,71 @@ function submit() {
                                 <option v-for="pillar in strategicPillars" :key="pillar.id" :value="pillar.id">{{ pillar.title }}</option>
                             </select>
                         </label>
+                        <label class="pc-field">
+                            <span>{{ t('صورة الغلاف','Cover image') }}</span>
+                            <select v-model="form.cover_media_id" class="pc-input">
+                                <option value="">{{ t('بدون صورة','No image') }}</option>
+                                <option v-for="asset in media" :key="asset.id" :value="asset.id">{{ asset.name }}</option>
+                            </select>
+                        </label>
+                        <label class="pc-field" style="align-self:end">
+                            <span style="display:flex;align-items:center;gap:.5rem">
+                                <input v-model="form.is_featured" type="checkbox">
+                                {{ t('برنامج مميز','Featured program') }}
+                            </span>
+                        </label>
                     </div>
 
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
-                        <fieldset class="pc-fieldset" style="border:1px solid var(--pcdr-id-form-border,#d8e3ee);border-radius:12px;padding:14px">
-                            <legend style="padding:0 6px;font-weight:700">{{ t('العربية','Arabic') }}</legend>
-                            <label class="pc-field" style="display:grid;gap:6px;margin-bottom:10px">
-                                <span>{{ t('العنوان (عربي)','Title (AR)') }}</span>
-                                <input v-model="form.translations.ar.title" class="pc-input" type="text" required>
-                                <small v-if="form.errors['translations.ar.title']" class="pc-error">{{ form.errors['translations.ar.title'] }}</small>
-                            </label>
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('الوصف المختصر (عربي)','Short description (AR)') }}</span>
-                                <textarea v-model="form.translations.ar.summary" class="pc-input" rows="4" maxlength="500"></textarea>
-                            </label>
-                        </fieldset>
+                    <p v-if="isPublished" class="pc-hint" style="margin:0;color:#6b7280;font-size:.85rem">
+                        {{ t('سيظهر البرنامج للعامة بعد الحفظ. تأكد من اعتماد المحتوى قبل النشر.', 'The program becomes publicly visible after saving. Confirm the content is approved before publishing.') }}
+                    </p>
 
-                        <fieldset class="pc-fieldset" style="border:1px solid var(--pcdr-id-form-border,#d8e3ee);border-radius:12px;padding:14px">
-                            <legend style="padding:0 6px;font-weight:700">{{ t('English','English') }}</legend>
-                            <label class="pc-field" style="display:grid;gap:6px;margin-bottom:10px">
-                                <span>{{ t('Title (EN)','Title (EN)') }}</span>
-                                <input v-model="form.translations.en.title" class="pc-input" type="text" required>
-                                <small v-if="form.errors['translations.en.title']" class="pc-error">{{ form.errors['translations.en.title'] }}</small>
+                    <div v-for="code in ['ar', 'en']" :key="code" style="display:grid;gap:12px;border:1px solid var(--pcdr-id-form-border,#d8e3ee);border-radius:12px;padding:14px">
+                        <h3 style="margin:0;font-weight:700">{{ code === 'ar' ? t('المحتوى العربي','Arabic content') : t('المحتوى الإنجليزي','English content') }}</h3>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+                            <label class="pc-field" style="display:grid;gap:6px">
+                                <span>{{ t('العنوان','Title') }} *</span>
+                                <input v-model="form.translations[code].title" class="pc-input" type="text" :required="code === 'ar'">
+                                <small v-if="form.errors[`translations.${code}.title`]" class="pc-error">{{ form.errors[`translations.${code}.title`] }}</small>
                             </label>
                             <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('Short description (EN)','Short description (EN)') }}</span>
-                                <textarea v-model="form.translations.en.summary" class="pc-input" rows="4" maxlength="500"></textarea>
+                                <span>{{ t('الرابط اللطيف','Slug') }}</span>
+                                <input v-model="form.translations[code].slug" class="pc-input" type="text" dir="ltr">
+                                <small v-if="form.errors[`translations.${code}.slug`]" class="pc-error">{{ form.errors[`translations.${code}.slug`] }}</small>
                             </label>
-                        </fieldset>
+                        </div>
+                        <label class="pc-field" style="display:grid;gap:6px">
+                            <span>{{ t('الوصف المختصر','Short description') }}</span>
+                            <textarea v-model="form.translations[code].summary" class="pc-input" rows="3" maxlength="1000"></textarea>
+                        </label>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+                            <label class="pc-field" style="display:grid;gap:6px">
+                                <span>{{ t('الأهداف','Objectives') }}</span>
+                                <textarea v-model="form.translations[code].objectives" class="pc-input" rows="4"></textarea>
+                            </label>
+                            <label class="pc-field" style="display:grid;gap:6px">
+                                <span>{{ t('الفئات المستهدفة','Target groups') }}</span>
+                                <textarea v-model="form.translations[code].target_groups" class="pc-input" rows="4"></textarea>
+                            </label>
+                            <label class="pc-field" style="display:grid;gap:6px">
+                                <span>{{ t('الأنشطة','Activities') }}</span>
+                                <textarea v-model="form.translations[code].activities" class="pc-input" rows="4"></textarea>
+                            </label>
+                            <label class="pc-field" style="display:grid;gap:6px">
+                                <span>{{ t('النتائج المتوقعة','Expected results') }}</span>
+                                <textarea v-model="form.translations[code].expected_results" class="pc-input" rows="4"></textarea>
+                            </label>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+                            <label class="pc-field" style="display:grid;gap:6px">
+                                <span>{{ t('عنوان SEO','SEO title') }}</span>
+                                <input v-model="form.translations[code].seo_title" class="pc-input" type="text" maxlength="255">
+                            </label>
+                            <label class="pc-field" style="display:grid;gap:6px">
+                                <span>{{ t('وصف SEO','SEO description') }}</span>
+                                <input v-model="form.translations[code].seo_description" class="pc-input" type="text" maxlength="500">
+                            </label>
+                        </div>
                     </div>
 
                     <div style="display:flex;gap:10px;flex-wrap:wrap">

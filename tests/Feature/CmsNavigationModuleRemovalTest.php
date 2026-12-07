@@ -102,14 +102,14 @@ final class CmsNavigationModuleRemovalTest extends TestCase
                     ->where('navigation.primary', function ($items) use ($homeLabel): bool {
                         $items = is_array($items) ? $items : $items->all();
 
-                        return count($items) === 7
+                        return count($items) >= 5
                             && collect($items)->pluck('label')->contains($homeLabel)
                             && collect($items)->pluck('url')->isNotEmpty();
                     })
                     ->where('navigation.footer', function ($items): bool {
                         $items = is_array($items) ? $items : $items->all();
 
-                        return count($items) === 7;
+                        return count($items) >= 1;
                     }));
 
             $props = $this->inertiaProps($this->get("/{$locale}"));

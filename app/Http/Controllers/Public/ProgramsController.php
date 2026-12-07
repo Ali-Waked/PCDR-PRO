@@ -15,22 +15,12 @@ final class ProgramsController extends PublicController
         $this->assertPageVisible('programs');
 
         $items = Program::query()
-            ->with(['translations', 'strategicPillar.translations'])
+            ->with(['translations', 'strategicPillar.translations', 'cover.translations'])
             ->published()
             ->orderBy('display_order')
             ->orderByDesc('published_at')
             ->get()
-            ->map(function (Program $program) use ($locale): array {
-                $t = $program->translate($locale);
-
-                return [
-                    'id' => $program->id,
-                    'title' => $t?->title,
-                    'summary' => $t?->summary,
-                    'pillar' => $program->strategicPillar?->translate($locale)?->title,
-                    'url' => null,
-                ];
-            })
+            ->map(fn (Program $program): array => $this->serialize($program, $locale))
             ->filter(fn (array $item): bool => filled($item['title']))
             ->values()
             ->all();
@@ -52,5 +42,69 @@ final class ProgramsController extends PublicController
                 "{$locale}/programs",
             ),
         ]);
+    }
+
+    public function show(string $locale, string $program): Response
+    {
+        $this->assertPageVisible('programs');
+
+        $record = Program::query()
+            ->with(['translations', 'strategicPillar.translations', 'cover.translations'])
+            ->published()
+            ->where(function ($query) use ($program, $locale): void {
+                $query->whereKey($program)
+                    ->orWhereHas('translations', fn ($translationQuery) => $translationQuery
+                        ->where('locale', $locale)
+                        ->where('slug', $program));
+            })
+            ->first();
+
+        abort_if($record === null, 404);
+
+        $item = $this->serialize($record, $locale, true);
+        abort_if(blank($item['title']), 404);
+
+        return Inertia::render('Public/Programs/Show', [
+            'record' => $item,
+            'meta' => $this->pageSeo(
+                $locale,
+                'programs',
+                (string) $item['title'],
+                $item['summary'] ?: $item['title'],
+                "{$locale}/programs/{$program}",
+                $record->cover,
+            ),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serialize(Program $program, string $locale, bool $full = false): array
+    {
+        $translation = $program->translate($locale);
+        $cover = $program->cover;
+
+        return [
+            'id' => $program->getKey(),
+            'title' => $translation?->title,
+            'slug' => $translation?->slug,
+            'summary' => $translation?->summary,
+            'objectives' => $translation?->objectives,
+            'targetGroups' => $translation?->target_groups,
+            'activities' => $translation?->activities,
+            'expectedResults' => $translation?->expected_results,
+            'pillar' => $program->strategicPillar?->translate($locale)?->title,
+            'isFeatured' => (bool) $program->is_featured,
+            'coverUrl' => $cover?->url(),
+            'coverAlt' => $cover?->translate($locale)?->alt_text ?: $translation?->title,
+            'url' => filled($translation?->slug)
+                ? route('public.programs.show', ['locale' => $locale, 'program' => $translation->slug])
+                : null,
+            'seo' => $full ? [
+                'title' => $translation?->seo_title,
+                'description' => $translation?->seo_description,
+            ] : null,
+        ];
     }
 }

@@ -312,10 +312,7 @@ final class HomepageBackendIntegrationTest extends TestCase
         $settings = WebsiteSetting::query()->get()->keyBy('key');
         $this->assertCount(count(SiteSettingsCatalog::keys()), $settings);
 
-        $this->assertSame(
-            'جمعية العمل التشاركي في الأزمات والكوارث الخيرية – قطاع غزة',
-            $settings->get('organization.name')?->t('value', 'ar'),
-        );
+        $this->assertSame(config('website.name.ar'), $settings->get('organization.name')?->t('value', 'ar'));
         $this->assertSame(config('website.name.en'), $settings->get('organization.name')?->t('value', 'en'));
         $this->assertSame(
             '/assets/pcdr-homepage/logo/pcdr-logo.png',

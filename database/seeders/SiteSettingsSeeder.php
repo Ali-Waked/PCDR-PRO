@@ -27,7 +27,7 @@ final class SiteSettingsSeeder extends Seeder
             'type' => 'text',
             'localized' => true,
             'value' => [
-                'ar' => 'جمعية العمل التشاركي في الأزمات والكوارث الخيرية – قطاع غزة',
+                'ar' => 'جمعية العمل التشاركي في الأزمات والكوارث',
                 'en' => 'Participatory Community for Disaster Response',
             ],
         ],
