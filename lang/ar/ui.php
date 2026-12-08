@@ -810,6 +810,8 @@ return [
         'complaint_submitted_preview' => 'شكوى سرية جديدة بانتظار المراجعة.',
         'complaint_status_title' => 'تم تحديث حالة الشكوى',
         'complaint_status_preview' => 'انتقلت شكوى تتابعها إلى حالة جديدة.',
+        'volunteer_application_received_title' => 'طلب تطوع جديد',
+        'volunteer_application_received_preview' => 'تم استلام طلب تطوع جديد ويحتاج إلى مراجعة.',
         'content_review_title' => 'محتوى جاهز للمراجعة التقنية',
         'content_review_preview' => 'تم إرسال عنصر للمراجعة التقنية.',
         'content_published_title' => 'تم نشر المحتوى',

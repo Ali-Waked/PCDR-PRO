@@ -358,8 +358,10 @@ Route::prefix('{locale}')
                     Route::post('/map-layers/{record}/status', [CmsMapLayerController::class, 'status'])->name('map-layers.status');
                 });
 
+                // Funding opportunities CMS is consolidated into Partner Directory (nav removed).
+                // Legacy routes remain functional for backward compatibility/bookmarks; index redirects.
                 Route::middleware('cms:funding_opportunities.view')->group(function (): void {
-                    Route::get('/funding-opportunities', [CmsFundingOpportunityController::class, 'index'])->name('funding-opportunities.index');
+                    Route::get('/funding-opportunities', fn (string $locale) => redirect()->route('cms.partner-directory.index', ['locale' => $locale]))->name('funding-opportunities.index');
                     Route::get('/funding-opportunities/create', [CmsFundingOpportunityController::class, 'create'])->name('funding-opportunities.create');
                     Route::post('/funding-opportunities', [CmsFundingOpportunityController::class, 'store'])->name('funding-opportunities.store');
                     Route::get('/funding-opportunities/{record}/edit', [CmsFundingOpportunityController::class, 'edit'])->name('funding-opportunities.edit');
@@ -378,8 +380,9 @@ Route::prefix('{locale}')
                     Route::post('/volunteer-opportunities/{record}/status', [CmsVolunteerOpportunityController::class, 'status'])->name('volunteer-opportunities.status');
                 });
 
+                // Volunteer applications are unified into the Inquiries CMS UI.
                 Route::middleware('cms:volunteer_applications.view')->group(function (): void {
-                    Route::get('/volunteer-applications', [CmsVolunteerApplicationController::class, 'index'])->name('volunteer-applications.index');
+                    Route::get('/volunteer-applications', fn (string $locale) => redirect()->route('cms.inquiries.index', ['locale' => $locale, 'type' => 'volunteer_applications']))->name('volunteer-applications.index');
                     Route::get('/volunteer-applications/{application}', [CmsVolunteerApplicationController::class, 'show'])->name('volunteer-applications.show');
                     Route::patch('/volunteer-applications/{application}', [CmsVolunteerApplicationController::class, 'update'])->name('volunteer-applications.update');
                     Route::delete('/volunteer-applications/{application}', [CmsVolunteerApplicationController::class, 'destroy'])->name('volunteer-applications.destroy');

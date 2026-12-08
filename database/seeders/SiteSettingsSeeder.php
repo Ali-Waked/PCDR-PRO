@@ -111,6 +111,7 @@ final class SiteSettingsSeeder extends Seeder
         ],
         'contact.email' => ['group' => 'contact', 'type' => 'email', 'localized' => false, 'value' => null],
         'contact.complaints_email' => ['group' => 'contact', 'type' => 'email', 'localized' => false, 'value' => 'complaints@pal-arc.org'],
+        'contact.volunteer_applications_email' => ['group' => 'contact', 'type' => 'email', 'localized' => false, 'value' => null],
         'contact.phone' => ['group' => 'contact', 'type' => 'text', 'localized' => false, 'value' => null],
         'contact.address' => ['group' => 'contact', 'type' => 'text', 'localized' => false, 'value' => null],
         'contact.hours' => ['group' => 'contact', 'type' => 'text', 'localized' => false, 'value' => null],
@@ -119,6 +120,9 @@ final class SiteSettingsSeeder extends Seeder
         ],
         'email.contact_confirmation_enabled' => [
             'group' => 'email_automation', 'type' => 'boolean', 'localized' => false, 'public' => false, 'value' => '1',
+        ],
+        'email.volunteer_application_notification_enabled' => [
+            'group' => 'email_automation', 'type' => 'boolean', 'localized' => false, 'public' => false, 'value' => '0',
         ],
         'social.facebook' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],
         'social.x' => ['group' => 'social', 'type' => 'url', 'localized' => false, 'value' => null],

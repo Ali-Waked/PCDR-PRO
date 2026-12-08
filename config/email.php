@@ -23,9 +23,28 @@ return [
         'submitter_name' => 'Submitter display name',
         'submission_date' => 'Localized submission date',
         'submission_type' => 'Localized submission type',
+        'applicant_name' => 'Volunteer applicant name',
+        'opportunity_title' => 'Volunteer opportunity title',
+        'application_date' => 'Volunteer application submission date',
+        'application_url' => 'CMS link to the volunteer application',
+        'site_name' => 'Site/organization name',
     ],
 
     'default_templates' => [
+        'volunteer_application_received' => [
+            'ar' => [
+                'name' => 'إشعار طلب تطوع جديد',
+                'description' => 'إشعار داخلي لفريق الجمعية عند استلام طلب تطوع جديد.',
+                'subject' => 'طلب تطوع جديد: {{opportunity_title}}',
+                'body' => "مرحبًا،\n\nتم استلام طلب تطوع جديد عبر موقع {{site_name}}.\n\nاسم المتقدم: {{applicant_name}}\nفرصة التطوع: {{opportunity_title}}\nتاريخ التقديم: {{application_date}}\nرقم المرجع: {{inquiry_reference}}\n\nلمراجعة الطلب: {{application_url}}\n\nيرجى مراجعة الطلب عبر لوحة التحكم والتعامل معه وفق إجراءات الجمعية.\n\n{{organization_name}}\n{{current_date}}",
+            ],
+            'en' => [
+                'name' => 'New volunteer application notification',
+                'description' => 'Internal notification sent to the organization team when a new volunteer application is received.',
+                'subject' => 'New volunteer application: {{opportunity_title}}',
+                'body' => "Hello,\n\nA new volunteer application was received on {{site_name}}.\n\nApplicant name: {{applicant_name}}\nVolunteer opportunity: {{opportunity_title}}\nSubmission date: {{application_date}}\nReference: {{inquiry_reference}}\n\nReview the application: {{application_url}}\n\nPlease review the request in the CMS and follow the organization’s procedure.\n\n{{organization_name}}\n{{current_date}}",
+            ],
+        ],
         'inquiry_received' => [
             'ar' => [
                 'name' => 'إيصال استلام الاستفسار',

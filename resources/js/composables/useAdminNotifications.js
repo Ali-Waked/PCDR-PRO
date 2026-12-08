@@ -282,7 +282,9 @@ function readFlash(flash = {}, nonce = 'response') {
             return
         }
 
-        const key = `${nonce}:${type}:${message}`
+        // Dedupe by message content so the same flash is not shown twice when
+        // both the Inertia success handler and a remounting provider ingest it.
+        const key = `${type}:${message}`
         if (flashedKeys.has(key)) {
             return
         }
@@ -311,6 +313,9 @@ function installEvents() {
         if (! visit) {
             return
         }
+
+        // New visit = new flash context; allow the same message to appear again later.
+        flashedKeys.clear()
 
         if (confirmation.busy && confirmationVisitId === null) {
             confirmationVisitId = visit.id

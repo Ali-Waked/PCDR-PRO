@@ -810,6 +810,8 @@ return [
         'complaint_submitted_preview' => 'A new confidential complaint is waiting for review.',
         'complaint_status_title' => 'Complaint status updated',
         'complaint_status_preview' => 'A complaint you follow moved to a new status.',
+        'volunteer_application_received_title' => 'New volunteer application',
+        'volunteer_application_received_preview' => 'A new volunteer application was received and needs review.',
         'content_review_title' => 'Content ready for technical review',
         'content_review_preview' => 'An item was submitted for technical review.',
         'content_published_title' => 'Content published',

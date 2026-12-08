@@ -6,16 +6,24 @@ namespace App\Http\Controllers\Public;
 
 use App\Models\VolunteerApplication;
 use App\Models\VolunteerOpportunity;
+use App\Services\InquiryMailService;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class ParticipationController extends PublicController
 {
+    public function __construct(
+        private readonly NotificationDispatcher $notifications,
+        private readonly InquiryMailService $mail,
+    ) {}
+
     public function index(string $locale): Response
     {
         $this->assertPageVisible('participate');
@@ -120,6 +128,35 @@ final class ParticipationController extends PublicController
 
             return $application;
         });
+
+        try {
+            $this->notifications->volunteerApplicationReceived((int) $application->getKey());
+        } catch (\Throwable $exception) {
+            Log::warning('Volunteer application notification failed.', [
+                'application_id' => $application->getKey(),
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        try {
+            $opportunityTitle = $record->translate($locale)?->title
+                ?? $record->translate(config('app.fallback_locale', 'ar'))?->title
+                ?? ('#'.$record->getKey());
+            $applicationUrl = route('cms.volunteer-applications.show', [
+                'locale' => config('website.default_locale', 'ar'),
+                'application' => $application->getKey(),
+            ]);
+            $this->mail->sendVolunteerApplicationNotification(
+                $application,
+                (string) $opportunityTitle,
+                $applicationUrl,
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Volunteer application email notification failed.', [
+                'application_id' => $application->getKey(),
+                'error' => $exception->getMessage(),
+            ]);
+        }
 
         return redirect()
             ->route('public.volunteer.show', ['locale' => $locale, 'opportunity' => $record->getKey()])

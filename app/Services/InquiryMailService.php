@@ -9,6 +9,7 @@ use App\Models\EmailDeliveryLog;
 use App\Models\EmailTemplate;
 use App\Models\InquiryReply;
 use App\Models\PartnershipInquiry;
+use App\Models\VolunteerApplication;
 use App\Notifications\InquiryReplyMail;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -91,6 +92,69 @@ class InquiryMailService
         } catch (Throwable $exception) {
             $message = mb_strcut($exception->getMessage(), 0, 1000);
             $reply->forceFill(['status' => 'failed', 'error' => $message])->save();
+            $this->markFailed($log, $message);
+        }
+
+        return $log->fresh();
+    }
+
+    public function sendVolunteerApplicationNotification(VolunteerApplication $application, string $opportunityTitle, string $applicationUrl): ?EmailDeliveryLog
+    {
+        if (! app(SiteSettings::class)->enabled('email.volunteer_application_notification_enabled', false)) {
+            return null;
+        }
+
+        $recipient = trim((string) (app(SiteSettings::class)->value('contact.volunteer_applications_email') ?: config('email.internal_notification_recipient')));
+
+        if ($recipient === '' || filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) {
+            return null;
+        }
+
+        $locale = config('website.default_locale', 'ar');
+        $template = $this->template('volunteer_application_received');
+        $variables = [
+            'applicant_name' => (string) $application->full_name,
+            'opportunity_title' => $opportunityTitle,
+            'application_date' => optional($application->created_at)->locale($locale)->translatedFormat('j F Y') ?: now()->locale($locale)->translatedFormat('j F Y'),
+            'application_url' => $applicationUrl,
+            'site_name' => $this->organizationName(),
+            'organization_name' => $this->organizationName(),
+            'inquiry_reference' => (string) $application->reference,
+            'current_date' => now()->locale($locale)->translatedFormat('j F Y'),
+        ];
+        $subject = $this->render($template, 'volunteer_application_received', 'subject', $locale, $variables);
+        $body = $this->render($template, 'volunteer_application_received', 'body', $locale, $variables);
+        $idempotencyKey = hash('sha256', 'volunteer_application_notification:'.$application->id);
+        $existing = EmailDeliveryLog::query()->where('idempotency_key', $idempotencyKey)->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $log = EmailDeliveryLog::create([
+            'idempotency_key' => $idempotencyKey,
+            'purpose' => 'volunteer_application_notification',
+            'template_key' => 'volunteer_application_received',
+            'inquiry_type' => 'volunteer_application',
+            'inquiry_id' => $application->id,
+            'inquiry_reference' => $application->reference,
+            'recipient_hash' => $this->hashRecipient($recipient),
+            'locale' => $locale,
+            'status' => 'pending',
+            'attempts' => 1,
+            'queued_at' => now(),
+        ]);
+
+        try {
+            Mail::to($recipient)->send(new InquiryReplyMail(
+                $subject,
+                $body,
+                $locale,
+                (string) ($application->reference ?? ''),
+            ));
+            $this->markSent($log);
+        } catch (Throwable $exception) {
+            $message = mb_strcut($exception->getMessage(), 0, 1000);
             $this->markFailed($log, $message);
         }
 

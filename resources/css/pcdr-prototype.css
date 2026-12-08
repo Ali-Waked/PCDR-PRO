@@ -370,6 +370,7 @@
 .pcdr-prototype .fab{--fab-safe-inline:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));position:fixed;z-index:70;inset-inline-end:0;inset-block-end:calc(24px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);min-height:44px;padding-block:12px;padding-inline-start:22px;padding-inline-end:calc(18px + var(--fab-safe-inline));background:var(--alert);color:#fff;border-inline-end:6px solid var(--sand);border-start-start-radius:40px;border-end-start-radius:40px;border-start-end-radius:0;border-end-end-radius:0;font:800 16px/1.4 var(--f-head);text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .pcdr-prototype .fab svg{width:26px;height:26px}
 .pcdr-prototype .fab:hover{filter:brightness(1.08)}
+.pcdr-prototype .fab:focus-visible{outline:3px solid #fff;outline-offset:3px;filter:brightness(1.08)}
 
 /* LTR mirrors for the few physical properties used by the prototype */
 .pcdr-prototype[dir="ltr"] .motif{left:auto;right:-6%}

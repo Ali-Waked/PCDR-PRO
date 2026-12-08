@@ -93,6 +93,23 @@ final class NotificationDispatcher
         );
     }
 
+    public function volunteerApplicationReceived(int $applicationId): int
+    {
+        return $this->send(
+            $this->activeUsers(['volunteer_applications.view']),
+            [
+                'category' => 'volunteer_application',
+                'priority' => 'normal',
+                'title_key' => 'notifications_center.volunteer_application_received_title',
+                'preview_key' => 'notifications_center.volunteer_application_received_preview',
+                'resource_type' => 'volunteer_application',
+                'resource_id' => $applicationId,
+                'url' => $this->destinationUrl('volunteer_application', $applicationId),
+            ],
+            $this->dedupeKey('volunteer_application', 'received', (string) $applicationId),
+        );
+    }
+
     public function contentStatusChanged(Model $model, ContentStatus $target, ?int $actorId = null): int
     {
         $contentType = $this->contentType($model);
@@ -266,7 +283,7 @@ final class NotificationDispatcher
         return is_string($permission) && $permission !== '' ? $permission : null;
     }
 
-    private function destinationUrl(?string $resourceType): ?string
+    private function destinationUrl(?string $resourceType, ?int $resourceId = null): ?string
     {
         if ($resourceType === null) {
             return null;
@@ -278,8 +295,15 @@ final class NotificationDispatcher
             return null;
         }
 
+        $parameters = ['locale' => app()->getLocale()];
+        $parameterName = config("phase5.notification.destinations.{$resourceType}.parameter");
+
+        if (is_string($parameterName) && $parameterName !== '' && $resourceId !== null) {
+            $parameters[$parameterName] = $resourceId;
+        }
+
         try {
-            $url = route($routeName, ['locale' => app()->getLocale()], false);
+            $url = route($routeName, $parameters, false);
         } catch (Throwable) {
             return null;
         }

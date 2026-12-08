@@ -16,6 +16,7 @@ use App\Models\EmailTemplate;
 use App\Models\InquiryNote;
 use App\Models\InquiryReply;
 use App\Models\User;
+use App\Models\VolunteerApplication;
 use App\Services\AuditService;
 use App\Services\CmsAccess;
 use App\Services\ComplaintService;
@@ -148,6 +149,53 @@ final class InquiryController extends Controller
             $pagination['complaints'] = $this->emptyPagination('complaintPage');
         }
 
+        $canViewVolunteerApplications = $this->has('volunteer_applications.view');
+        $volunteerStatuses = VolunteerApplication::STATUSES;
+        $volunteerCounts = array_fill_keys(array_merge(['total'], $volunteerStatuses), 0);
+        if ($canViewVolunteerApplications) {
+            $volunteerBase = VolunteerApplication::query()->with('opportunity.translations');
+            $volunteerCounts['total'] = (clone $volunteerBase)->count();
+            foreach ($volunteerStatuses as $s) {
+                $volunteerCounts[$s] = (clone $volunteerBase)->where('status', $s)->count();
+            }
+
+            $volunteerQuery = VolunteerApplication::query()->with(['opportunity.translations', 'reviewer:id,name']);
+            if ($status !== '' && in_array($status, $volunteerStatuses, true)) {
+                $volunteerQuery->where('status', $status);
+            } elseif ($status !== '') {
+                // status filter not applicable to volunteer apps; keep query but it will return none for contact-only statuses
+                // do not force mismatch
+            }
+            if ($search !== '') {
+                $volunteerQuery->where(function ($query) use ($search): void {
+                    foreach (['reference', 'full_name', 'email', 'phone', 'city', 'motivation'] as $column) {
+                        $query->orWhere($column, 'like', '%'.$search.'%');
+                    }
+                });
+            }
+            $volunteerPaginator = $volunteerQuery->latest()
+                ->paginate(20, ['*'], 'volunteerPage')
+                ->withQueryString();
+            $lists['volunteer_applications'] = $volunteerPaginator->map(fn (VolunteerApplication $record): array => [
+                'id' => (int) $record->id,
+                'type' => 'volunteer_application',
+                'reference' => (string) $record->reference,
+                'name' => (string) $record->full_name,
+                'email' => (string) $record->email,
+                'subject' => $record->opportunity?->translate($locale)?->title
+                    ?: $record->opportunity?->translate(config('app.fallback_locale', 'ar'))?->title
+                    ?: ('#'.(string) $record->volunteer_opportunity_id),
+                'status' => (string) $record->status,
+                'assigneeName' => $record->reviewer?->name,
+                'createdAt' => $record->created_at?->toISOString(),
+                'showUrl' => route('cms.volunteer-applications.show', ['locale' => $locale, 'application' => $record->id]),
+            ])->all();
+            $pagination['volunteer_applications'] = $this->pagination($volunteerPaginator);
+        } else {
+            $lists['volunteer_applications'] = [];
+            $pagination['volunteer_applications'] = $this->emptyPagination('volunteerPage');
+        }
+
         return Inertia::render('Cms/Inquiries/Index', [
             'inquiries' => $lists,
             'pagination' => $pagination,
@@ -164,15 +212,19 @@ final class InquiryController extends Controller
             'statusesByType' => [
                 'contact' => $statuses,
                 'complaint' => $complaintStatuses,
+                'volunteer_application' => $volunteerStatuses,
             ],
             'complaintCounts' => $complaintCounts,
-            'counts' => array_merge($counts, ['complaints' => $complaintCounts]),
+            'volunteerCounts' => $volunteerCounts,
+            'counts' => array_merge($counts, ['complaints' => $complaintCounts, 'volunteer_applications' => $volunteerCounts]),
             'can' => array_merge([
                 'viewAll' => $this->has('inquiries.view_all'),
                 'update' => $this->has('inquiries.update'),
                 'assign' => $this->has('inquiries.assign'),
                 'reply' => $this->has('inquiries.reply'),
                 'note' => $this->has('inquiries.add_internal_note'),
+                'volunteerApplicationsView' => $canViewVolunteerApplications,
+                'volunteerApplicationsUpdate' => $this->has('volunteer_applications.update'),
             ], $this->complaintPermissions()),
         ]);
     }

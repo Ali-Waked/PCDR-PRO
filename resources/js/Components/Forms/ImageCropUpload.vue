@@ -35,6 +35,15 @@ let cropper = null
 let previousBodyOverflow = ''
 
 const displayUrl = computed(() => preview.value || props.previewUrl || '')
+
+watch(() => props.previewUrl, (next, prev) => {
+    // When server avatar URL changes after a successful upload, drop the local
+    // blob preview so the actual stored image is displayed.
+    if (next && next !== prev && preview.value) {
+        cleanupUrl(preview.value)
+        preview.value = ''
+    }
+})
 const hintText = computed(() => {
     if (props.hint) {
         return props.hint
@@ -124,7 +133,7 @@ function buildTemplate() {
         + '</cropper-canvas>'
 }
 
-function initCropper() {
+async function initCropper() {
     destroyCropper()
 
     if (! cropImage.value) {
@@ -141,6 +150,24 @@ function initCropper() {
         if (props.circle) {
             selection.borderRadius = '50%'
         }
+    }
+
+    // Wait for cropper image to be ready, then center/reset selection so the
+    // exported crop matches the visible selection (CropperJS v2 async init).
+    try {
+        const image = cropper.getCropperImage()
+        if (image && typeof image.$ready === 'function') {
+            await image.$ready()
+        }
+        image?.$center('contain')
+        if (selection && typeof selection.$reset === 'function') {
+            selection.$reset()
+        }
+        if (selection && typeof selection.$render === 'function') {
+            selection.$render()
+        }
+    } catch (e) {
+        // Keep modal usable; confirmCrop() will validate selection bounds.
     }
 }
 
@@ -208,6 +235,17 @@ async function confirmCrop() {
     processing.value = true
 
     try {
+        // Ensure selection is initialized and not empty/full-invalid.
+        if (typeof selection.$ready === 'function') {
+            await selection.$ready()
+        }
+
+        const width = Number(selection.width || 0)
+        const height = Number(selection.height || 0)
+        if (width <= 1 || height <= 1) {
+            throw new Error('invalid-selection')
+        }
+
         const canvas = await selection.$toCanvas({
             width: props.outputWidth,
             height: props.outputHeight,

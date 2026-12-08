@@ -160,7 +160,7 @@ return [
     ],
 
     'notification' => [
-        'categories' => ['contact', 'complaint', 'content', 'system'],
+        'categories' => ['contact', 'complaint', 'content', 'system', 'volunteer_application'],
         'priorities' => ['low', 'normal', 'high', 'urgent'],
         'channels' => ['database', 'mail'],
         /*
@@ -171,6 +171,7 @@ return [
         'destinations' => [
             'contact' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view', 'query' => ['type' => 'contact']],
             'complaint' => ['route' => 'cms.inquiries.index', 'permission' => 'inquiries.view', 'query' => ['type' => 'complaints']],
+            'volunteer_application' => ['route' => 'cms.volunteer-applications.show', 'permission' => 'volunteer_applications.view', 'parameter' => 'application'],
             'news' => ['route' => 'cms.news.index', 'permission' => 'news.view'],
             'project' => ['route' => 'cms.projects.index', 'permission' => 'projects.view'],
             'pillar' => ['route' => 'cms.pillars.index', 'permission' => 'pillars.view'],
@@ -185,6 +186,7 @@ return [
             'referral' => 'referrals.view',
             'contact' => 'inquiries.view',
             'complaint' => 'inquiries.view',
+            'volunteer_application' => 'volunteer_applications.view',
             'news' => 'news.view',
             'project' => 'projects.view',
             'pillar' => 'pillars.view',

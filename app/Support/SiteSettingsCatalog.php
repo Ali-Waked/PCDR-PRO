@@ -31,6 +31,7 @@ final class SiteSettingsCatalog
         'footer.video.visible' => ['group' => 'footer', 'localized' => false, 'type' => 'boolean'],
         'contact.email' => ['group' => 'contact', 'localized' => false, 'type' => 'email'],
         'contact.complaints_email' => ['group' => 'contact', 'localized' => false, 'type' => 'email'],
+        'contact.volunteer_applications_email' => ['group' => 'contact', 'localized' => false, 'type' => 'email'],
         'contact.phone' => ['group' => 'contact', 'localized' => false, 'type' => 'text'],
         'contact.address' => ['group' => 'contact', 'localized' => false, 'type' => 'text'],
         'contact.hours' => ['group' => 'contact', 'localized' => false, 'type' => 'text'],
@@ -44,6 +45,7 @@ final class SiteSettingsCatalog
         'social.whatsapp' => ['group' => 'social', 'localized' => false, 'type' => 'url'],
         'email.complaint_confirmation_enabled' => ['group' => 'email_automation', 'localized' => false, 'type' => 'boolean', 'public' => false],
         'email.contact_confirmation_enabled' => ['group' => 'email_automation', 'localized' => false, 'type' => 'boolean', 'public' => false],
+        'email.volunteer_application_notification_enabled' => ['group' => 'email_automation', 'localized' => false, 'type' => 'boolean', 'public' => false],
     ];
 
     /** @var list<string> */

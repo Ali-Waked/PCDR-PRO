@@ -57,12 +57,22 @@ const groups = computed(() => [
         icon: 'shield',
         total: Number(props.pagination?.complaints?.total ?? 0),
     },
+    {
+        key: 'volunteer_applications',
+        label: t('ui.cms_inquiries_volunteer_applications', t('cms_volunteer_applications')),
+        icon: 'users',
+        total: Number(props.pagination?.volunteer_applications?.total ?? 0),
+    },
 ])
 
 const initialType = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('type')
     : null
-const activeType = ref(initialType === 'complaints' ? 'complaints' : 'contact')
+const activeType = ref(
+    initialType === 'complaints'
+        ? 'complaints'
+        : (initialType === 'volunteer_applications' ? 'volunteer_applications' : 'contact')
+)
 const rows = computed(() => props.inquiries?.[activeType.value] || [])
 const activePagination = computed(() => props.pagination?.[activeType.value] || {
     currentPage: 1,
@@ -82,6 +92,7 @@ const processing = ref(false)
 let debounceTimer = null
 
 const isComplaintTab = computed(() => activeType.value === 'complaints')
+const isVolunteerTab = computed(() => activeType.value === 'volunteer_applications')
 
 const hasFilters = computed(() => Boolean(searchTerm.value.trim())
     || statusFilter.value !== ''
@@ -136,6 +147,13 @@ const columns = computed(() => isComplaintTab.value ? [
     { key: 'status', label: t('cms_status') },
     { key: 'created', label: t('cms_created_at') },
     { key: 'actions', label: t('cms_actions'), align: 'end' },
+] : (isVolunteerTab.value ? [
+    { key: 'reference', label: t('cms_reference') },
+    { key: 'applicant', label: t('cms_applicant_name', t('cms_name')) },
+    { key: 'opportunity', label: t('cms_volunteer_opportunity', t('ui.cms_volunteer_opportunities')) },
+    { key: 'status', label: t('cms_status') },
+    { key: 'created', label: t('cms_created_at') },
+    { key: 'actions', label: t('cms_actions'), align: 'end' },
 ] : [
     { key: 'reference', label: t('cms_reference') },
     { key: 'sender', label: t('cms_name') },
@@ -144,7 +162,7 @@ const columns = computed(() => isComplaintTab.value ? [
     { key: 'status', label: t('cms_status') },
     { key: 'created', label: t('cms_created_at') },
     { key: 'actions', label: t('cms_actions'), align: 'end' },
-])
+]))
 
 const summary = computed(() => translate('ui.cms_inquiries_page.results_count', { count: totalResults.value }))
 const emptyTitle = computed(() => hasFilters.value
@@ -172,10 +190,12 @@ function categoryLabel(row) {
 }
 
 function canUpdateRow() {
+    if (isVolunteerTab.value) return Boolean(props.can?.volunteerApplicationsUpdate)
     return isComplaintTab.value ? Boolean(props.can?.complaintUpdate) : Boolean(props.can?.update)
 }
 
 function canViewRow() {
+    if (isVolunteerTab.value) return Boolean(props.can?.volunteerApplicationsView)
     if (!isComplaintTab.value) {
         return true
     }
@@ -445,6 +465,31 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                                             </div>
                                         </td>
                                     </tr>
+                                    <tr v-else-if="isVolunteerTab">
+                                        <td class="pc-directional" dir="ltr">
+                                            <span class="iq-reference">{{ row.reference }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="iq-person">
+                                                <span class="iq-avatar" aria-hidden="true">{{ initials(row.name) }}</span>
+                                                <span class="iq-person__text">
+                                                    <span class="pc-table__primary">{{ row.name }}</span>
+                                                    <span class="pc-table__secondary pc-directional" dir="ltr">{{ row.email }}</span>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td><span class="pc-table__primary">{{ row.subject || '—' }}</span></td>
+                                        <td><CmsStatusBadge :status="row.status" :label="t('cms_volunteer_application_status_' + row.status, row.status)" /></td>
+                                        <td class="pc-table__secondary">{{ formatDate(row.createdAt) }}</td>
+                                        <td>
+                                            <div class="pc-table__actions">
+                                                <Link v-if="canViewRow()" :href="row.showUrl" class="pc-btn pc-btn--secondary pc-btn--sm">
+                                                    <UiIcon name="eye" :size="14" />
+                                                    <span class="iq-action-label">{{ t('ui.view') }}</span>
+                                                </Link>
+                                            </div>
+                                        </td>
+                                    </tr>
                                     <tr v-else>
                                         <td class="pc-directional" dir="ltr">
                                             <span class="iq-reference">{{ row.reference }}</span>
@@ -532,6 +577,40 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
                                             :href="`${inquiriesPath}/complaint/${row.id}`"
                                             class="pc-btn pc-btn--secondary pc-btn--sm"
                                         >
+                                            <UiIcon name="eye" :size="14" />
+                                            {{ t('ui.view') }}
+                                        </Link>
+                                    </div>
+                                </article>
+                                <article v-else-if="isVolunteerTab" class="iq-card">
+                                    <div class="iq-card__head">
+                                        <div class="iq-card__identity">
+                                            <span class="iq-avatar" aria-hidden="true">{{ initials(row.name) }}</span>
+                                            <div>
+                                                <strong>{{ row.name || '—' }}</strong>
+                                                <span class="pc-table__secondary pc-directional" dir="ltr">{{ row.reference }}</span>
+                                            </div>
+                                        </div>
+                                        <CmsStatusBadge :status="row.status" :label="t('cms_volunteer_application_status_' + row.status, row.status)" />
+                                    </div>
+
+                                    <dl class="iq-card__meta">
+                                        <div>
+                                            <dt>{{ t('cms_volunteer_opportunity', t('ui.cms_volunteer_opportunities')) }}</dt>
+                                            <dd>{{ row.subject || '—' }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>{{ t('ui.email') }}</dt>
+                                            <dd class="pc-directional" dir="ltr">{{ row.email }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>{{ t('cms_created_at') }}</dt>
+                                            <dd>{{ formatDate(row.createdAt) }}</dd>
+                                        </div>
+                                    </dl>
+
+                                    <div class="iq-card__actions">
+                                        <Link v-if="canViewRow()" :href="row.showUrl" class="pc-btn pc-btn--secondary pc-btn--sm">
                                             <UiIcon name="eye" :size="14" />
                                             {{ t('ui.view') }}
                                         </Link>
