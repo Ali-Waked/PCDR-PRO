@@ -71,6 +71,7 @@ class Publication extends Model
         'status',
         'published_at',
         'publication_date',
+        'data_source_date',
         'source_name',
         'author_name',
         'geographic_scope',
@@ -81,6 +82,11 @@ class Publication extends Model
         'file_media_id',
         'created_by',
         'updated_by',
+        'reviewed_by',
+        'safety_review_status',
+        'safety_review_notes',
+        'safety_reviewed_at',
+        'last_reviewed_at',
     ];
 
     protected function casts(): array
@@ -89,6 +95,9 @@ class Publication extends Model
             'status' => ContentStatus::class,
             'published_at' => 'datetime',
             'publication_date' => 'date',
+            'data_source_date' => 'date',
+            'last_reviewed_at' => 'datetime',
+            'safety_reviewed_at' => 'datetime',
             'is_featured' => 'boolean',
             'is_public' => 'boolean',
             'display_order' => 'integer',

@@ -46,3 +46,16 @@
 - Information Center now renders approved map layers (custom SVG GeoJSON renderer) and funding opportunities; safe empty states preserved.
 - RBAC permissions/nav/seed wiring added for new modules; dangerous `/_run` route source removed; route/config caches cleared locally.
 - Stale removal tests updated to match the restored-module spec; new contract tests added. App DB migrations not run (safety/no verified local disposable DB); PHPUnit ran on SQLite :memory:.
+
+
+## Audit pass 2026-12-08
+- [x] Fixed broken CMS action root cause (missing locale route param) for managed modules + volunteer applications.
+- [x] Fixed album section detach/toggle action endpoints.
+- [x] Integrated publication PDF/image selection with MediaPickerModal and safe public media URL handling.
+- [x] Added humanitarian publication safety metadata migration + fail-safe publish checks.
+- [x] Added managed-module public-publish metadata/GeoJSON fail-safe and unpublish public-exposure reset.
+- [x] Fixed content-management/nav/seeder consistency issues (programs link, homepage settings nav label, WebsiteSeeder legacy migration call, BoardSeeder env guard, DemoDatabaseSeeder class name).
+- [x] Ran targeted PHPUnit tests and build/pint.
+- [ ] BLOCKED: apply migration to real app DB (no safe confirmed DB target).
+- [ ] BLOCKED: authenticated end-to-end browser pass across every CMS table/action.
+- [ ] EXTERNAL: real approved humanitarian/institutional data + legal/safety approvals.

@@ -714,6 +714,7 @@ return [
         'platform_settings' => 'إعدادات المنصة',
         'cms_dashboard' => 'لوحة المحتوى',
         'content_management' => 'إدارة محتوى الموقع',
+        'homepage_settings' => 'إعدادات الصفحة الرئيسية',
         'vision_mission' => 'الرؤية والرسالة',
         'pillars' => 'الأهداف الاستراتيجية',
         'board' => 'مجلس الإدارة',

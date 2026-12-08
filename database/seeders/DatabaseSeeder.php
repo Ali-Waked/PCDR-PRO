@@ -32,7 +32,12 @@ class DatabaseSeeder extends Seeder
         $this->call(CmsStructureSeeder::class);
         $this->call(CmsRolesSeeder::class);
         $this->call(EmailTemplatesSeeder::class);
-        $this->call(BoardSeeder::class);
+
+        // BoardSeeder contains demo/sample officeholders. Keep it out of
+        // production/reference seeding; run manually only in safe environments.
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(BoardSeeder::class);
+        }
 
         // Local development identity only. Never seeded in production and
         // never created unless the development-only CMS shim is enabled.

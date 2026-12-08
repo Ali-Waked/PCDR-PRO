@@ -18,9 +18,10 @@ final class UploadMediaRequest extends FormRequest
     public function rules(): array
     {
         $max = (int) config('website.uploads.max_file_size_kb', 10240);
-        $allowed = $this->boolean('is_restricted')
-            ? config('website.uploads.allowed_document_mimes', [])
-            : config('website.uploads.allowed_image_mimes', []);
+        $allowed = array_values(array_unique([
+            ...(array) config('website.uploads.allowed_image_mimes', []),
+            ...(array) config('website.uploads.allowed_document_mimes', []),
+        ]));
 
         return [
             'file' => ['required', 'file', "max:{$max}", 'mimetypes:'.implode(',', $allowed)],

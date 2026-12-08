@@ -91,7 +91,6 @@ final class WebsiteStructureService
         ];
     }
 
-
     private function ensureRegistrySections(): void
     {
         $legacyVisionMission = HomepageSection::query()->where('key', 'vision_mission')->first();
@@ -118,6 +117,7 @@ final class WebsiteStructureService
             ]);
         }
     }
+
     /**
      * Irrelevant/duplicate entries hidden from Content Management UI only.
      * Records and public behavior remain intact.
@@ -254,11 +254,7 @@ final class WebsiteStructureService
     {
         $editable = (array) config('cms_structure.homepage_settings', []);
 
-        if (array_key_exists($key, $editable)) {
-            return route('cms.content.index', ['locale' => $locale, 'section' => $key]);
-        }
-
-        return match ($key) {
+        $specific = match ($key) {
             'vision', 'mission', 'vision_mission' => route('cms.vision-mission.edit', ['locale' => $locale]),
             'news', 'media_news' => route('cms.news.index', ['locale' => $locale]),
             'latest_projects', 'projects_list' => route('cms.projects.index', ['locale' => $locale]),
@@ -266,7 +262,18 @@ final class WebsiteStructureService
             'stories' => route('cms.success-stories.index', ['locale' => $locale]),
             'albums', 'media_albums' => route('cms.editorial.index', ['locale' => $locale, 'section' => 'albums']),
             'partners_list' => route('cms.partner-directory.index', ['locale' => $locale]),
+            'programs' => route('cms.programs.index', ['locale' => $locale]),
             default => null,
         };
+
+        if ($specific !== null) {
+            return $specific;
+        }
+
+        if (array_key_exists($key, $editable)) {
+            return route('cms.content.index', ['locale' => $locale, 'section' => $key]);
+        }
+
+        return null;
     }
 }

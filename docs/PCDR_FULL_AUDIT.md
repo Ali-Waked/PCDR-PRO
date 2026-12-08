@@ -87,3 +87,56 @@ Pending for full live operation:
 - Information Center now renders approved map layers (custom SVG GeoJSON renderer) and funding opportunities; safe empty states preserved.
 - RBAC permissions/nav/seed wiring added for new modules; dangerous `/_run` route source removed; route/config caches cleared locally.
 - Stale removal tests updated to match the restored-module spec; new contract tests added. App DB migrations not run (safety/no verified local disposable DB); PHPUnit ran on SQLite :memory:.
+
+
+## Audit pass 2026-12-08 (integration/repair)
+
+### Git / safety
+- Branch: `main` (no new branch/worktree). No push/deploy. No stash/reset/clean/restore.
+- Baseline commit before this pass: `e56ba3c feat: complete PCDR institutional website and CMS`.
+- Pre-existing unrelated untracked files were left untouched/unstaged (e.g. `.env.e2e`, `.env.mysql.bak`, `.env.theme`, `test-results/`, screenshot artifacts, `scripts/__pycache__/`, `tmp-title-check.mjs`).
+- No `.env` / `.env.*` inspected or printed. No migrations/seeders run against the app DB. No existing PHP/Node/test processes terminated.
+
+### CMS table/action audit (actual)
+- Managed modules (shared `ManagedContentController`): `indicators`, `map_layers`, `funding_opportunities`, `volunteer_opportunities` (routes under `/ar/cms/*`) — index/create/store/edit/update/destroy/status.
+- Dedicated CMS modules verified by code audit: Publications (index/create/store/edit/update/destroy/status), Volunteer Applications (index/show/update/destroy), Media (index/store/destroy), Content Management/Structure (index/toggle/reorder/homepage settings), Homepage settings, News/Projects/Pillars/Programs/Partners/Success Stories/Gallery/Settings/Users/Roles etc. (routes present in `routes/web.php`).
+- Root cause found for reported broken actions on `/ar/cms/volunteer-opportunities` (Edit/Publish|Unpublish/Delete): route params are `{locale}` + `{record}` but `ManagedContentController::edit/update/destroy/status` accepted only `($record)` (and `VolunteerApplicationController` methods accepted only `($application)`), so Laravel injected `ar` as the record id => `ModelNotFound/404`. Fixed by adding `string $locale` as first param in both controllers. Same fix covers all managed modules and volunteer application review actions.
+
+### Fixes applied in this pass
+- CMS action binding: added locale param to managed/volunteer-application record actions; prevents 404 on edit/update/delete/status/show.
+- Album image editor: fixed broken nested detach/toggle URLs in `Cms/ContentManagement/AlbumSection.vue` to use existing section-item routes.
+- Publications workflow: real media picker for cover image + report/file (MediaPickerModal) instead of raw media IDs; upload validation now accepts configured image/document MIME types; public report file URL exposed only for non-restricted public files via `MediaUrl::for()`; restricted files are not exposed publicly.
+- Humanitarian publication safety: added additive migration `2026_12_08_000100_add_safety_review_fields_to_publications_table.php` (data_source_date, review/safety metadata). Publication create/update/status now enforce fail-safe for public/published records (source + publication/data date + safety confirmation required; public requires published; unpublish clears public exposure; review metadata/timestamps/user recorded).
+- Managed module safety fail-safe: cannot publish a public managed record missing source name; cannot publish a public map layer without GeoJSON; unpublish clears public exposure.
+- Content management/nav/seeders: `WebsiteStructureService` now points `programs` to real Programs module; added `homepage_settings` CMS nav item + translations; removed `WebsiteSeeder::migrateLegacyProgramLink()` call (method retained) to avoid disabling Programs nav on rerun; guarded `BoardSeeder` to local/testing in `DatabaseSeeder`; fixed `DemoDatabaseSeeder` `DemoProgramsSeeder` -> `ProgramsSeeder`.
+- UI feedback: added flash/error display to `Cms/Managed/Index.vue`, `Cms/Publications/Index.vue`, `Cms/VolunteerApplications/Index.vue`.
+
+### Seeder investigation (including 2b83eb8)
+- `2b83eb8` touched `WebsiteSeeder.php` (navigation structure/labels/legacy migrations) among seeders; later `e56ba3c` also touched `CmsRolesSeeder` and `SiteSettingsSeeder`.
+- `CmsRolesSeeder`: idempotent (`updateOrCreate` + `syncPermissions`); includes new module permissions (indicators/map layers/funding/volunteer opportunities/applications/publications).
+- `WebsiteSeeder`: idempotent for structure; contains demo-like values in some static page seed content and legacy migration methods — legacy programs migration call removed in this pass to prevent breaking Programs nav.
+- `SiteSettingsSeeder`: uses `updateOrCreate` (idempotent) but rewrites seeded values; acceptable for reference defaults, not for preserving admin-customized production content.
+- `BoardSeeder`: contains sample officeholders and was being run from `DatabaseSeeder`; guarded to local/testing only in this pass.
+- `Demo/*` seeders: demo-only; fixed class reference in `DemoDatabaseSeeder`.
+
+### RBAC / security / public visibility
+- CMS mutating routes remain behind `cms:*` middleware; controllers also enforce explicit permissions (defense in depth).
+- Public map/funding/volunteer/indicator/publication data is filtered to published + public (and valid GeoJSON for map layers). No sensitive/real data fabricated.
+- Media upload remains auth+permission protected; MIME/size validated by request+action; private storage used for restricted files. Public report files are exposed only when non-restricted and publication is public.
+
+### Tests (this pass)
+- PASS: `npm run build`
+- PASS: `vendor/bin/pint --dirty --format agent` (after PHP changes)
+- PASS: `php artisan test --compact --filter=InstitutionalModulesContractTest` (8 tests, 102 assertions)
+- PASS: `php artisan test --compact --filter=ProgramsHomepageSectionTest` (5 tests, 1282 assertions)
+- PASS: `php artisan test --compact --filter=MediaPublicDeliveryTest` (8 tests, 75 assertions)
+- PASS: `php artisan test --compact --filter=CmsContentManagementUiTest` (7 tests, 69 assertions)
+- PASS: `php artisan test --compact --filter=WebsiteCmsScopeTest` (6 tests, 57 assertions)
+- NOT RUN: full PHPUnit suite (time/scope; targeted tests run for changed areas).
+- BLOCKED: app DB migrations/seeders verification (no safe confirmed local DB target; `.env` not inspected).
+- BLOCKED: authenticated browser manual verification of every CMS table action.
+
+### Remaining limitations / external approvals
+- New safety-review migration exists but was not applied to the app DB.
+- Publication/map/funding/indicator/volunteer content requires real approved institutional data, source/date verification, and humanitarian review before public publishing.
+- No legal/field-safety signoff performed in code; system enforces fail-safe checks only.

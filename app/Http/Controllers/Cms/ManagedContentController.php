@@ -89,6 +89,33 @@ abstract class ManagedContentController extends Controller
         return $data;
     }
 
+    /**
+     * Prevent public publication when required review metadata is missing.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    protected function assertPublishSafetyPayload(array $data): void
+    {
+        $status = (string) ($data['status'] ?? ContentStatus::Draft->value);
+        $isPublic = (bool) ($data['is_public'] ?? false);
+
+        if ($status !== ContentStatus::Published->value || ! $isPublic) {
+            return;
+        }
+
+        if (array_key_exists('source_name', $data) && trim((string) ($data['source_name'] ?? '')) === '') {
+            throw ValidationException::withMessages([
+                'source_name' => 'Source is required before public publication.',
+            ]);
+        }
+
+        if (array_key_exists('geojson', $data) && trim((string) ($data['geojson'] ?? '')) === '') {
+            throw ValidationException::withMessages([
+                'geojson' => 'GeoJSON is required before a public map layer can be published.',
+            ]);
+        }
+    }
+
     public function index(Request $request): Response
     {
         $this->authorizeCms($this->permissionPrefix.'.view');
@@ -154,7 +181,7 @@ abstract class ManagedContentController extends Controller
             ->with('success', 'Saved.');
     }
 
-    public function edit(string $record): Response
+    public function edit(string $locale, string $record): Response
     {
         $this->authorizeCms($this->permissionPrefix.'.view');
 
@@ -172,7 +199,7 @@ abstract class ManagedContentController extends Controller
         ]);
     }
 
-    public function update(Request $request, string $record): RedirectResponse
+    public function update(Request $request, string $locale, string $record): RedirectResponse
     {
         $this->authorizeCms($this->permissionPrefix.'.update');
 
@@ -188,7 +215,7 @@ abstract class ManagedContentController extends Controller
             ->with('success', 'Updated.');
     }
 
-    public function destroy(string $record): RedirectResponse
+    public function destroy(string $locale, string $record): RedirectResponse
     {
         $this->authorizeCms($this->permissionPrefix.'.delete');
 
@@ -199,7 +226,7 @@ abstract class ManagedContentController extends Controller
             ->with('success', 'Deleted.');
     }
 
-    public function status(Request $request, string $record): RedirectResponse
+    public function status(Request $request, string $locale, string $record): RedirectResponse
     {
         $model = $this->resolveRecord($record);
 
@@ -218,6 +245,8 @@ abstract class ManagedContentController extends Controller
             );
         }
 
+        $this->assertCanPublish($model, $target);
+
         $model->setAttribute('status', $target);
 
         if ($target === ContentStatus::Published->value && $model->getAttribute('published_at') === null) {
@@ -226,12 +255,48 @@ abstract class ManagedContentController extends Controller
 
         if ($target !== ContentStatus::Published->value) {
             $model->setAttribute('published_at', null);
+            // Fail-safe: unpublishing also removes public exposure.
+            if (array_key_exists('is_public', $model->getAttributes())) {
+                $model->setAttribute('is_public', false);
+            }
         }
 
         $model->save();
         $this->flushPublicContent();
 
         return back()->with('success', 'Status updated.');
+    }
+
+    /**
+     * Modules can enforce publication safety/metadata requirements here.
+     */
+    protected function assertCanPublish(Model $record, string $target): void
+    {
+        if ($target !== ContentStatus::Published->value) {
+            return;
+        }
+
+        if (! (bool) $record->getAttribute('is_public')) {
+            return;
+        }
+
+        if (array_key_exists('source_name', $record->getAttributes())) {
+            $source = trim((string) ($record->getAttribute('source_name') ?? ''));
+            if ($source === '') {
+                throw ValidationException::withMessages([
+                    'status' => 'Cannot publish publicly without a source name. Edit the record and complete review metadata.',
+                ]);
+            }
+        }
+
+        if (array_key_exists('geojson', $record->getAttributes())) {
+            $geojson = trim((string) ($record->getAttribute('geojson') ?? ''));
+            if ($geojson === '') {
+                throw ValidationException::withMessages([
+                    'status' => 'Cannot publish a public map layer without GeoJSON.',
+                ]);
+            }
+        }
     }
 
     protected function resolveRecord(string $key): Model
@@ -269,6 +334,7 @@ abstract class ManagedContentController extends Controller
         $data = $request->validate($rules);
         $data = $this->afterValidation($request, $data, $record);
         $this->assertUniqueSlugs($data, $record);
+        $this->assertPublishSafetyPayload($data);
 
         return $data;
     }

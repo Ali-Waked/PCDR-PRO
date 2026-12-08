@@ -10,10 +10,12 @@ use App\Models\Publication;
 use App\Services\CmsAccess;
 use App\Services\HomepageService;
 use App\Services\PublicContentService;
+use App\Support\MediaUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -58,6 +60,7 @@ final class PublicationController extends Controller
             'publication' => null,
             'types' => $this->typeOptions(),
             'statuses' => $this->statusOptions(),
+            'mediaPickerUrl' => route('cms.media.picker', ['locale' => app()->getLocale()]),
         ]);
     }
 
@@ -79,7 +82,9 @@ final class PublicationController extends Controller
     public function edit(Publication $publication): Response
     {
         $this->authorizeAction('view');
-        $publication->load('translations');
+        $publication->load(['translations', 'cover', 'file']);
+
+        $locale = app()->getLocale();
 
         return Inertia::render('Cms/Publications/Form', [
             'publication' => [
@@ -87,6 +92,7 @@ final class PublicationController extends Controller
                 'type' => $publication->type,
                 'status' => $publication->status?->value,
                 'publicationDate' => $publication->publication_date?->toDateString(),
+                'dataSourceDate' => $publication->data_source_date?->toDateString(),
                 'sourceName' => $publication->source_name,
                 'authorName' => $publication->author_name,
                 'geographicScope' => $publication->geographic_scope,
@@ -95,6 +101,23 @@ final class PublicationController extends Controller
                 'displayOrder' => $publication->display_order,
                 'coverMediaId' => $publication->cover_media_id,
                 'fileMediaId' => $publication->file_media_id,
+                'safetyReviewNotes' => $publication->safety_review_notes,
+                'safetyReviewStatus' => $publication->safety_review_status,
+                'lastReviewedAt' => $publication->last_reviewed_at?->toIso8601String(),
+                'coverMedia' => $publication->cover ? [
+                    'id' => $publication->cover->id,
+                    'name' => $publication->cover->original_name,
+                    'url' => MediaUrl::for($publication->cover, $locale),
+                    'type' => $publication->cover->type?->value,
+                ] : null,
+                'fileMedia' => $publication->file ? [
+                    'id' => $publication->file->id,
+                    'name' => $publication->file->original_name,
+                    'url' => MediaUrl::for($publication->file, $locale),
+                    'type' => $publication->file->type?->value,
+                    'mime' => $publication->file->mime_type,
+                    'size' => $publication->file->size_bytes,
+                ] : null,
                 'translations' => $publication->translations->mapWithKeys(fn ($t) => [$t->locale => [
                     'title' => $t->title,
                     'slug' => $t->slug,
@@ -108,6 +131,7 @@ final class PublicationController extends Controller
             ],
             'types' => $this->typeOptions(),
             'statuses' => $this->statusOptions(),
+            'mediaPickerUrl' => route('cms.media.picker', ['locale' => app()->getLocale()]),
         ]);
     }
 
@@ -140,13 +164,9 @@ final class PublicationController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(ContentStatus::values())],
         ]);
-
-        $current = ContentStatus::valueOf($publication->status);
         $target = (string) $validated['status'];
-
-        if ($target !== $current) {
-            $this->authorizeAction($target === ContentStatus::Published->value ? 'publish' : 'unpublish');
-        }
+        $this->authorizeAction($target === ContentStatus::Published->value ? 'publish' : 'unpublish');
+        $this->assertPublishSafety($publication, $target, (bool) $publication->is_public, $publication->source_name, $publication->publication_date?->format('Y-m-d') ?? $publication->data_source_date?->format('Y-m-d'));
 
         $publication->status = $target;
         if ($publication->status === ContentStatus::Published && $publication->published_at === null) {
@@ -154,7 +174,17 @@ final class PublicationController extends Controller
         }
         if ($publication->status !== ContentStatus::Published) {
             $publication->published_at = null;
+            $publication->is_public = false;
         }
+
+        if (in_array($target, [ContentStatus::Approved->value, ContentStatus::Published->value], true)) {
+            $publication->reviewed_by = $request->user()?->id;
+            $publication->last_reviewed_at = now();
+            $publication->safety_review_status = $target === ContentStatus::Published->value ? 'approved_for_publication' : 'approved';
+            $publication->safety_reviewed_at = now();
+        }
+
+        $publication->updated_by = $request->user()?->id;
         $publication->save();
         $this->flushPublicContent();
 
@@ -187,14 +217,76 @@ final class PublicationController extends Controller
     }
 
     /**
+     * Prevent publishing/public exposure when mandatory review metadata is missing.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function assertPublishSafetyPayload(array $data): void
+    {
+        $status = (string) ($data['status'] ?? ContentStatus::Draft->value);
+        $isPublic = (bool) ($data['isPublic'] ?? false);
+        $willPublish = $status === ContentStatus::Published->value || $isPublic;
+
+        if (! $willPublish) {
+            return;
+        }
+
+        $errors = [];
+
+        if (trim((string) ($data['sourceName'] ?? '')) === '') {
+            $errors['sourceName'] = 'Source is required before public publication.';
+        }
+
+        if (blank($data['publicationDate'] ?? null) && blank($data['dataSourceDate'] ?? null)) {
+            $errors['publicationDate'] = 'A publication date or source/data date is required before public publication.';
+        }
+
+        if (! (bool) ($data['safetyConfirmed'] ?? false)) {
+            $errors['safetyConfirmed'] = 'Safety review confirmation is required before public publication.';
+        }
+
+        if ($isPublic && $status !== ContentStatus::Published->value) {
+            $errors['status'] = 'Public display requires published status.';
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    private function assertPublishSafety(?Publication $publication, string $target, bool $isPublic, ?string $sourceName, ?string $date): void
+    {
+        $willPublish = $target === ContentStatus::Published->value || $isPublic;
+        if (! $willPublish) {
+            return;
+        }
+
+        $errors = [];
+        if (trim((string) $sourceName) === '') {
+            $errors['status'] = 'Cannot publish: source is missing. Edit the record and complete review metadata.';
+        }
+        if (blank($date)) {
+            $errors['status'] = $errors['status'] ?? 'Cannot publish: publication/source date is missing.';
+        }
+        if ($isPublic && $target !== ContentStatus::Published->value) {
+            $errors['status'] = 'Public display requires published status.';
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
      * @return array<string,mixed>
      */
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'type' => ['required', 'string', Rule::in(Publication::types())],
             'status' => ['required', Rule::in(ContentStatus::values())],
             'publicationDate' => ['nullable', 'date'],
+            'dataSourceDate' => ['nullable', 'date'],
             'sourceName' => ['nullable', 'string', 'max:255'],
             'authorName' => ['nullable', 'string', 'max:255'],
             'geographicScope' => ['nullable', 'string', 'max:255'],
@@ -203,6 +295,8 @@ final class PublicationController extends Controller
             'displayOrder' => ['nullable', 'integer', 'min:0'],
             'coverMediaId' => ['nullable', 'integer', 'exists:media,id'],
             'fileMediaId' => ['nullable', 'integer', 'exists:media,id'],
+            'safetyReviewNotes' => ['nullable', 'string', 'max:2000'],
+            'safetyConfirmed' => ['nullable', 'boolean'],
             'ar' => ['required', 'array'],
             'ar.title' => ['required', 'string', 'max:255'],
             'ar.slug' => ['nullable', 'string', 'max:255'],
@@ -222,6 +316,10 @@ final class PublicationController extends Controller
             'en.metaTitle' => ['nullable', 'string', 'max:255'],
             'en.metaDescription' => ['nullable', 'string'],
         ]);
+
+        $this->assertPublishSafetyPayload($data);
+
+        return $data;
     }
 
     /**
@@ -229,18 +327,28 @@ final class PublicationController extends Controller
      */
     private function fill(Publication $publication, array $data, Request $request): void
     {
+        $isPublic = (bool) ($data['isPublic'] ?? false);
+        $status = (string) $data['status'];
+
+        // Fail-safe: never expose a public record that is not published.
+        if ($status !== ContentStatus::Published->value) {
+            $isPublic = false;
+        }
+
         $publication->fill([
             'type' => $data['type'],
-            'status' => $data['status'],
+            'status' => $status,
             'publication_date' => $data['publicationDate'] ?? null,
+            'data_source_date' => $data['dataSourceDate'] ?? null,
             'source_name' => $data['sourceName'] ?? null,
             'author_name' => $data['authorName'] ?? null,
             'geographic_scope' => $data['geographicScope'] ?? null,
             'is_featured' => (bool) ($data['isFeatured'] ?? false),
-            'is_public' => (bool) ($data['isPublic'] ?? true),
+            'is_public' => $isPublic,
             'display_order' => (int) ($data['displayOrder'] ?? 0),
             'cover_media_id' => $data['coverMediaId'] ?? null,
             'file_media_id' => $data['fileMediaId'] ?? null,
+            'safety_review_notes' => $data['safetyReviewNotes'] ?? null,
         ]);
 
         if (! $publication->exists) {
@@ -248,8 +356,18 @@ final class PublicationController extends Controller
         }
         $publication->updated_by = $request->user()?->id;
 
-        if ($publication->status === ContentStatus::Published && $publication->published_at === null) {
-            $publication->published_at = now();
+        if ($status === ContentStatus::Published->value) {
+            $publication->published_at ??= now();
+            $publication->reviewed_by = $request->user()?->id;
+            $publication->last_reviewed_at = now();
+            $publication->safety_review_status = 'approved_for_publication';
+            $publication->safety_reviewed_at = now();
+        } else {
+            $publication->published_at = null;
+            if (in_array($status, [ContentStatus::Approved->value, ContentStatus::PendingReview->value], true)) {
+                $publication->last_reviewed_at = now();
+                $publication->safety_review_status = $status === ContentStatus::Approved->value ? 'approved_pending_publish' : 'pending_review';
+            }
         }
     }
 

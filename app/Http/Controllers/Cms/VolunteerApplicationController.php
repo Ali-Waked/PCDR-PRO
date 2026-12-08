@@ -69,7 +69,7 @@ final class VolunteerApplicationController extends Controller
         ]);
     }
 
-    public function show(string $application): Response
+    public function show(string $locale, string $application): Response
     {
         $this->authorizeCms('volunteer_applications.view');
 
@@ -110,7 +110,7 @@ final class VolunteerApplicationController extends Controller
         ]);
     }
 
-    public function update(Request $request, string $application): RedirectResponse
+    public function update(Request $request, string $locale, string $application): RedirectResponse
     {
         $this->authorizeCms('volunteer_applications.update');
 
@@ -136,7 +136,7 @@ final class VolunteerApplicationController extends Controller
         return back()->with('success', 'Application updated.');
     }
 
-    public function destroy(string $application): RedirectResponse
+    public function destroy(string $locale, string $application): RedirectResponse
     {
         $this->authorizeCms('volunteer_applications.delete');
 

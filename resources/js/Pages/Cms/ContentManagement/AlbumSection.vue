@@ -284,7 +284,7 @@ async function detachImage(album, image) {
         return
     }
 
-    router.delete(`${editorialBase.value}/${album.id}/${image.id}`, { preserveScroll: true })
+    router.delete(`${editorialBase.value}/${image.id}`, { preserveScroll: true })
 }
 
 async function deleteAlbum(album) {
@@ -327,7 +327,7 @@ function toggleImage(album, image, event) {
         return
     }
 
-    router.patch(`${editorialBase.value}/${album.id}/${image.id}/toggle`, {
+    router.patch(`${editorialBase.value}/${image.id}/toggle`, {
         enabled: Boolean(event.target.checked),
     }, { preserveScroll: true })
 }

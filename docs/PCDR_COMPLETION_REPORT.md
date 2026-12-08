@@ -122,3 +122,14 @@ Formatting/lint:
 ## 16. Push / deploy
 - No push performed.
 - No deployment performed.
+
+
+## Audit pass 2026-12-08 (integration/repair)
+- Root cause fixed for reported broken `/ar/cms/volunteer-opportunities` actions (Edit/Publish-Unpublish/Delete): missing `locale` route parameter in managed/volunteer-application controller method signatures caused Laravel to bind locale as record id (404). Fixed in `ManagedContentController` and `VolunteerApplicationController`.
+- CMS album image actions fixed (detach/toggle used non-existent nested routes).
+- Publications now support real cover image/file selection via MediaPickerModal, safe media URL handling, and fail-safe humanitarian publication checks (source/date/safety confirmation, public requires published, unpublish removes public exposure, review metadata recorded). Additive migration added: `2026_12_08_000100_add_safety_review_fields_to_publications_table.php` (not applied to app DB).
+- Managed public-publish fail-safe added (source required for public records; GeoJSON required for public map layers; unpublish clears public exposure).
+- Content-management/nav/seeder consistency fixes applied (programs manage URL, homepage settings nav item, removed WebsiteSeeder legacy program-link migration call, BoardSeeder local/testing guard, DemoDatabaseSeeder class fix).
+- Tests/build: `npm run build` PASS; Pint PASS; targeted PHPUnit PASS: InstitutionalModulesContractTest (8/102), ProgramsHomepageSectionTest (5/1282), MediaPublicDeliveryTest (8/75), CmsContentManagementUiTest (7/69), WebsiteCmsScopeTest (6/57).
+- Not run/blocked: full PHPUnit suite; app DB migrate/seed; authenticated browser verification of every CMS action.
+- No push/deploy performed. `/root/PCDR/pcdr` untouched.

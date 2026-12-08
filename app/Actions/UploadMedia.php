@@ -16,9 +16,9 @@ final class UploadMedia
 {
     public function handle(UploadedFile $file, bool $restricted, ?User $uploader, array $translations = []): Media
     {
-        $allowed = $restricted
-            ? config('website.uploads.allowed_document_mimes', [])
-            : config('website.uploads.allowed_image_mimes', []);
+        $allowedImages = (array) config('website.uploads.allowed_image_mimes', []);
+        $allowedDocuments = (array) config('website.uploads.allowed_document_mimes', []);
+        $allowed = array_values(array_unique([...$allowedImages, ...$allowedDocuments]));
 
         $detected = strtolower((string) $file->getMimeType());
         if (! in_array($detected, $allowed, true)) {

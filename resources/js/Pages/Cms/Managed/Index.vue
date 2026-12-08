@@ -42,6 +42,12 @@ function toggleStatus(item) {
 
 <template>
   <CmsDashboardLayout :title="pageTitle">
+    <div v-if="$page.props.errors && Object.keys($page.props.errors).length" style="margin-bottom:1rem;padding:.85rem 1rem;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;">
+      <p v-for="(msg, key) in $page.props.errors" :key="key" style="margin:0;">{{ msg }}</p>
+    </div>
+    <div v-if="$page.props.flash?.success" style="margin-bottom:1rem;padding:.85rem 1rem;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-weight:700;">
+      {{ $page.props.flash.success }}
+    </div>
     <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;">
       <p style="margin:0;color:#6b7280;font-size:.9rem;">{{ t('يدير هذا القسم المحتوى ثنائي اللغة ويظهر للعامة بعد النشر والاعتماد فقط.', 'This section manages bilingual content which appears publicly only after publication and approval.') }}</p>
       <Link

@@ -31,6 +31,12 @@ function toggleStatus(item) {
 
 <template>
   <CmsDashboardLayout :title="t('الدراسات والتقارير / مركز المعلومات', 'Studies, Reports & Information Center')" :subtitle="t('إدارة التقارير والدراسات وأوراق السياسات المنشورة في الموقع ومركز المعلومات.', 'Manage reports, studies, and policy papers published on the website and information center.')">
+    <div v-if="$page.props.errors && Object.keys($page.props.errors).length" style="margin-bottom:1rem;padding:.85rem 1rem;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;">
+      <p v-for="(msg, key) in $page.props.errors" :key="key" style="margin:.15rem 0;">{{ msg }}</p>
+    </div>
+    <div v-if="$page.props.flash?.success" style="margin-bottom:1rem;padding:.85rem 1rem;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-weight:700;">
+      {{ $page.props.flash.success }}
+    </div>
     <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;">
       <div></div>
       <Link :href="localPath('cms/publications/create')" class="btn btn-primary" style="display:inline-flex;padding:.7rem 1rem;border-radius:10px;background:#3E5172;color:#fff;text-decoration:none;font-weight:700;">

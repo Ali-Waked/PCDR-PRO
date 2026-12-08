@@ -96,6 +96,16 @@ final class PublicationsService
         $cover = $publication->cover;
         $file = $publication->file;
 
+        $fileUrl = null;
+
+        if ($file !== null) {
+            // Public report files must be non-restricted to be downloadable by visitors.
+            // Restricted files remain accessible only through signed+authorized download.
+            $fileUrl = $file->is_restricted
+                ? null
+                : MediaUrl::for($file, $locale);
+        }
+
         return [
             'id' => $publication->id,
             'type' => $publication->type,
@@ -110,10 +120,11 @@ final class PublicationsService
             'geographicScope' => $publication->geographic_scope,
             'publicationDate' => $publication->publication_date?->toDateString(),
             'publishedAt' => $publication->published_at?->toIso8601String(),
-            'coverUrl' => $cover?->url(),
+            'coverUrl' => $cover ? MediaUrl::for($cover, $locale) : null,
             'coverAlt' => $cover?->translate($locale)?->alt_text ?: $t?->title,
-            'fileUrl' => $file?->url(),
+            'fileUrl' => $fileUrl,
             'fileName' => $file?->original_name,
+            'fileIsRestricted' => (bool) $file?->is_restricted,
         ];
     }
 

@@ -32,6 +32,7 @@ return [
             'items' => [
                 ['key' => 'cms_dashboard', 'label' => 'cms_dashboard', 'path' => '/cms', 'permission' => 'pillars.view'],
                 ['key' => 'content_management', 'label' => 'content_management', 'path' => '/cms/content-management', 'permission' => 'website_structure.view'],
+                ['key' => 'homepage_settings', 'label' => 'homepage_settings', 'path' => '/cms/homepage-settings', 'permission' => 'website_structure.view'],
                 ['key' => 'vision_mission', 'label' => 'vision_mission', 'path' => '/cms/vision-mission', 'permission' => 'homepage.update'],
                 ['key' => 'pillars', 'label' => 'pillars', 'path' => '/cms/pillars', 'permission' => 'pillars.view'],
                 [

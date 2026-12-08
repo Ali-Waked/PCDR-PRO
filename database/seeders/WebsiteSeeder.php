@@ -41,7 +41,8 @@ final class WebsiteSeeder extends Seeder
         // only the structural key changes so old children resolve to the new
         // independent pages rather than aggregate-page fragments.
         $this->migrateLegacyChildLinks();
-        $this->migrateLegacyProgramLink();
+        // NOTE: legacy programs->projects migration intentionally not run.
+        // The approved sitemap includes both /programs and /projects.
 
         $items = [
             [
