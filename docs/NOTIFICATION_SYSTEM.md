@@ -122,3 +122,11 @@ Configuration lives in `config/notifications.php`:
 ## Testing
 
 `tests/Feature/AdminNotificationSystemTest.php` covers authenticated retrieval, strict user isolation, unread counts, read actions, pagination, summary JSON, safe payloads, dedupe, destination nulling and retention. The focused tests listed in the simplification document cover complaint mail, invitations, password reset and audit settings removal.
+
+## Volunteer application notifications
+
+- A valid public volunteer application submission creates an in-app notification for active users with `volunteer_applications.view` (RBAC; no hardcoded emails).
+- Dispatch happens after the application is saved (after transaction) via `NotificationDispatcher::volunteerApplicationReceived()`; failures are logged and never invalidate the saved application.
+- Destination: `cms.volunteer-applications.show` for the specific application (resource-aware route parameter). Dedupe key: `volunteer_application:received:{id}`.
+- Optional automatic internal email is controlled only by `email.volunteer_application_notification_enabled` (Website Settings, `email_automation` group, default **disabled** when unset). It uses the existing email template/log infrastructure and is independent from in-app notifications and from complaint/contact confirmation emails.
+- Unified Inquiries integration is non-duplicating: the CMS Inquiries page includes a Volunteer Applications tab for triage, while the existing volunteer application detail/update routes remain the source of truth.

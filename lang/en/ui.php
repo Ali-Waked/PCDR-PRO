@@ -790,6 +790,7 @@ return [
         'category_complaint' => 'Complaints',
         'category_content' => 'Content',
         'category_system' => 'System',
+        'category_volunteer_application' => 'Volunteer applications',
         'mark_all_read' => 'Mark all as read',
         'mark_read' => 'Mark as read',
         'view_all' => 'View all notifications',

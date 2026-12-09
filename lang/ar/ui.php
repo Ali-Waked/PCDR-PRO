@@ -790,6 +790,7 @@ return [
         'category_complaint' => 'الشكاوى',
         'category_content' => 'المحتوى',
         'category_system' => 'النظام',
+        'category_volunteer_application' => 'طلبات التطوع',
         'mark_all_read' => 'تعليم الكل كمقروء',
         'mark_read' => 'تعليم كمقروء',
         'view_all' => 'عرض كل الإشعارات',

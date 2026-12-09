@@ -340,20 +340,22 @@ final class AdminNotificationSystemTest extends TestCase
         $this->assertNull($notifications->summary($denied)['notifications'][0]['url']);
     }
 
-    public function test_no_volunteering_category_or_notifications_exist(): void
+    public function test_volunteer_application_category_is_supported_without_legacy_volunteering_category(): void
     {
         $categories = array_values((array) config('phase5.notification.categories', []));
         $this->assertContains('contact', $categories);
         $this->assertContains('complaint', $categories);
         $this->assertContains('content', $categories);
         $this->assertContains('system', $categories);
+        $this->assertContains('volunteer_application', $categories);
         $this->assertNotContains('volunteering', $categories);
         $this->assertNotContains('volunteer', $categories);
 
-        $this->userWith(['inquiries.view_all']);
-        $this->assertSame(1, app(NotificationDispatcher::class)->contactReceived(99));
+        $this->userWith(['volunteer_applications.view']);
+        $this->assertSame(1, app(NotificationDispatcher::class)->volunteerApplicationReceived(99));
+        $this->assertSame(1, DB::table('notifications')->where('data->category', 'volunteer_application')->count());
+        $this->assertSame(0, app(NotificationDispatcher::class)->volunteerApplicationReceived(99));
         $this->assertSame(0, DB::table('notifications')->where('data->category', 'volunteering')->count());
-        $this->assertSame(0, DB::table('notifications')->where('data->category', 'volunteer')->count());
     }
 
     /** @param list<string> $keys */

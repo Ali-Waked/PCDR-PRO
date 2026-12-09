@@ -317,7 +317,7 @@ function submitImage(setting) {
                     <div v-for="row in autoEmailRows" :key="row.key" class="pc-field">
                         <label
                             class="pc-toggle"
-                            :data-testid="`automatic-email-${row.key === 'email.complaint_confirmation_enabled' ? 'complaint' : 'contact'}`"
+                            :data-testid="`automatic-email-${row.key === 'email.complaint_confirmation_enabled' ? 'complaint' : row.key === 'email.contact_confirmation_enabled' ? 'contact' : 'volunteer-application'}`"
                         >
                             <input
                                 type="checkbox"

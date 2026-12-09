@@ -101,6 +101,8 @@ return [
             'social_whatsapp' => 'WhatsApp number or URL',
             'email_complaint_confirmation_enabled' => 'Send complaint confirmation emails',
             'email_contact_confirmation_enabled' => 'Send Contact Us confirmation emails',
+            'email_volunteer_application_notification_enabled' => 'Send automatic email for new volunteer applications',
+            'contact_volunteer_applications_email' => 'Volunteer applications email',
         ],
         'setting_descriptions' => [
             'contact_complaints_email' => 'The official email address displayed to visitors for submitting complaints.',
@@ -131,6 +133,8 @@ return [
             'social_whatsapp' => 'A WhatsApp phone number or wa.me URL.',
             'email_complaint_confirmation_enabled' => 'Send a confirmation email to the submitter after a complaint is saved. This does not change the saved complaint confirmation template.',
             'email_contact_confirmation_enabled' => 'Send a confirmation email to the submitter after a Contact Us message is saved. This does not change the saved Contact Us confirmation template.',
+            'email_volunteer_application_notification_enabled' => 'Send an automatic internal email notification when a new volunteer application is submitted. In-app notifications remain independent. Default: disabled.',
+            'contact_volunteer_applications_email' => 'Optional email address that receives volunteer application notifications when automatic email is enabled.',
         ],
         'setting_groups' => [
             'organization' => 'Organization',
@@ -148,7 +152,7 @@ return [
             'footer' => 'Information displayed at the bottom of public pages.',
             'contact' => 'Details visitors can use to reach the organization.',
             'social' => 'Official social network profile links.',
-            'email_automation' => 'These switches control confirmation delivery only. Edit the subject, body and design on the Email Templates page; use Save changes to store these switches.',
+            'email_automation' => 'These switches control automatic email delivery. Edit template content and design on the Email Templates page; use Save changes to store these switches.',
         ],
         'setting_enabled' => 'Enabled',
         'setting_disabled' => 'Disabled',

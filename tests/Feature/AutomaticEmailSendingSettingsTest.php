@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\WebsiteSetting;
 use App\Services\AccessManagementService;
 use App\Services\SiteSettings;
+use App\Support\SiteSettingsCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -32,11 +33,14 @@ final class AutomaticEmailSendingSettingsTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_website_settings_page_exposes_two_dedicated_switches_with_saved_values(): void
+    private const VOLUNTEER_KEY = 'email.volunteer_application_notification_enabled';
+
+    public function test_website_settings_page_exposes_automatic_email_switches_with_saved_values(): void
     {
         $owner = User::factory()->platformOwner()->create();
         $this->setSending(self::COMPLAINT_KEY, '0');
         $this->setSending(self::CONTACT_KEY, '1');
+        $this->setSending(self::VOLUNTEER_KEY, '0');
 
         $this->actingAs($owner)->get(route('cms.settings.index', ['locale' => self::LOCALE]))
             ->assertOk()
@@ -45,6 +49,7 @@ final class AutomaticEmailSendingSettingsTest extends TestCase
                 ->where('settings', function ($settings): bool {
                     $complaint = $settings->firstWhere('key', self::COMPLAINT_KEY);
                     $contact = $settings->firstWhere('key', self::CONTACT_KEY);
+                    $volunteer = $settings->firstWhere('key', self::VOLUNTEER_KEY);
 
                     return $complaint === [
                         'key' => self::COMPLAINT_KEY,
@@ -66,12 +71,22 @@ final class AutomaticEmailSendingSettingsTest extends TestCase
                         'description' => 'إرسال رسالة تأكيد إلى صاحب الرسالة بعد حفظ رسالة التواصل. لا يغيّر هذا الخيار قالب تأكيد التواصل المحفوظ.',
                         'value' => '1',
                         'translations' => [],
+                    ] && $volunteer === [
+                        'key' => self::VOLUNTEER_KEY,
+                        'group' => 'email_automation',
+                        'type' => 'boolean',
+                        'localized' => false,
+                        'public' => false,
+                        'label' => 'إرسال بريد إلكتروني تلقائي عند وصول طلب تطوع جديد',
+                        'description' => 'يرسل إشعارًا داخليًا تلقائيًا بالبريد الإلكتروني عند استلام طلب تطوع جديد. تبقى الإشعارات داخل النظام مستقلة. الافتراضي: معطّل.',
+                        'value' => '0',
+                        'translations' => [],
                     ];
                 })
                 ->where('groups', fn ($groups): bool => $groups->contains(fn (array $group): bool => $group === [
                     'key' => 'email_automation',
                     'label' => 'إعدادات إرسال البريد الإلكتروني التلقائي',
-                    'description' => 'يتحكم هذان المفتاحان في إرسال رسائل التأكيد فقط. عدّل الموضوع والمحتوى والتصميم من صفحة قوالب البريد الإلكتروني، واحفظ هذين المفتاحين باستخدام حفظ التغييرات.',
+                    'description' => 'تتحكم هذه المفاتيح في الإرسال التلقائي للبريد الإلكتروني. عدّل محتوى القوالب وتصميمها من صفحة قوالب البريد الإلكتروني، ثم احفظ هذه المفاتيح باستخدام حفظ التغييرات.',
                 ])));
     }
 
@@ -195,7 +210,8 @@ final class AutomaticEmailSendingSettingsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('settings.public', function ($public): bool {
                     return ! $public->has(self::COMPLAINT_KEY)
-                        && ! $public->has(self::CONTACT_KEY);
+                        && ! $public->has(self::CONTACT_KEY)
+                        && ! $public->has(self::VOLUNTEER_KEY);
                 }));
     }
 
@@ -206,7 +222,16 @@ final class AutomaticEmailSendingSettingsTest extends TestCase
 
     private function setSending(string $key, string $value): void
     {
-        WebsiteSetting::query()->where('key', $key)->update(['value' => $value]);
+        $setting = WebsiteSetting::query()->firstOrNew(['key' => $key]);
+        $meta = SiteSettingsCatalog::find($key);
+
+        $setting->fill([
+            'group' => $meta['group'] ?? 'email_automation',
+            'type' => $meta['type'] ?? 'boolean',
+            'is_public' => (bool) ($meta['public'] ?? false),
+            'is_localized' => (bool) ($meta['localized'] ?? false),
+            'value' => $value,
+        ])->save();
     }
 
     /** @param list<string> $keys */

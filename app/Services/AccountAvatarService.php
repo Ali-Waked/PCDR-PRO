@@ -25,9 +25,15 @@ final class AccountAvatarService
         $previous = $user->avatar()->first();
         $media = $this->uploadAvatar->handle($file, $user);
 
-        DB::transaction(static function () use ($user, $media): void {
-            $user->forceFill(['avatar_media_id' => $media->id])->save();
-        });
+        try {
+            DB::transaction(static function () use ($user, $media): void {
+                $user->forceFill(['avatar_media_id' => $media->id])->save();
+            });
+        } catch (\Throwable $exception) {
+            $this->discard($media);
+
+            throw $exception;
+        }
 
         if ($previous instanceof Media && $previous->id !== $media->id) {
             $this->discard($previous);
