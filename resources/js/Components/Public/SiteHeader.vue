@@ -15,6 +15,7 @@ import HeaderCtas from './HeaderCtas.vue'
 import LanguageSwitch from './LanguageSwitch.vue'
 import MobileMenu from './MobileMenu.vue'
 import DesktopNav from './DesktopNav.vue'
+import ThemeToggle from './ThemeToggle.vue'
 import '../../../css/pcdr-desktop-nav.css'
 
 const props = defineProps({
@@ -47,6 +48,21 @@ const menu = ref(null)
 let scrollStart = 0
 let compactQuery = null
 let removeNavigateListener = null
+let headerOffsetObserver = null
+
+function updateHeaderOffset() {
+    if (typeof window === 'undefined') return
+    const root = document.querySelector('.pcdr-prototype')
+    if (!root) return
+    const topbar = root.querySelector('.topbar')
+    const head = root.querySelector('.head')
+    const topbarH = topbar ? topbar.getBoundingClientRect().height : 0
+    const headH = head ? head.getBoundingClientRect().height : 0
+    // Fixed header overlay: reserve topbar + pill height + small gap for inner-page offsets.
+    root.style.setProperty('--topbar-h', `${Math.ceil(topbarH)}px`)
+    root.style.setProperty('--header-h-real', `${Math.ceil(headH)}px`)
+    root.style.setProperty('--header-offset', `${Math.ceil(topbarH + headH + 16)}px`)
+}
 
 function syncCompact(event) {
     compactCtas.value = event.matches
@@ -142,10 +158,21 @@ onMounted(() => {
         }
     }
 
+    updateHeaderOffset()
+    if (typeof ResizeObserver !== 'undefined') {
+        headerOffsetObserver = new ResizeObserver(() => updateHeaderOffset())
+        const root = document.querySelector('.pcdr-prototype')
+        const topbar = root?.querySelector('.topbar')
+        const head = root?.querySelector('.head')
+        if (topbar) headerOffsetObserver.observe(topbar)
+        if (head) headerOffsetObserver.observe(head)
+    }
+
     document.addEventListener('click', onDocumentClick)
     document.addEventListener('keydown', onKeydown)
     window.addEventListener('resize', onResize)
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', updateHeaderOffset)
 })
 
 onBeforeUnmount(() => {
@@ -160,9 +187,15 @@ onBeforeUnmount(() => {
         }
     }
 
+    if (headerOffsetObserver) {
+        headerOffsetObserver.disconnect()
+        headerOffsetObserver = null
+    }
+
     document.removeEventListener('click', onDocumentClick)
     document.removeEventListener('keydown', onKeydown)
     window.removeEventListener('resize', onResize)
+    window.removeEventListener('resize', updateHeaderOffset)
     window.removeEventListener('scroll', onScroll)
 })
 </script>
@@ -191,6 +224,7 @@ onBeforeUnmount(() => {
                     />
 
                     <div class="nav-actions">
+                        <ThemeToggle :locale="locale" class="theme-toggle--desktop" />
                         <LanguageSwitch
                             :locale="locale"
                             :alternate-url="alternateUrl"

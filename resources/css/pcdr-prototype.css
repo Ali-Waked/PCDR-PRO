@@ -28,20 +28,84 @@
 }
 
 @media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .pcdr-prototype,
   .pcdr-prototype:not([data-theme="light"]){
-    --bg:#0D1526; --surface:#15203A; --ink:#E9EEF7; --ink-soft:#A6B2CA; --line:#2A3857;
-    --rule:#8EA3CF; --accent:#5CB8B2; --accent-ink:#0D1526; --sand-ink:#E3C48F;
-    --deep:#0A1120; --deeper:#070C17; --shadow:0 10px 30px rgba(0,0,0,.35);
-    --stage:#0E1830; --card:rgba(255,255,255,.06); --card-line:rgba(255,255,255,.14);
+    --bg:#0F172A;
+    --bg-surface:#16233B;
+    --bg-elevated:#1C2C47;
+    --surface:#16233B;
+    --surface-soft:#1A2942;
+    --surface-dim:#111C30;
+    --stage:#111C30;
+    --ink:#EDF2F8;
+    --ink-soft:#C5D0E1;
+    --line:#2B3C5A;
+    --border-subtle:#2B3C5A;
+    --rule:#8EA3CF;
+    --accent:#5CB8B2;
+    --accent-ink:#0D1526;
+    --accent-hover:#7AD0CA;
+    --sand:#C9AD7A;
+    --sand-ink:#E3C48F;
+    --sand-soft:#22324A;
+    --navy:#E6EDF7;
+    --navy-soft:#C8D5E8;
+    --deep:#0B1424;
+    --deeper:#060D19;
+    --bg-nav:#0A1426;
+    --bg-footer:#07101D;
+    --tint-teal:#102233;
+    --tint-sand:#18263A;
+    --alert:#E06A5C;
+    --on-dark:#FFFFFF;
+    --on-dark-muted:rgba(255,255,255,.9);
+    --on-dark-soft:rgba(255,255,255,.74);
+    --on-dark-subtle:rgba(255,255,255,.6);
+    --on-dark-border:rgba(255,255,255,.18);
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --card:rgba(255,255,255,.06);
+    --card-line:rgba(255,255,255,.14);
     color-scheme:dark;
   }
 }
 
+:root[data-theme="dark"] .pcdr-prototype,
 .pcdr-prototype[data-theme="dark"]{
-  --bg:#0D1526; --surface:#15203A; --ink:#E9EEF7; --ink-soft:#A6B2CA; --line:#2A3857;
-  --rule:#8EA3CF; --accent:#5CB8B2; --accent-ink:#0D1526; --sand-ink:#E3C48F;
-  --deep:#0A1120; --deeper:#070C17; --shadow:0 10px 30px rgba(0,0,0,.35);
-  --stage:#0E1830; --card:rgba(255,255,255,.06); --card-line:rgba(255,255,255,.14);
+  --bg:#0F172A;
+  --bg-surface:#16233B;
+  --bg-elevated:#1C2C47;
+  --surface:#16233B;
+  --surface-soft:#1A2942;
+  --surface-dim:#111C30;
+  --stage:#111C30;
+  --ink:#EDF2F8;
+  --ink-soft:#C5D0E1;
+  --line:#2B3C5A;
+  --border-subtle:#2B3C5A;
+  --rule:#8EA3CF;
+  --accent:#5CB8B2;
+  --accent-ink:#0D1526;
+  --accent-hover:#7AD0CA;
+  --sand:#C9AD7A;
+  --sand-ink:#E3C48F;
+  --sand-soft:#22324A;
+  --navy:#E6EDF7;
+  --navy-soft:#C8D5E8;
+  --deep:#0B1424;
+  --deeper:#060D19;
+  --bg-nav:#0A1426;
+  --bg-footer:#07101D;
+  --tint-teal:#102233;
+  --tint-sand:#18263A;
+  --alert:#E06A5C;
+  --on-dark:#FFFFFF;
+  --on-dark-muted:rgba(255,255,255,.9);
+  --on-dark-soft:rgba(255,255,255,.74);
+  --on-dark-subtle:rgba(255,255,255,.6);
+  --on-dark-border:rgba(255,255,255,.18);
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --card:rgba(255,255,255,.06);
+  --card-line:rgba(255,255,255,.14);
   color-scheme:dark;
 }
 
@@ -70,7 +134,7 @@
 .pcdr-prototype .skip:focus{top:env(safe-area-inset-top,0px)}
 
 /* top strip */
-.pcdr-prototype .topbar{background:var(--deeper);color:var(--on-deep-soft);font-size:13px}
+.pcdr-prototype .topbar{position:fixed;inset-inline:0;top:env(safe-area-inset-top,0px);z-index:81;background:var(--bg-nav, var(--deeper));color:var(--on-deep-soft);font-size:13px}
 .pcdr-prototype .topbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px}
 .pcdr-prototype .topbar .ico{width:15px;height:15px;margin-inline-end:6px;vertical-align:-2px}
 .pcdr-prototype #clock{font-variant-numeric:tabular-nums}
@@ -79,7 +143,7 @@
 @media(max-width:560px){.pcdr-prototype .topbar{font-size:12px}}
 
 /* sticky header: the pill participates in normal flow so it cannot cover the hero */
-.pcdr-prototype .head{position:sticky;top:env(safe-area-inset-top,0px);height:auto;min-height:var(--header-h);z-index:80;padding-block:8px;background:linear-gradient(to bottom,rgba(17,27,49,.72),transparent)}
+.pcdr-prototype .head{position:fixed;inset-inline:0;top:calc(var(--topbar-h,40px) + env(safe-area-inset-top,0px));height:auto;min-height:var(--header-h);z-index:80;padding-block:8px;background:transparent}
 .pcdr-prototype .head .wrap{min-width:0}
 .pcdr-prototype .head-in{position:relative;margin-top:0;min-width:0}
 .pcdr-prototype .pill{display:flex;align-items:center;gap:14px;width:100%;min-width:0;min-height:var(--pill-h);padding:8px 10px;border-radius:999px;background:rgba(17,27,49,.74);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(255,255,255,.16);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.25)}
@@ -187,15 +251,17 @@
 /* hero slider */
 .pcdr-prototype .hero{position:relative;min-height:clamp(520px,78vh,720px);overflow:hidden;color:#fff;background:var(--deep);isolation:isolate}
 
-/* Home only: hero extends behind the floating header; header becomes solid after hero. */
-.pcdr-prototype.is-home .topbar{position:fixed;inset-inline:0;top:env(safe-area-inset-top,0px);z-index:81}
-.pcdr-prototype.is-home .head{position:fixed;inset-inline:0;top:calc(var(--topbar-h,40px) + env(safe-area-inset-top,0px));z-index:80;background:transparent;transition:background-color .28s ease, box-shadow .28s ease}
+/* Shared overlay header: transparent wrapper, floating pill. Offset is published as --header-offset. */
 .pcdr-prototype.is-home .hero{margin-block-start:0;min-height:100svh}
 @media (min-width:768px){
   .pcdr-prototype.is-home .hero{min-height:100svh}
 }
-.pcdr-prototype.is-home .slide .wrap{padding-top:calc(var(--header-offset,112px) + 24px)}
-.pcdr-prototype.is-home.is-header-solid .head{background:rgba(17,27,49,.96);box-shadow:0 10px 28px rgba(0,0,0,.18);backdrop-filter:saturate(1.1) blur(10px);-webkit-backdrop-filter:saturate(1.1) blur(10px)}
+/* Home hero sits behind the fixed header; keep content below the pill. */
+.pcdr-prototype.is-home .slide .wrap{padding-block-start:calc(var(--header-offset,112px) + 24px)}
+/* Inner pages: first hero/section starts below the fixed header. */
+.pcdr-prototype:not(.is-home) .page-hero{padding-block-start:calc(var(--header-offset,112px) + 28px)}
+.pcdr-prototype:not(.is-home) .page-hero--compact{padding-block-start:calc(var(--header-offset,112px) + 16px)}
+.pcdr-prototype:not(.is-home) main#top > :first-child:not(.page-hero):not(.hero){margin-block-start:var(--header-offset,112px)}
 .pcdr-prototype .slide{position:absolute;inset:0;z-index:0;display:flex;align-items:flex-end;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .9s ease,visibility 0s .9s}
 .pcdr-prototype .slide.on,.pcdr-prototype .slide.prev{opacity:1;visibility:visible}
 .pcdr-prototype .slide.on{z-index:2;pointer-events:auto;transition:opacity .9s ease}
@@ -411,7 +477,7 @@
 }
 
 /* The shared hero owns its own spacing; the section under its wave starts flush. */
-.pcdr-prototype .page-hero + :is(.sec, .standalone-body > .sec:first-child){padding-block-start:0}
+.pcdr-prototype .page-hero + :is(.sec, .standalone-body > .sec:first-child){padding-block-start:clamp(24px,4vw,48px)}
 
 /* Complaints page: page-scoped overrides of the approved prototype palette. */
 .pcdr-prototype.complaints-page {
@@ -544,4 +610,31 @@
 @media(prefers-reduced-motion:reduce){
   .pcdr-prototype .partner-card{transition:none}
   .pcdr-prototype .partner-logo--skeleton{animation:none}
+}
+
+
+/* Theme toggle */
+.pcdr-prototype .theme-toggle--mobile {
+  --tt-bg: rgba(17,27,49,.06);
+  --tt-border: rgba(17,27,49,.14);
+  --tt-color: var(--ink);
+  --tt-active: rgba(17,27,49,.10);
+  background: var(--tt-bg);
+  border-color: var(--tt-border);
+  color: var(--tt-color);
+}
+.pcdr-prototype .theme-toggle--mobile .theme-toggle__btn.is-active { background: var(--tt-active); }
+.pcdr-prototype .menu-theme-row { padding-block: 10px; }
+@media (max-width: 767px) {
+  .pcdr-prototype .theme-toggle--desktop { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pcdr-prototype, .pcdr-prototype * {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-duration: 180ms;
+    transition-timing-function: ease;
+  }
+  .pcdr-prototype .hero, .pcdr-prototype .hero *, .pcdr-prototype .slide, .pcdr-prototype .slide * {
+    transition-property: none;
+  }
 }

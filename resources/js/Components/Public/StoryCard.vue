@@ -96,7 +96,7 @@ const resolvedAlt = computed(() => {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-    background: #fff;
+    background: var(--surface, #fff);
     border: 1px solid var(--line, #e5e7eb);
     border-radius: 6px;
     overflow: hidden;
@@ -125,7 +125,7 @@ const resolvedAlt = computed(() => {
     inline-size: 100%;
     block-size: 100%;
     min-block-size: 180px;
-    color: #6b7280;
+    color: var(--ink-soft, #6b7280);
     font-size: 13px;
     font-weight: 700;
 }
@@ -145,7 +145,7 @@ const resolvedAlt = computed(() => {
     align-items: center;
     gap: 6px;
     margin: 0;
-    color: #6b7280;
+    color: var(--ink-soft, #6b7280);
     font-size: 13px;
     line-height: 1.6;
 }
@@ -186,7 +186,7 @@ const resolvedAlt = computed(() => {
 
 .story-card__excerpt {
     margin: 0;
-    color: #4b5563;
+    color: var(--ink-soft, #4b5563);
     font-size: 16px;
     line-height: 1.9;
     display: -webkit-box;
@@ -200,7 +200,7 @@ const resolvedAlt = computed(() => {
     align-items: center;
     gap: 8px;
     margin-block-start: 4px;
-    color: #3E5172;
+    color: var(--navy, #3E5172);
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { LANGUAGE_OPTIONS } from '../../Support/languageSwitcher'
 import { CTA_STYLES } from '../../Support/headerConstants'
+import ThemeToggle from './ThemeToggle.vue'
 
 const props = defineProps({
     open: { type: Boolean, default: false },
@@ -139,6 +140,11 @@ defineExpose({
         </div>
 
         <div class="menu-foot">
+            <div class="mi">
+                <div class="mi-h menu-theme-row">
+                    <ThemeToggle :locale="locale" class="theme-toggle--mobile" />
+                </div>
+            </div>
             <div class="mi">
                 <div class="mi-h lang-row" role="group" aria-label="Language / اللغة">
                     <a

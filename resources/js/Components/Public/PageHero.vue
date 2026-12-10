@@ -183,7 +183,8 @@ const breadcrumbNode = () => h('script', {
   display: block;
   inline-size: 100%;
   block-size: clamp(28px, 5vw, 56px);
-  margin-block-end: -1px;
+  margin-block-end: -2px;
+  background: transparent;
 }
 
 .pcdr-prototype .page-hero__curve-sand { fill: var(--sand); }
