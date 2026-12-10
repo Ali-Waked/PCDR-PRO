@@ -7,6 +7,7 @@ import ProPillHeader from './ProPillHeader.vue'
 import ProPrototypeFooter from './ProPrototypeFooter.vue'
 import ProPrototypeSprite from './ProPrototypeSprite.vue'
 import ProTopStrip from './ProTopStrip.vue'
+import StoryCard from '../Public/StoryCard.vue'
 import PageHero from '../Public/PageHero.vue'
 import { padSectionNumber, sectionNumber } from '../../Support/sectionNumbering'
 import { useI18n } from '../../composables/useI18n'
@@ -25,6 +26,7 @@ const copy = computed(() => (locale.value === 'ar' ? {
     empty: 'لا توجد محتويات منشورة بعد.',
     published: 'تاريخ النشر',
     minutes: 'دقيقة قراءة',
+    readStory: 'اقرأ القصة',
     back: 'العودة',
     missingImage: 'الصورة غير متوفرة',
     dateRange: 'الفترة',
@@ -33,6 +35,7 @@ const copy = computed(() => (locale.value === 'ar' ? {
     empty: 'No published content yet.',
     published: 'Published',
     minutes: 'min read',
+    readStory: 'Read story',
     back: 'Back',
     missingImage: 'Image unavailable',
     dateRange: 'Period',
@@ -426,24 +429,26 @@ function closePrinciple(id = null, focus = false) {
                             </figure>
                         </div>
 
-                        <ul v-else-if="block.type === 'stories' && hasItems(block)" class="stories">
-                            <li v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="story">
-                                <a v-if="item.url" :href="item.url" class="story__link">
-                                    <div class="thumb g2" :style="photoStyle(item.media?.url)" aria-hidden="true" />
-                                    <div>
-                                        <h3>{{ item.title || item.label }}</h3>
-                                        <p>{{ item.body || item.caption || item.display }}</p>
-                                    </div>
-                                </a>
-                                <template v-else>
-                                    <div class="thumb g2" :style="photoStyle(item.media?.url)" aria-hidden="true" />
-                                    <div>
-                                        <h3>{{ item.title || item.label }}</h3>
-                                        <p>{{ item.body || item.caption || item.display }}</p>
-                                    </div>
-                                </template>
-                            </li>
-                        </ul>
+                        <div v-else-if="block.type === 'stories' && hasItems(block)" class="standalone-stories-list">
+                            <StoryCard
+                                v-for="(item, itemIndex) in items(block)"
+                                :key="keyFor(item, itemIndex)"
+                                :title="item.title || item.label || ''"
+                                :excerpt="item.body || item.caption || item.display || item.shortDescription || ''"
+                                :url="item.url || ''"
+                                :image-url="item.media?.url || item.image?.url || ''"
+                                :image-alt="item.media?.alt || item.image?.alt || item.title || item.label || ''"
+                                :image-width="Number(item.media?.width || item.image?.width || 1200)"
+                                :image-height="Number(item.media?.height || item.image?.height || 750)"
+                                :reading-time="item.readingTime ? `${item.readingTime} ${copy.minutes}` : ''"
+                                :date-label="date(item.publicationDate || item.publishedAt) || ''"
+                                :category="item.category?.name || ''"
+                                :minutes-label="copy.minutes"
+                                :missing-image-label="copy.missingImage"
+                                :read-label="item.url ? copy.readStory : ''"
+                                :eager="itemIndex === 0"
+                            />
+                        </div>
 
                         <div v-else-if="block.type === 'members' && hasItems(block)" class="standalone-grid">
                             <article v-for="(item, itemIndex) in items(block)" :key="keyFor(item, itemIndex)" class="panel standalone-member">
@@ -735,4 +740,10 @@ function closePrinciple(id = null, focus = false) {
     .standalone-principles__chevron,.standalone-principles__panel{transition:none}
 }
 @media (max-width: 640px){.standalone-body{padding-block-end:calc(96px + env(safe-area-inset-bottom,0px))}}
+
+.standalone-stories-list{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:32px;
+}
 </style>

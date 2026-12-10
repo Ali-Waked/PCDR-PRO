@@ -25,7 +25,7 @@ const COPY = {
         boardLead: 'أعضاء مجلس الإدارة الذين يشرفون على حوكمة الجمعية وتوجيه سياساتها.',
         newsLead: 'الأخبار والأنشطة المنشورة.',
         albumsLead: 'ألبومات الصور المنشورة.',
-        storiesLead: 'قصص النجاح المنشورة.',
+        storiesLead: 'توثيق قصص إنسانية بعد الحصول على الموافقات اللازمة وحماية خصوصية أصحابها.',
     },
     en: {
         about: 'Who we are',
@@ -46,7 +46,7 @@ const COPY = {
         boardLead: 'Members of the board of directors overseeing the association’s governance and policies.',
         newsLead: 'Published news and activities.',
         albumsLead: 'Published photo albums.',
-        storiesLead: 'Published success stories.',
+        storiesLead: 'Documenting human stories with the necessary consent and protection of people’s privacy.',
         principles: 'Our Principles',
         principlesIntro: 'The association is guided in its work by the following institutional values.',
     },
