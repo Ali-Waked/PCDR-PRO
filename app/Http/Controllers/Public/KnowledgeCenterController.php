@@ -24,6 +24,13 @@ final class KnowledgeCenterController extends PublicController
         }
 
         $listing = $service->list($locale, $type, 12, $search);
+        $counts = $service->typeCounts($locale, $allowed, $search);
+        $types = collect($this->typeOptions($locale, $allowed))
+            ->map(fn (array $option) => $option + ['count' => $counts[$option['value']] ?? 0])
+            ->all();
+        $featured = $type === null && $search === null
+            ? collect($listing['items'])->first(fn (array $item): bool => ! empty($item['coverUrl']) || ! empty($item['summary']))
+            : null;
 
         return Inertia::render('Public/Reports/Index', [
             'page' => [
@@ -34,11 +41,13 @@ final class KnowledgeCenterController extends PublicController
                     : 'Published reports, studies, and policy papers supporting decision-making and humanitarian response.',
             ],
             'items' => $listing['items'],
+            'featured' => $featured,
             'pagination' => $listing['meta'],
             'filters' => [
                 'type' => $type,
                 'q' => $search,
-                'types' => $this->typeOptions($locale, $allowed),
+                'types' => $types,
+                'total' => array_sum($counts),
             ],
             'meta' => $this->pageSeo(
                 $locale,
@@ -53,11 +62,17 @@ final class KnowledgeCenterController extends PublicController
     public function reportShow(string $locale, string $slug, PublicationsService $service): Response
     {
         $this->assertPageVisible('reports');
+        $publication = $service->findPublicBySlug($locale, $slug);
+        abort_unless($publication !== null, 404);
+
         $record = $service->detail($locale, $slug);
         abort_unless(is_array($record), 404);
 
+        $related = $service->related($locale, $publication, 3);
+
         return Inertia::render('Public/Reports/Show', [
             'record' => $record,
+            'related' => $related,
             'meta' => $this->pageSeo(
                 $locale,
                 'reports',

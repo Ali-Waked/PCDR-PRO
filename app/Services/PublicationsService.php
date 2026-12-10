@@ -33,6 +33,7 @@ final class PublicationsService
                         });
                 });
             })
+            ->orderByDesc('is_featured')
             ->orderByDesc('publication_date')
             ->orderByDesc('published_at')
             ->orderBy('display_order');
@@ -41,12 +42,18 @@ final class PublicationsService
         $paginator = $query->paginate($perPage)->withQueryString();
 
         return [
-            'items' => collect($paginator->items())->map(fn (Publication $p) => $this->serialize($p, $locale))->values()->all(),
+            'items' => collect($paginator->items())
+                ->map(fn (Publication $p) => $this->serialize($p, $locale))
+                ->filter(fn (array $item): bool => filled($item['title']) && ! $this->isPlaceholderTitle((string) ($item['title'] ?? '')))
+                ->values()
+                ->all(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
+                'from' => $paginator->firstItem(),
+                'to' => $paginator->lastItem(),
             ],
         ];
     }
@@ -66,7 +73,86 @@ final class PublicationsService
             return null;
         }
 
-        return $this->serialize($publication, $locale, true);
+        $record = $this->serialize($publication, $locale, true);
+
+        if ($this->isPlaceholderTitle((string) ($record['title'] ?? ''))) {
+            return null;
+        }
+
+        return $record;
+    }
+
+    /**
+     * @param  list<string>  $types
+     * @return array<string,int>
+     */
+    public function typeCounts(string $locale, array $types, ?string $search = null): array
+    {
+        $base = Publication::query()
+            ->publiclyVisible()
+            ->whereIn('type', $types)
+            ->when($search !== null && trim($search) !== '', function (Builder $q) use ($search, $locale): void {
+                $term = '%'.addcslashes(trim($search), '%_\\').'%';
+                $q->whereHas('translations', function (Builder $t) use ($term, $locale): void {
+                    $t->where('locale', $locale)
+                        ->where(function (Builder $w) use ($term): void {
+                            $w->where('title', 'like', $term)
+                                ->orWhere('summary', 'like', $term);
+                        });
+                });
+            });
+
+        $counts = (clone $base)
+            ->selectRaw('type, COUNT(*) as aggregate')
+            ->groupBy('type')
+            ->pluck('aggregate', 'type')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+
+        $result = [];
+        foreach ($types as $type) {
+            $result[$type] = $counts[$type] ?? 0;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @return list<array<string,mixed>>
+     */
+    public function related(string $locale, Publication $publication, int $limit = 3): array
+    {
+        return Publication::query()
+            ->with(['translations', 'cover.translations', 'file.translations'])
+            ->publiclyVisible()
+            ->whereKeyNot($publication->getKey())
+            ->when($publication->type, fn (Builder $q) => $q->where('type', $publication->type))
+            ->orderByDesc('publication_date')
+            ->orderByDesc('published_at')
+            ->limit($limit)
+            ->get()
+            ->map(fn (Publication $p) => $this->serialize($p, $locale))
+            ->filter(fn (array $item): bool => filled($item['title']) && ! $this->isPlaceholderTitle((string) ($item['title'] ?? '')))
+            ->values()
+            ->all();
+    }
+
+    public function findPublicBySlug(string $locale, string $slug): ?Publication
+    {
+        return Publication::query()
+            ->with(['translations', 'cover.translations', 'file.translations'])
+            ->publiclyVisible()
+            ->whereHas('translations', fn (Builder $q) => $q->where('locale', $locale)->where('slug', $slug))
+            ->first();
+    }
+
+    private function isPlaceholderTitle(string $title): bool
+    {
+        $t = mb_strtolower(trim($title));
+
+        return str_contains($t, 'مسودة داخلية')
+            || str_contains($t, '(نموذج)')
+            || str_contains($t, 'internal draft');
     }
 
     /**
@@ -106,13 +192,15 @@ final class PublicationsService
                 : MediaUrl::for($file, $locale);
         }
 
+        $fileSize = is_numeric($file?->size_bytes ?? null) ? (int) $file->size_bytes : null;
+
         return [
             'id' => $publication->id,
             'type' => $publication->type,
             'title' => $t?->title,
             'slug' => $t?->slug,
             'summary' => $t?->summary,
-            'body' => $full ? RichText::sanitize($t?->body) : null,
+            'body' => $full ? RichText::render($t?->body, $locale) : null,
             'externalUrl' => $t?->external_url,
             'fileLabel' => $t?->file_label,
             'sourceName' => $publication->source_name,
@@ -124,6 +212,8 @@ final class PublicationsService
             'coverAlt' => $cover?->translate($locale)?->alt_text ?: $t?->title,
             'fileUrl' => $fileUrl,
             'fileName' => $file?->original_name,
+            'fileMime' => $file?->mime_type,
+            'fileSize' => $fileSize,
             'fileIsRestricted' => (bool) $file?->is_restricted,
         ];
     }

@@ -24,42 +24,103 @@ final class ParticipationController extends PublicController
         private readonly InquiryMailService $mail,
     ) {}
 
-    public function index(string $locale): Response
+    public function index(string $locale, Request $request): Response
     {
         $this->assertPageVisible('participate');
 
         $ar = $locale === 'ar';
+        $search = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', 'open');
+        $location = trim((string) $request->query('location', ''));
+        $mode = (string) $request->query('mode', '');
 
-        $opportunities = VolunteerOpportunity::query()
+        if (! in_array($status, ['open', 'closed', 'all'], true)) {
+            $status = 'open';
+        }
+        if (! in_array($mode, ['', 'remote', 'onsite'], true)) {
+            $mode = '';
+        }
+
+        $base = VolunteerOpportunity::query()
             ->with('translations')
-            ->publiclyVisible()
+            ->publiclyVisible();
+
+        $locations = (clone $base)
+            ->whereNotNull('location')
+            ->where('location', '!=', '')
+            ->distinct()
+            ->orderBy('location')
+            ->pluck('location')
+            ->filter(fn ($v) => filled($v))
+            ->values()
+            ->all();
+
+        $query = (clone $base)
+            ->when($search !== '', function (Builder $q) use ($search, $locale): void {
+                $term = '%'.addcslashes($search, '%_\\').'%';
+                $q->where(function (Builder $inner) use ($term, $locale): void {
+                    $inner->where('location', 'like', $term)
+                        ->orWhere('commitment', 'like', $term)
+                        ->orWhereHas('translations', function (Builder $t) use ($term, $locale): void {
+                            $t->where('locale', $locale)
+                                ->where(function (Builder $w) use ($term): void {
+                                    $w->where('title', 'like', $term)
+                                        ->orWhere('summary', 'like', $term)
+                                        ->orWhere('description', 'like', $term);
+                                });
+                        });
+                });
+            })
+            ->when($location !== '', fn (Builder $q) => $q->where('location', $location))
+            ->when($mode === 'remote', fn (Builder $q) => $q->where('is_remote', true))
+            ->when($mode === 'onsite', fn (Builder $q) => $q->where('is_remote', false))
+            ->when($status === 'open', fn (Builder $q) => $q->open())
+            ->when($status === 'closed', fn (Builder $q) => $q->whereNotNull('deadline')->whereDate('deadline', '<', now()->toDateString()))
             ->orderBy('display_order')
             ->orderByRaw('CASE WHEN deadline IS NULL THEN 1 ELSE 0 END')
-            ->orderBy('deadline')
-            ->limit(30)
+            ->orderBy('deadline');
+
+        $opportunities = $query
+            ->limit(60)
             ->get()
             ->map(fn (VolunteerOpportunity $opportunity): array => $this->serialize($opportunity, $locale))
             ->filter(fn (array $item): bool => filled($item['title']))
             ->values()
             ->all();
 
+        $allCount = (clone $base)->count();
+        $openCount = (clone $base)->open()->count();
+        $closedCount = (clone $base)->whereNotNull('deadline')->whereDate('deadline', '<', now()->toDateString())->count();
+
         return Inertia::render('Public/Participation/Index', [
             'page' => [
-                'eyebrow' => $ar ? 'التطوع' : 'Volunteering',
-                'title' => $ar ? 'فرص التطوع' : 'Volunteer Opportunities',
+                'eyebrow' => $ar ? 'التطوع والمشاركة' : 'Volunteering & Participation',
+                'title' => $ar ? 'شارك معنا في الأثر' : 'Take part with us',
                 'lead' => $ar
-                    ? 'برنامج يدعم المتطوعين بالتدريب ومدونة سلوك وتكريم المبادرات التطوعية المتميزة.'
-                    : 'A program that supports volunteers through training, a code of conduct, and recognition of outstanding volunteer initiatives.',
+                    ? 'فرص تطوع ومشاركة مجتمعية تُمكّن الأفراد من دعم العمل الإنساني والخدمي في غزة بوضوح واحترام.'
+                    : 'Volunteer and community participation opportunities that help people support humanitarian and community work in Gaza with clarity and dignity.',
             ],
             'opportunities' => $opportunities,
-            'hasOpenOpportunities' => collect($opportunities)->contains(fn (array $item): bool => $item['isOpen']),
+            'filters' => [
+                'q' => $search,
+                'status' => $status,
+                'location' => $location,
+                'mode' => $mode,
+                'locations' => $locations,
+                'counts' => [
+                    'all' => $allCount,
+                    'open' => $openCount,
+                    'closed' => $closedCount,
+                ],
+            ],
+            'hasOpenOpportunities' => $openCount > 0,
             'meta' => $this->pageSeo(
                 $locale,
                 'participate',
-                $ar ? 'فرص التطوع' : 'Volunteer Opportunities',
+                $ar ? 'التطوع والمشاركة' : 'Volunteering & Participation',
                 $ar
-                    ? 'برنامج يدعم المتطوعين بالتدريب ومدونة سلوك وتكريم المبادرات التطوعية المتميزة.'
-                    : 'A program that supports volunteers through training, a code of conduct, and recognition of outstanding volunteer initiatives.',
+                    ? 'اكتشف فرص التطوع والمشاركة المجتمعية لدى PCDR وقدّم اهتمامك بالفرصة المناسبة.'
+                    : 'Explore PCDR volunteer and participation opportunities and register your interest.',
                 "{$locale}/participate",
             ),
         ]);
@@ -73,15 +134,32 @@ final class ParticipationController extends PublicController
         $item = $this->serialize($record, $locale, true);
         abort_if(blank($item['title']), 404);
 
+        $other = VolunteerOpportunity::query()
+            ->with('translations')
+            ->publiclyVisible()
+            ->whereKeyNot($record->getKey())
+            ->orderByRaw('CASE WHEN deadline IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('deadline')
+            ->orderBy('display_order')
+            ->limit(3)
+            ->get()
+            ->map(fn (VolunteerOpportunity $o): array => $this->serialize($o, $locale))
+            ->filter(fn (array $row): bool => filled($row['title']))
+            ->values()
+            ->all();
+
+        $canonicalSlug = $item['slug'] ?: $opportunity;
+
         return Inertia::render('Public/Participation/Show', [
             'record' => $item,
             'ageGroups' => $this->ageGroups($locale),
+            'otherOpportunities' => $other,
             'meta' => $this->pageSeo(
                 $locale,
                 'participate',
                 (string) $item['title'],
                 $item['summary'] ?: $item['title'],
-                "{$locale}/participate/{$opportunity}",
+                "{$locale}/participate/{$canonicalSlug}",
             ),
         ]);
     }
@@ -195,6 +273,12 @@ final class ParticipationController extends PublicController
     private function serialize(VolunteerOpportunity $opportunity, string $locale, bool $full = false): array
     {
         $translation = $opportunity->translate($locale);
+        $deadline = $opportunity->deadline;
+        $isOpen = $opportunity->isOpen();
+        $daysLeft = null;
+        if ($isOpen && $deadline !== null) {
+            $daysLeft = max(0, (int) now()->startOfDay()->diffInDays($deadline->startOfDay(), false));
+        }
 
         return [
             'id' => $opportunity->getKey(),
@@ -205,10 +289,11 @@ final class ParticipationController extends PublicController
             'requirements' => $full ? $translation?->requirements : null,
             'location' => $opportunity->location,
             'commitment' => $opportunity->commitment,
-            'deadline' => $opportunity->deadline?->toDateString(),
+            'deadline' => $deadline?->toDateString(),
+            'daysLeft' => $daysLeft,
             'slots' => $opportunity->slots,
             'isRemote' => (bool) $opportunity->is_remote,
-            'isOpen' => $opportunity->isOpen(),
+            'isOpen' => $isOpen,
             'url' => route('public.volunteer.show', [
                 'locale' => $locale,
                 'opportunity' => $translation?->slug ?: $opportunity->getKey(),

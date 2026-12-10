@@ -7,6 +7,7 @@ import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSpr
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../../Components/Public/PageHero.vue'
 import GeoJsonMap from '../../../Components/Public/GeoJsonMap.vue'
+import PublicEmptyState from '../../../Components/Public/PublicEmptyState.vue'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -40,6 +41,55 @@ function filterByType(type) {
 function typeLabel(value) {
   return (props.filters?.types || []).find((o) => o.value === value)?.label || value
 }
+
+const resourceCards = computed(() => {
+  const reportsCount = Number(props.reportsMeta?.total ?? props.reports?.length ?? 0)
+  return [
+    {
+      key: 'reports',
+      title: ar.value ? 'الدراسات والتقارير' : 'Studies & Reports',
+      body: ar.value ? 'تقارير ودراسات وأوراق سياسات منشورة لدعم القرار.' : 'Published reports, studies, and policy papers supporting decisions.',
+      count: reportsCount,
+      href: localPath('reports'),
+      icon: 'doc',
+    },
+    {
+      key: 'indicators',
+      title: ar.value ? 'المؤشرات الإنسانية' : 'Humanitarian Indicators',
+      body: ar.value ? 'مؤشرات موثقة مع القيمة والمصدر وآخر تحديث.' : 'Verified indicators with value, source, and last update.',
+      count: props.indicators.length,
+      href: '#center-indicators',
+      icon: 'chart',
+    },
+    {
+      key: 'maps',
+      title: ar.value ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data',
+      body: ar.value ? 'خرائط معتمدة للنشر العام دون كشف بيانات حساسة.' : 'Publicly approved maps without exposing sensitive data.',
+      count: props.mapItems.length,
+      href: '#center-maps',
+      icon: 'map',
+    },
+    {
+      key: 'projects',
+      title: ar.value ? 'قاعدة المشروعات' : 'Projects Database',
+      body: ar.value ? 'مشروعات منشورة واحتياجات تمويلية معتمدة للعرض.' : 'Published projects and approved funding needs.',
+      count: props.projects.length,
+      href: localPath('projects'),
+      icon: 'folder',
+    },
+    {
+      key: 'funding',
+      title: ar.value ? 'فرص التمويل والشراكة' : 'Funding & Partnerships',
+      body: ar.value ? 'فرص تمويل وشراكة منشورة للجهات والمانحين.' : 'Published funding and partnership opportunities.',
+      count: props.fundingOpportunities.length,
+      href: localPath('funding-opportunities'),
+      icon: 'hand',
+    },
+  ]
+})
+
+const keyNumbers = computed(() => props.indicators.slice(0, 4))
+const latestReports = computed(() => props.reports.slice(0, 3))
 </script>
 
 <template>
@@ -54,9 +104,6 @@ function typeLabel(value) {
       <link rel="alternate" hreflang="ar" :href="props.meta?.alternates?.ar || alternateUrl('ar')">
       <link rel="alternate" hreflang="en" :href="props.meta?.alternates?.en || alternateUrl('en')">
       <meta name="robots" :content="props.meta?.robots || 'index,follow'">
-      <meta property="og:type" content="website">
-      <meta property="og:title" :content="props.meta?.og?.title || title">
-      <meta property="og:description" :content="props.meta?.og?.description || description">
     </Head>
     <ProPrototypeSprite />
     <a class="skip" href="#top">{{ skipLabel }}</a>
@@ -67,173 +114,206 @@ function typeLabel(value) {
         <template #description>{{ page.lead }}</template>
       </PageHero>
 
-      <section class="sec" aria-labelledby="center-sections-title">
+      <section class="sec" aria-labelledby="resources-title">
         <div class="wrap">
-          <div class="section-head" style="margin-bottom:1.25rem;">
-            <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ ar ? 'مكونات المركز' : 'Center Components' }}</p>
-            <h2 id="center-sections-title" style="margin:0;color:#3E5172;">{{ ar ? 'معلومات وتحليل وتوثيق لدعم القرار الإنساني' : 'Information, analysis and documentation for humanitarian decision-making' }}</h2>
+          <div class="ic-head">
+            <p class="ic-eyebrow">{{ t('ui.public.browse_resources', ar ? 'تصفح الموارد' : 'Browse resources') }}</p>
+            <h2 id="resources-title" class="ic-title">{{ ar ? 'موارد المعرفة والتنسيق' : 'Knowledge and coordination resources' }}</h2>
+            <p class="ic-lead">{{ ar ? 'ادخل إلى القسم الذي تحتاجه بسرعة، من التقارير والمؤشرات إلى الخرائط وفرص الشراكة.' : 'Jump quickly to the resource you need, from reports and indicators to maps and partnership opportunities.' }}</p>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
-            <article v-for="s in sections" :key="s.key" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1.1rem;">
-              <h3 style="margin:0 0 .5rem;color:#3E5172;font-size:1rem;line-height:1.6;">{{ s.title }}</h3>
-              <p style="margin:0;color:#4b5563;line-height:1.75;font-size:.95rem;">{{ s.description }}</p>
+          <div class="ic-resource-grid">
+            <component :is="card.href.startsWith('#') ? 'a' : Link" v-for="card in resourceCards" :key="card.key" :href="card.href" class="ic-resource-card">
+              <div class="ic-resource-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path v-if="card.icon==='doc'" d="M7 3.75h7L19.25 9v11.25H7zM14 3.75V9h5.25M9.5 13h5M9.5 16.5h5"/>
+                  <path v-else-if="card.icon==='chart'" d="M4 19h16M7 16V9m5 7V5m5 11v-7" stroke-linecap="round"/>
+                  <path v-else-if="card.icon==='map'" d="M9 18 3.75 20V6L9 4l6 2 5.25-2v14L15 20zM9 4v14M15 6v14"/>
+                  <path v-else-if="card.icon==='folder'" d="M3.75 7.5A1.75 1.75 0 0 1 5.5 5.75h4l1.5 2h7.5a1.75 1.75 0 0 1 1.75 1.75v7A1.75 1.75 0 0 1 18.5 18.25h-13a1.75 1.75 0 0 1-1.75-1.75z"/>
+                  <path v-else d="M8 8h.01M12 8h.01M16 8h.01M7 12l2 2 3-3 5 5M5 5h14v14H5z" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="ic-resource-card__body">
+                <div class="ic-resource-card__top">
+                  <h3 class="ic-resource-card__title">{{ card.title }}</h3>
+                  <span class="ic-resource-card__count">{{ card.count }}</span>
+                </div>
+                <p class="ic-resource-card__text">{{ card.body }}</p>
+                <span class="ic-resource-card__link">{{ ar ? 'فتح القسم' : 'Open section' }} <span aria-hidden="true">{{ ar ? '←' : '→' }}</span></span>
+              </div>
+            </component>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="keyNumbers.length" class="sec ic-stats" aria-labelledby="key-numbers-title">
+        <div class="wrap">
+          <div class="ic-head">
+            <p class="ic-eyebrow">{{ t('ui.public.key_numbers', ar ? 'أرقام رئيسية' : 'Key numbers') }}</p>
+            <h2 id="key-numbers-title" class="ic-title">{{ ar ? 'مؤشرات سريعة من آخر البيانات المنشورة' : 'Quick indicators from latest published data' }}</h2>
+          </div>
+          <div class="ic-stats__grid">
+            <article v-for="ind in keyNumbers" :key="ind.id" class="ic-stat">
+              <p class="ic-stat__label">{{ ind.title }}</p>
+              <p class="ic-stat__value">{{ ind.value || '—' }} <span v-if="ind.unit" class="ic-stat__unit">{{ ind.unit }}</span></p>
+              <p class="ic-stat__meta">
+                <span v-if="ind.asOfDate">{{ ar ? 'آخر تحديث:' : 'Updated:' }} {{ formatDate(ind.asOfDate) }}</span>
+                <span v-else-if="ind.period">{{ ind.period }}</span>
+              </p>
             </article>
           </div>
         </div>
       </section>
 
-      <section class="sec" style="background:#f8f6f2;" aria-labelledby="center-reports-title">
+      <section class="sec" aria-labelledby="latest-title">
         <div class="wrap">
-          <div style="display:flex;justify-content:space-between;gap:1rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem;">
+          <div class="ic-head ic-head--row">
             <div>
-              <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ ar ? 'التقارير والأوراق' : 'Reports & Papers' }}</p>
-              <h2 id="center-reports-title" style="margin:0;color:#3E5172;">{{ ar ? 'تقارير الاحتياجات والسياسات والتعافي' : 'Needs, Policy and Recovery Reports' }}</h2>
+              <p class="ic-eyebrow">{{ t('ui.public.latest_additions', ar ? 'أحدث الإضافات' : 'Latest additions') }}</p>
+              <h2 id="latest-title" class="ic-title">{{ ar ? 'آخر التقارير والموارد المنشورة' : 'Latest published reports and resources' }}</h2>
             </div>
-            <Link :href="localPath('reports')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'كل الدراسات والتقارير' : 'All studies & reports' }}</Link>
+            <Link :href="localPath('reports')" class="ic-top-link">{{ ar ? 'كل الدراسات والتقارير' : 'All studies & reports' }}</Link>
           </div>
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;">
-            <button type="button" @click="filterByType('')" :style="{padding:'.5rem .9rem',borderRadius:'999px',border:'1px solid #d8d2c8',cursor:'pointer',fontWeight:'700',background: activeType==='' ? '#3E5172':'#fff', color: activeType==='' ? '#fff':'#3E5172'}">{{ ar ? 'الكل' : 'All' }}</button>
-            <button v-for="opt in (filters.types || [])" :key="opt.value" type="button" @click="filterByType(opt.value)" :style="{padding:'.5rem .9rem',borderRadius:'999px',border:'1px solid #d8d2c8',cursor:'pointer',fontWeight:'700',background: activeType===opt.value ? '#3E5172':'#fff', color: activeType===opt.value ? '#fff':'#3E5172'}">{{ opt.label }}</button>
+
+          <div class="ic-filter-row">
+            <button type="button" class="ic-chip" :class="{ 'is-active': activeType === '' }" @click="filterByType('')">{{ ar ? 'الكل' : 'All' }}</button>
+            <button v-for="opt in (filters.types || [])" :key="opt.value" type="button" class="ic-chip" :class="{ 'is-active': activeType === opt.value }" @click="filterByType(opt.value)">{{ opt.label }}</button>
           </div>
-          <div v-if="reports.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;">
-            <article v-for="item in reports" :key="item.id" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1rem;">
-              <p style="margin:0 0 .4rem;font-size:.8rem;color:#71BCB7;font-weight:700;">{{ typeLabel(item.type) }}</p>
-              <h3 style="margin:0 0 .5rem;color:#3E5172;font-size:1.02rem;line-height:1.6;">
-                <Link v-if="item.slug" :href="`${localPath('reports')}/${item.slug}`" style="color:inherit;text-decoration:none;">{{ item.title }}</Link>
+
+          <div v-if="latestReports.length" class="ic-latest-grid">
+            <article v-for="item in latestReports" :key="item.id" class="ic-latest-card">
+              <p class="ic-latest-card__type">{{ typeLabel(item.type) }}</p>
+              <h3 class="ic-latest-card__title">
+                <Link v-if="item.slug" :href="`${localPath('reports')}/${item.slug}`">{{ item.title }}</Link>
                 <span v-else>{{ item.title }}</span>
               </h3>
-              <p v-if="item.summary" style="margin:0 0 .75rem;color:#4b5563;line-height:1.75;font-size:.94rem;">{{ item.summary }}</p>
-              <div style="display:flex;gap:.75rem;flex-wrap:wrap;font-size:.8rem;color:#6b7280;">
+              <p v-if="item.summary" class="ic-latest-card__summary">{{ item.summary }}</p>
+              <div class="ic-latest-card__meta">
                 <span v-if="item.publicationDate">{{ formatDate(item.publicationDate) }}</span>
                 <span v-if="item.sourceName">{{ item.sourceName }}</span>
               </div>
-              <a v-if="item.fileUrl" :href="item.fileUrl" target="_blank" rel="noopener" style="display:inline-block;margin-top:.75rem;color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'تحميل الملف' : 'Download' }}</a>
+              <div class="ic-latest-card__actions">
+                <Link v-if="item.slug" :href="`${localPath('reports')}/${item.slug}`" class="ic-card-link">{{ t('ui.public.view_details', ar ? 'عرض التفاصيل' : 'View details') }}</Link>
+                <a v-if="item.fileUrl" :href="item.fileUrl" target="_blank" rel="noopener" class="ic-card-link ic-card-link--muted">{{ t('ui.public.download_pdf', ar ? 'تحميل PDF' : 'Download PDF') }}</a>
+              </div>
             </article>
           </div>
-          <p v-else style="color:#6b7280;background:#fff;border:1px dashed #d8d2c8;border-radius:12px;padding:1rem;">{{ ar ? 'لا توجد تقارير منشورة ضمن هذا التصنيف حالياً. سيتم نشر التقارير المعتمدة هنا عند توفرها.' : 'No published reports in this category yet. Approved reports will be published here when available.' }}</p>
+          <PublicEmptyState v-else :title="t('ui.public.no_reports', ar ? 'لا توجد تقارير منشورة حالياً.' : 'No published reports yet.')" :body="ar ? 'ستظهر المواد المعتمدة هنا فور نشرها.' : 'Approved materials will appear here once published.'" />
         </div>
       </section>
 
-      <section class="sec" aria-labelledby="center-maps-title">
+      <section class="sec ic-surface" id="center-maps" aria-labelledby="center-maps-title">
         <div class="wrap">
-          <div style="margin-bottom:1rem;">
-            <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ ar ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data' }}</p>
-            <h2 id="center-maps-title" style="margin:0;color:#3E5172;">{{ ar ? 'خرائط التدخلات والمناطق المتضررة' : 'Intervention and Affected-Areas Maps' }}</h2>
+          <div class="ic-head">
+            <p class="ic-eyebrow">{{ ar ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data' }}</p>
+            <h2 id="center-maps-title" class="ic-title">{{ ar ? 'خرائط التدخلات والمناطق المتضررة' : 'Intervention and affected-area maps' }}</h2>
           </div>
-          <div v-if="mapItems.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;">
+          <div v-if="mapItems.length" class="ic-map-grid">
             <GeoJsonMap v-for="layer in mapItems" :key="layer.id" :layer="layer" :locale="locale" />
           </div>
-          <div v-else style="background:#fff;border:1px dashed #d8d2c8;border-radius:16px;padding:1.25rem;color:#4b5563;line-height:1.8;">
-            <p style="margin:0 0 .5rem;font-weight:700;color:#3E5172;">{{ ar ? 'لا توجد خرائط منشورة حالياً' : 'No maps published yet' }}</p>
-            <p style="margin:0;">{{ ar ? 'يتم عرض الخرائط والبيانات الجغرافية هنا فقط بعد التحقق من مصدرها واعتمادها للنشر، وبما لا يكشف مواقع حساسة أو بيانات تعرض الأفراد أو العمليات للخطر.' : 'Maps and geographic data are displayed here only after source verification and publication approval, and without exposing sensitive locations or data that could put people or operations at risk.' }}</p>
-          </div>
+          <PublicEmptyState v-else :title="ar ? 'لا توجد خرائط منشورة حالياً' : 'No maps published yet'" :body="ar ? 'يتم عرض الخرائط والبيانات الجغرافية هنا فقط بعد التحقق من مصدرها واعتمادها للنشر، وبما لا يكشف مواقع حساسة.' : 'Maps and geographic data are shown here only after source verification and publication approval, without exposing sensitive locations.'" />
         </div>
       </section>
 
-      <section class="sec" style="background:#f8f6f2;" aria-labelledby="center-projects-title">
+      <section class="sec" id="center-indicators" aria-labelledby="center-indicators-title">
         <div class="wrap">
-          <div style="display:flex;justify-content:space-between;gap:1rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem;">
-            <div>
-              <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ ar ? 'قاعدة المشروعات' : 'Projects Database' }}</p>
-              <h2 id="center-projects-title" style="margin:0;color:#3E5172;">{{ ar ? 'قاعدة بيانات المشروعات والاحتياجات التمويلية' : 'Projects and Funding Needs Database' }}</h2>
-            </div>
-            <Link :href="localPath('projects')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'كل المشروعات' : 'All projects' }}</Link>
+          <div class="ic-head">
+            <p class="ic-eyebrow">{{ ar ? 'المؤشرات' : 'Indicators' }}</p>
+            <h2 id="center-indicators-title" class="ic-title">{{ ar ? 'مؤشرات الحماية الاجتماعية والفئات الأكثر هشاشة' : 'Social protection and vulnerable-groups indicators' }}</h2>
           </div>
-          <div v-if="projects.length" style="overflow:auto;background:#fff;border:1px solid #e6e2da;border-radius:16px;">
-            <table style="width:100%;border-collapse:collapse;min-width:640px;">
-              <thead>
-                <tr style="background:#fbfaf7;color:#3E5172;text-align:inherit;">
-                  <th style="padding:.9rem;border-bottom:1px solid #e6e2da;">{{ ar ? 'المشروع' : 'Project' }}</th>
-                  <th style="padding:.9rem;border-bottom:1px solid #e6e2da;">{{ ar ? 'مجال العمل' : 'Work area' }}</th>
-                  <th style="padding:.9rem;border-bottom:1px solid #e6e2da;">{{ ar ? 'الحالة' : 'Status' }}</th>
-                  <th style="padding:.9rem;border-bottom:1px solid #e6e2da;">{{ ar ? 'رابط' : 'Link' }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="p in projects" :key="p.id">
-                  <td style="padding:.9rem;border-bottom:1px solid #f0ece5;vertical-align:top;">
-                    <strong style="color:#3E5172;display:block;">{{ p.title }}</strong>
-                    <span v-if="p.summary" style="color:#6b7280;font-size:.9rem;line-height:1.6;">{{ p.summary }}</span>
-                  </td>
-                  <td style="padding:.9rem;border-bottom:1px solid #f0ece5;vertical-align:top;color:#4b5563;">{{ p.pillar || '—' }}</td>
-                  <td style="padding:.9rem;border-bottom:1px solid #f0ece5;vertical-align:top;color:#4b5563;">{{ p.status || '—' }}</td>
-                  <td style="padding:.9rem;border-bottom:1px solid #f0ece5;vertical-align:top;"><Link :href="p.url" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'عرض' : 'View' }}</Link></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p v-else style="color:#6b7280;background:#fff;border:1px dashed #d8d2c8;border-radius:12px;padding:1rem;">{{ ar ? 'لا توجد مشروعات منشورة للعرض العام حالياً. تعرض هنا المشروعات والاحتياجات التمويلية المعتمدة للنشر فقط.' : 'No publicly published projects available right now. Only projects and funding needs approved for publication are shown here.' }}</p>
-          <p style="margin-top:.75rem;color:#6b7280;font-size:.88rem;">{{ ar ? 'ملاحظة: لا تُعرض بيانات حساسة أو مالية غير معتمدة للنشر.' : 'Note: Sensitive or unpublished financial data is not displayed.' }}</p>
-        </div>
-      </section>
-
-      <section class="sec" aria-labelledby="center-funding-title">
-        <div class="wrap">
-          <div style="display:flex;justify-content:space-between;gap:1rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem;">
-            <div>
-              <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ ar ? 'الشراكات والتمويل' : 'Partnerships & Funding' }}</p>
-              <h2 id="center-funding-title" style="margin:0;color:#3E5172;">{{ ar ? 'فرص التمويل والشراكة' : 'Funding and Partnership Opportunities' }}</h2>
-            </div>
-            <Link :href="localPath('funding-opportunities')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'كل الفرص' : 'All opportunities' }}</Link>
-          </div>
-
-          <div v-if="fundingOpportunities.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
-            <article v-for="item in fundingOpportunities" :key="item.id" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1rem;display:flex;flex-direction:column;gap:.5rem;">
-              <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap;">
-                <span style="font-size:.78rem;color:#71BCB7;font-weight:700;">{{ item.category }}</span>
-                <span :style="{padding:'.2rem .6rem',borderRadius:'999px',fontSize:'.76rem',fontWeight:'700',background: item.isOpen ? '#ecfdf5':'#f3f4f6', color: item.isOpen ? '#065f46':'#374151'}">{{ item.isOpen ? (ar ? 'مفتوحة' : 'Open') : (ar ? 'مغلقة' : 'Closed') }}</span>
-              </div>
-              <h3 style="margin:0;color:#3E5172;font-size:1rem;line-height:1.6;">
-                <Link v-if="item.url" :href="item.url" style="color:inherit;text-decoration:none;">{{ item.title }}</Link>
-                <span v-else>{{ item.title }}</span>
-              </h3>
-              <p v-if="item.summary" style="margin:0;color:#4b5563;line-height:1.7;font-size:.92rem;">{{ item.summary }}</p>
-              <div style="margin-top:auto;display:flex;gap:.6rem;flex-wrap:wrap;font-size:.8rem;color:#6b7280;">
-                <span v-if="item.donorName">{{ item.donorName }}</span>
-                <span v-if="item.deadline">{{ formatDate(item.deadline) }}</span>
-                <span v-if="item.amountLabel">{{ item.amountLabel }}</span>
-              </div>
-              <Link v-if="item.url" :href="item.url" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'التفاصيل' : 'Details' }}</Link>
+          <div v-if="indicators.length" class="ic-indicators-grid">
+            <article v-for="ind in indicators" :key="ind.id" class="ic-indicator">
+              <p class="ic-indicator__period">{{ ind.period || (ar ? 'فترة غير محددة' : 'Period not specified') }}</p>
+              <h3 class="ic-indicator__title">{{ ind.title }}</h3>
+              <p class="ic-indicator__value">{{ ind.value || '—' }} <span v-if="ind.unit" class="ic-indicator__unit">{{ ind.unit }}</span></p>
+              <p v-if="ind.summary" class="ic-indicator__summary">{{ ind.summary }}</p>
+              <dl class="ic-indicator__meta">
+                <div v-if="ind.geographicScope"><dt>{{ ar ? 'النطاق' : 'Scope' }}</dt><dd>{{ ind.geographicScope }}</dd></div>
+                <div v-if="ind.sourceName"><dt>{{ ar ? 'المصدر' : 'Source' }}</dt><dd>{{ ind.sourceName }}</dd></div>
+                <div v-if="ind.asOfDate"><dt>{{ ar ? 'آخر تحديث' : 'Updated' }}</dt><dd>{{ formatDate(ind.asOfDate) }}</dd></div>
+              </dl>
             </article>
           </div>
-          <p v-else style="color:#6b7280;background:#fff;border:1px dashed #d8d2c8;border-radius:12px;padding:1rem;">{{ ar ? 'لا توجد فرص تمويل أو شراكة منشورة حالياً. تُعرض هنا فقط الفرص المعتمدة للنشر العام.' : 'No funding or partnership opportunities are published yet. Only opportunities approved for public display appear here.' }}</p>
+          <PublicEmptyState v-else :title="ar ? 'لا توجد مؤشرات منشورة حالياً' : 'No published indicators yet'" :body="ar ? 'عند النشر، سيظهر كل مؤشر مع قيمته ومصدره وتاريخ آخر تحديث.' : 'When published, each indicator will show its value, source, and last update date.'" />
         </div>
       </section>
 
-      <section class="sec" aria-labelledby="center-indicators-title">
-        <div class="wrap">
-          <div style="margin-bottom:1rem;">
-            <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ ar ? 'المؤشرات' : 'Indicators' }}</p>
-            <h2 id="center-indicators-title" style="margin:0;color:#3E5172;">{{ ar ? 'مؤشرات الحماية الاجتماعية والفئات الأكثر هشاشة' : 'Social Protection & Vulnerable Groups Indicators' }}</h2>
-          </div>
-          <div v-if="indicators.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;">
-            <article v-for="ind in indicators" :key="ind.id" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1rem;">
-              <p style="margin:0 0 .35rem;color:#6b7280;font-size:.82rem;">{{ ind.period || (ar ? 'فترة غير محددة' : 'Period not specified') }}</p>
-              <h3 style="margin:0 0 .5rem;color:#3E5172;font-size:1rem;line-height:1.6;">{{ ind.title }}</h3>
-              <p style="margin:0;color:#3E5172;font-size:1.6rem;font-weight:800;">{{ ind.value || '—' }} <span v-if="ind.unit" style="font-size:.9rem;font-weight:700;color:#6b7280;">{{ ind.unit }}</span></p>
-              <p v-if="ind.summary" style="margin:.5rem 0 0;color:#4b5563;line-height:1.7;font-size:.92rem;">{{ ind.summary }}</p>
-              <div style="margin-top:.75rem;font-size:.8rem;color:#6b7280;display:grid;gap:.2rem;">
-                <span v-if="ind.geographicScope"><strong style="color:#3E5172;">{{ ar ? 'النطاق:' : 'Scope:' }}</strong> {{ ind.geographicScope }}</span>
-                <span v-if="ind.sourceName"><strong style="color:#3E5172;">{{ ar ? 'المصدر:' : 'Source:' }}</strong> {{ ind.sourceName }}</span>
-                <span v-if="ind.asOfDate"><strong style="color:#3E5172;">{{ ar ? 'آخر تحديث:' : 'Updated:' }}</strong> {{ formatDate(ind.asOfDate) }}</span>
-              </div>
-              <p v-if="ind.methodologyNote" style="margin:.6rem 0 0;color:#6b7280;font-size:.8rem;line-height:1.6;">{{ ind.methodologyNote }}</p>
-            </article>
-          </div>
-          <p v-else style="color:#6b7280;background:#fff;border:1px dashed #d8d2c8;border-radius:12px;padding:1rem;">{{ ar ? 'لا توجد مؤشرات منشورة حالياً. عند النشر، سيظهر كل مؤشر مع قيمته ومصدره وتاريخ آخر تحديث.' : 'No published indicators yet. When published, each indicator will show its value, source, and last update date.' }}</p>
-        </div>
-      </section>
-
-      <section class="sec" style="background:#3E5172;color:#fff;">
-        <div class="wrap" style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;">
+      <section class="sec ic-cta">
+        <div class="wrap ic-cta__inner">
           <div>
-            <h2 style="margin:0 0 .5rem;color:#fff;">{{ ar ? 'الشراكات والتنسيق الإنساني' : 'Partnerships & Humanitarian Coordination' }}</h2>
-            <p style="margin:0;color:rgba(255,255,255,.88);max-width:720px;line-height:1.8;">{{ ar ? 'للتنسيق أو طلب معلومات أو مشاركة تقارير وبيانات معتمدة، تواصل مع فريق الجمعية.' : 'For coordination, information requests, or sharing approved reports and data, contact the PCDR team.' }}</p>
+            <p class="ic-eyebrow ic-eyebrow--light">{{ ar ? 'الشراكات والتنسيق' : 'Partnerships & coordination' }}</p>
+            <h2 class="ic-title ic-title--light">{{ ar ? 'هل تحتاج بيانات أو تنسيقًا؟' : 'Need data or coordination?' }}</h2>
+            <p class="ic-cta__text">{{ ar ? 'للتنسيق أو طلب معلومات أو مشاركة تقارير وبيانات معتمدة، تواصل مع فريق الجمعية.' : 'For coordination, information requests, or sharing approved reports and data, contact the PCDR team.' }}</p>
           </div>
-          <Link :href="localPath('contact')" style="display:inline-flex;padding:.8rem 1.2rem;border-radius:999px;background:#71BCB7;color:#16323d;text-decoration:none;font-weight:800;">{{ ar ? 'تواصل معنا' : 'Contact us' }}</Link>
+          <Link :href="localPath('contact')" class="ic-cta__btn">{{ ar ? 'تواصل معنا' : 'Contact us' }}</Link>
         </div>
       </section>
     </main>
     <ProPrototypeFooter :sections="[]" :anchor-base="homeUrl" />
   </div>
 </template>
+
+<style scoped>
+.ic-head{margin-bottom:1.25rem;max-width:760px}
+.ic-head--row{display:flex;justify-content:space-between;gap:1rem;align-items:flex-end;flex-wrap:wrap;max-width:none}
+.ic-eyebrow{margin:0 0 .35rem;color:var(--accent,#237E7A);font-size:.84rem;font-weight:800}
+.ic-eyebrow--light{color:#9fd7d2}
+.ic-title{margin:0;color:var(--ink,#14213B);font-size:clamp(1.45rem,3vw,2rem);line-height:1.35}
+.ic-title--light{color:#fff}
+.ic-lead{margin:.75rem 0 0;color:var(--ink-soft,#4B5873);line-height:1.9}
+.ic-resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.ic-resource-card{display:flex;gap:1rem;align-items:flex-start;padding:1.15rem;background:var(--surface,#fff);border:1px solid var(--line,#D3DAE6);border-radius:18px;text-decoration:none;color:inherit;box-shadow:0 6px 20px rgba(20,33,59,.04);transition:transform .18s ease,border-color .18s ease}
+.ic-resource-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent,#237E7A) 35%,var(--line,#D3DAE6))}
+.ic-resource-card:focus-visible,.ic-chip:focus-visible,.ic-card-link:focus-visible,.ic-top-link:focus-visible,.ic-cta__btn:focus-visible{outline:3px solid color-mix(in srgb,var(--accent,#237E7A) 25%,transparent);outline-offset:2px}
+.ic-resource-card__icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent,#237E7A) 10%,#fff);color:var(--accent,#237E7A);flex:none}
+.ic-resource-card__body{min-width:0;flex:1}
+.ic-resource-card__top{display:flex;justify-content:space-between;gap:.75rem;align-items:flex-start}
+.ic-resource-card__title{margin:0;color:var(--ink,#14213B);font-size:1rem;line-height:1.6}
+.ic-resource-card__count{min-width:1.8rem;padding:.15rem .45rem;border-radius:999px;background:color-mix(in srgb,var(--sand,#D8B77F) 20%,#fff);color:var(--ink,#14213B);font-size:.78rem;font-weight:800;text-align:center}
+.ic-resource-card__text{margin:.45rem 0 0;color:var(--ink-soft,#4B5873);line-height:1.8;font-size:.92rem}
+.ic-resource-card__link{display:inline-block;margin-top:.85rem;color:var(--accent,#237E7A);font-weight:700;font-size:.9rem}
+.ic-stats{background:var(--surface,#fff);border-block:1px solid var(--line,#D3DAE6)}
+.ic-stats__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+.ic-stat{padding:1.1rem;border-radius:16px;background:var(--bg,#F1F4F8);border:1px solid var(--line,#D3DAE6)}
+.ic-stat__label{margin:0;color:var(--ink-soft,#4B5873);font-size:.9rem;line-height:1.7;min-height:3.2em}
+.ic-stat__value{margin:.5rem 0 0;color:var(--ink,#14213B);font-size:clamp(1.5rem,3vw,2rem);font-weight:800;line-height:1.2}
+.ic-stat__unit{font-size:.9rem;font-weight:700;color:var(--ink-soft,#4B5873)}
+.ic-stat__meta{margin:.6rem 0 0;color:#64748b;font-size:.8rem;line-height:1.7}
+.ic-top-link{color:var(--accent,#237E7A);font-weight:700;text-decoration:none}
+.ic-filter-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+.ic-chip{display:inline-flex;align-items:center;padding:.55rem .9rem;border-radius:999px;border:1px solid var(--line,#D3DAE6);background:var(--surface,#fff);color:var(--ink,#14213B);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.ic-chip.is-active{background:var(--accent,#237E7A);border-color:var(--accent,#237E7A);color:#fff}
+.ic-latest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.ic-latest-card{background:var(--surface,#fff);border:1px solid var(--line,#D3DAE6);border-radius:18px;padding:1.1rem;display:flex;flex-direction:column;gap:.65rem}
+.ic-latest-card__type{margin:0;color:var(--accent,#237E7A);font-size:.78rem;font-weight:700}
+.ic-latest-card__title{margin:0;color:var(--ink,#14213B);font-size:1.02rem;line-height:1.65}
+.ic-latest-card__title a{color:inherit;text-decoration:none}
+.ic-latest-card__title a:hover{color:var(--accent,#237E7A)}
+.ic-latest-card__summary{margin:0;color:var(--ink-soft,#4B5873);line-height:1.85;font-size:.93rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ic-latest-card__meta{display:flex;flex-wrap:wrap;gap:.5rem 1rem;color:#64748b;font-size:.8rem}
+.ic-latest-card__actions{margin-top:auto;padding-top:.75rem;border-top:1px solid #edf0f4;display:flex;flex-wrap:wrap;gap:.9rem}
+.ic-card-link{color:var(--ink,#14213B);font-weight:700;text-decoration:none;font-size:.9rem}
+.ic-card-link:hover{color:var(--accent,#237E7A)}
+.ic-card-link--muted{color:var(--accent,#237E7A)}
+.ic-surface{background:var(--surface,#fff);border-block:1px solid var(--line,#D3DAE6)}
+.ic-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem}
+.ic-indicators-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.ic-indicator{background:var(--surface,#fff);border:1px solid var(--line,#D3DAE6);border-radius:18px;padding:1.1rem}
+.ic-indicator__period{margin:0;color:#64748b;font-size:.8rem}
+.ic-indicator__title{margin:.4rem 0 .55rem;color:var(--ink,#14213B);font-size:1rem;line-height:1.65}
+.ic-indicator__value{margin:0;color:var(--ink,#14213B);font-size:1.8rem;font-weight:800;line-height:1.2}
+.ic-indicator__unit{font-size:.9rem;font-weight:700;color:var(--ink-soft,#4B5873)}
+.ic-indicator__summary{margin:.7rem 0 0;color:var(--ink-soft,#4B5873);line-height:1.8;font-size:.9rem}
+.ic-indicator__meta{margin:.85rem 0 0;display:grid;gap:.35rem}
+.ic-indicator__meta div{display:grid;grid-template-columns:72px 1fr;gap:.5rem;font-size:.8rem}
+.ic-indicator__meta dt{color:#64748b;font-weight:700}
+.ic-indicator__meta dd{margin:0;color:var(--ink,#14213B);line-height:1.6}
+.ic-cta{background:linear-gradient(135deg,#1B2B4B 0%,#1D5055 100%);color:#fff}
+.ic-cta__inner{display:flex;justify-content:space-between;gap:1.25rem;align-items:center;flex-wrap:wrap}
+.ic-cta__text{margin:.8rem 0 0;color:rgba(255,255,255,.88);max-width:700px;line-height:1.9}
+.ic-cta__btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.8rem 1.25rem;border-radius:999px;background:var(--sand,#D8B77F);color:#1B2B4B;text-decoration:none;font-weight:800;flex:none}
+.ic-cta__btn:hover{filter:brightness(1.03)}
+@media (max-width: 640px){
+  .ic-map-grid{grid-template-columns:1fr}
+  .ic-indicator__meta div{grid-template-columns:1fr;gap:.1rem}
+}
+</style>
