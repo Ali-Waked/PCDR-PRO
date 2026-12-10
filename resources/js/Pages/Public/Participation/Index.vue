@@ -17,13 +17,13 @@ const props = defineProps({
 })
 
 const { locale, direction, alternateUrl, localPath, site, t, formatDate } = useI18n()
-const page = usePage()
+const inertiaPage = usePage()
 const ar = computed(() => locale.value === 'ar')
 const homeUrl = computed(() => localPath(''))
 const title = computed(() => props.meta?.title || props.page?.title || '')
 const description = computed(() => props.meta?.description || site.value?.description || '')
 const skipLabel = computed(() => t('ui.skip_to_content', ar.value ? 'تخطَّ إلى المحتوى' : 'Skip to content'))
-const flashSuccess = computed(() => page.props?.flash?.success || '')
+const flashSuccess = computed(() => inertiaPage.props?.flash?.success || '')
 const contactUrl = computed(() => localPath('contact'))
 </script>
 
@@ -45,8 +45,8 @@ const contactUrl = computed(() => localPath('contact'))
     <ProTopStrip />
     <ProPillHeader :brand-url="homeUrl" :anchor-base="homeUrl" />
     <main id="top">
-      <PageHero :title="page.title" :eyebrow="page.eyebrow">
-        <template #description>{{ page.lead }}</template>
+      <PageHero :title="props.page?.title || ''">
+        <template #description>{{ props.page?.lead || '' }}</template>
       </PageHero>
 
       <section class="sec" aria-labelledby="volunteer-list-title">
@@ -57,12 +57,14 @@ const contactUrl = computed(() => localPath('contact'))
             </p>
           </div>
 
-          <div style="display:flex;justify-content:space-between;gap:1rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem;">
-            <div>
-              <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ ar ? 'فرص معتمدة' : 'Approved opportunities' }}</p>
-              <h2 id="volunteer-list-title" style="margin:0;color:#3E5172;">{{ ar ? 'فرص التطوع المتاحة' : 'Available volunteer opportunities' }}</h2>
+          <div class="volunteer-head">
+            <div class="volunteer-head__copy">
+              <p class="volunteer-head__eyebrow">{{ ar ? 'التطوع' : 'Volunteering' }}</p>
+              <h2 id="volunteer-list-title" class="volunteer-head__title">{{ ar ? 'فرص التطوع المتاحة' : 'Available volunteer opportunities' }}</h2>
             </div>
-            <Link :href="contactUrl" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'للاستفسار تواصل معنا' : 'Contact us for inquiries' }}</Link>
+            <Link v-if="contactUrl" :href="contactUrl" class="volunteer-head__action">
+              {{ ar ? 'تواصل معنا للاستفسار' : 'Contact us for inquiries' }}
+            </Link>
           </div>
 
           <div v-if="opportunities.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;">
@@ -89,13 +91,13 @@ const contactUrl = computed(() => localPath('contact'))
             </article>
           </div>
 
-          <div v-else style="background:#fff;border:1px dashed #d8d2c8;border-radius:16px;padding:1.25rem;color:#4b5563;line-height:1.8;">
-            <p style="margin:0 0 .5rem;font-weight:700;color:#3E5172;">{{ ar ? 'لا توجد فرص تطوع معلنة حالياً' : 'No volunteer opportunities announced yet' }}</p>
-            <p style="margin:0;">{{ ar ? 'تُنشر الفرص هنا بعد اعتمادها. يمكنك التواصل مع الجمعية لمعرفة الفرص المستقبلية أو المبادرات المجتمعية.' : 'Opportunities are published here once approved. You can contact the association to learn about future opportunities or community initiatives.' }}</p>
+          <div v-else class="volunteer-empty">
+            <p class="volunteer-empty__title">{{ ar ? 'لا توجد فرص تطوع معلنة حالياً' : 'No volunteer opportunities announced yet' }}</p>
+            <p class="volunteer-empty__body">{{ ar ? 'لا توجد فرص تطوع معلنة حالياً. يمكنك التواصل مع الجمعية لمعرفة الفرص المستقبلية.' : 'There are no volunteer opportunities announced at the moment. You can contact the association to learn about future opportunities.' }}</p>
           </div>
 
-          <p style="margin-top:1.5rem;color:#6b7280;font-size:.9rem;line-height:1.7;">
-            {{ ar ? 'تُستقبل الطلبات عبر النموذج الرسمي فقط، وتخضع للمراجعة وفق الاحتياج والضوابط المعتمدة. لا تُطلب منك أي رسوم، ولا تُستخدم بياناتك لغير أغراض مراجعة الطلب.' : 'Applications are received through the official form only and reviewed according to needs and approved procedures. No fees are requested, and your data is used only to review your application.' }}
+          <p class="volunteer-footnote">
+            {{ ar ? 'تلتزم الجمعية بمدونة سلوك للمتطوعين وباحترام الخصوصية وحماية البيانات.' : 'The association is committed to a code of conduct for volunteers and to respecting privacy and data protection.' }}
           </p>
         </div>
       </section>
@@ -103,3 +105,76 @@ const contactUrl = computed(() => localPath('contact'))
     <ProPrototypeFooter :sections="[]" :anchor-base="homeUrl" />
   </div>
 </template>
+
+<style scoped>
+.volunteer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.volunteer-head__eyebrow {
+  margin: 0 0 .35rem;
+  color: #5f8f8a;
+  font-weight: 700;
+  font-size: 14px;
+}
+.volunteer-head__title {
+  margin: 0;
+  color: #3E5172;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  line-height: 1.4;
+}
+.volunteer-head__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  padding-block: 10px;
+  border: 1px solid #3E5172;
+  border-radius: 8px;
+  background: #fff;
+  color: #3E5172;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.volunteer-head__action:hover {
+  background: #f8fafc;
+}
+.volunteer-head__action:focus-visible {
+  outline: 3px solid #71BCB7;
+  outline-offset: 3px;
+}
+.volunteer-empty {
+  background: #fff;
+  border: 1px dashed #d8d2c8;
+  border-radius: 16px;
+  padding: 1.25rem;
+  color: #4b5563;
+  line-height: 1.8;
+}
+.volunteer-empty__title {
+  margin: 0 0 .5rem;
+  font-weight: 700;
+  color: #3E5172;
+}
+.volunteer-empty__body {
+  margin: 0;
+}
+.volunteer-footnote {
+  margin-top: 1.5rem;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.8;
+}
+@media (min-width: 640px) {
+  .volunteer-head {
+    align-items: flex-end;
+  }
+}
+</style>

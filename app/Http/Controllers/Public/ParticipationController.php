@@ -45,19 +45,21 @@ final class ParticipationController extends PublicController
 
         return Inertia::render('Public/Participation/Index', [
             'page' => [
-                'eyebrow' => $ar ? 'المشاركة المجتمعية' : 'Community Participation',
-                'title' => $ar ? 'التطوع والمشاركة' : 'Volunteering & Participation',
+                'eyebrow' => $ar ? 'التطوع' : 'Volunteering',
+                'title' => $ar ? 'فرص التطوع' : 'Volunteer Opportunities',
                 'lead' => $ar
-                    ? 'نرحب بطاقات المجتمع للمساهمة في الاستجابة الإنسانية والبرامج المجتمعية. تُعلن فرص التطوع المعتمدة هنا، ويمكن التقديم مباشرة عبر النموذج.'
-                    : 'We welcome community energy to support humanitarian response and community programs. Approved volunteer opportunities are announced here, and you can apply directly through the form.',
+                    ? 'برنامج يدعم المتطوعين بالتدريب ومدونة سلوك وتكريم المبادرات التطوعية المتميزة.'
+                    : 'A program that supports volunteers through training, a code of conduct, and recognition of outstanding volunteer initiatives.',
             ],
             'opportunities' => $opportunities,
             'hasOpenOpportunities' => collect($opportunities)->contains(fn (array $item): bool => $item['isOpen']),
             'meta' => $this->pageSeo(
                 $locale,
                 'participate',
-                $ar ? 'التطوع والمشاركة' : 'Volunteering & Participation',
-                $ar ? 'فرص التطوع والمشاركة المجتمعية.' : 'Volunteer and community participation opportunities.',
+                $ar ? 'فرص التطوع' : 'Volunteer Opportunities',
+                $ar
+                    ? 'برنامج يدعم المتطوعين بالتدريب ومدونة سلوك وتكريم المبادرات التطوعية المتميزة.'
+                    : 'A program that supports volunteers through training, a code of conduct, and recognition of outstanding volunteer initiatives.',
                 "{$locale}/participate",
             ),
         ]);
