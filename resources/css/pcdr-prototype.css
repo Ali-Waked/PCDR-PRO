@@ -186,6 +186,14 @@
 
 /* hero slider */
 .pcdr-prototype .hero{position:relative;min-height:clamp(520px,78vh,720px);overflow:hidden;color:#fff;background:var(--deep);isolation:isolate}
+
+/* Home only: keep the floating header fixed and start the hero below it (no overlap). */
+.pcdr-prototype.is-home .topbar{position:fixed;inset-inline:0;top:env(safe-area-inset-top,0px);z-index:81}
+.pcdr-prototype.is-home .head{position:fixed;inset-inline:0;top:calc(var(--topbar-h,40px) + env(safe-area-inset-top,0px));z-index:80;background:transparent}
+.pcdr-prototype.is-home .hero{margin-block-start:var(--header-offset,112px);min-height:max(480px,calc(100svh - var(--header-offset,112px)))}
+@media (min-width:768px){
+  .pcdr-prototype.is-home .hero{min-height:max(560px,calc(100svh - var(--header-offset,112px)))}
+}
 .pcdr-prototype .slide{position:absolute;inset:0;z-index:0;display:flex;align-items:flex-end;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .9s ease,visibility 0s .9s}
 .pcdr-prototype .slide.on,.pcdr-prototype .slide.prev{opacity:1;visibility:visible}
 .pcdr-prototype .slide.on{z-index:2;pointer-events:auto;transition:opacity .9s ease}
