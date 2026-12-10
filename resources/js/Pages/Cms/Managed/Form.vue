@@ -49,6 +49,7 @@ const form = useForm({
 })
 
 const isPublished = computed(() => form.status === 'published')
+const jsonPlaceholder = '{"type":"FeatureCollection","features":[]}'
 
 function fieldLabel(field) {
   return field?.label?.[locale.value] || field?.label?.ar || field?.key
@@ -147,7 +148,7 @@ function submit() {
                   :rows="field.type === 'json' ? 8 : 4"
                   :dir="field.type === 'json' ? 'ltr' : undefined"
                   :spellcheck="field.type === 'json' ? 'false' : undefined"
-                  :placeholder="field.type === 'json' ? '{\"type\":\"FeatureCollection\",\"features\":[]}' : ''"
+                  :placeholder="field.type === 'json' ? '{&quot;type&quot;:&quot;FeatureCollection&quot;,&quot;features&quot;:[]}' : ''" 
                 />
                 <span v-if="field.help" class="pc-field__hint">{{ field.help[locale] || field.help.ar }}</span>
                 <span v-if="errorFor(field.key)" class="pc-field__error">{{ errorFor(field.key) }}</span>
