@@ -38,10 +38,13 @@ final class PublicationController extends Controller
             $type = 'all';
         }
 
-        $baseQuery = Publication::query();
-        $counts = ['all' => (clone $baseQuery)->count()];
+        $rawCounts = Publication::query()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+        $counts = ['all' => (int) $rawCounts->sum()];
         foreach ($allowedStatuses as $value) {
-            $counts[$value] = (clone $baseQuery)->where('status', $value)->count();
+            $counts[$value] = (int) ($rawCounts[$value] ?? 0);
         }
 
         $items = Publication::query()

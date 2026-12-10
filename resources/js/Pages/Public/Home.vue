@@ -52,6 +52,7 @@ const footerSection = computed(() => ordered.value.find((section) => section.key
 const pageRoot = ref(null)
 
 let headerObserver = null
+let heroObserver = null
 
 function updateHeaderOffset() {
     if (typeof window === 'undefined' || !pageRoot.value) return
@@ -59,10 +60,30 @@ function updateHeaderOffset() {
     const head = pageRoot.value.querySelector('.head')
     const topbarH = topbar ? topbar.getBoundingClientRect().height : 0
     const headH = head ? head.getBoundingClientRect().height : 0
-    // Both utility bar and floating pill are fixed on Home; reserve their real height + 16px gap.
     const offset = Math.ceil(topbarH + headH + 16)
     pageRoot.value.style.setProperty('--header-offset', `${offset}px`)
     pageRoot.value.style.setProperty('--topbar-h', `${Math.ceil(topbarH)}px`)
+}
+
+function setupHeroObserver() {
+    if (typeof window === 'undefined' || !pageRoot.value) return
+    const hero = pageRoot.value.querySelector('.hero')
+    if (!hero) {
+        pageRoot.value.classList.add('is-header-solid')
+        return
+    }
+    if (heroObserver) {
+        heroObserver.disconnect()
+        heroObserver = null
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+        pageRoot.value.classList.add('is-header-solid')
+        return
+    }
+    heroObserver = new IntersectionObserver(([entry]) => {
+        pageRoot.value.classList.toggle('is-header-solid', !entry.isIntersecting)
+    }, { threshold: 0, rootMargin: '-96px 0px 0px 0px' })
+    heroObserver.observe(hero)
 }
 
 onMounted(() => {
@@ -72,6 +93,7 @@ onMounted(() => {
     }
 
     updateHeaderOffset()
+    setupHeroObserver()
     if (typeof ResizeObserver !== 'undefined' && pageRoot.value) {
         headerObserver = new ResizeObserver(() => updateHeaderOffset())
         const topbar = pageRoot.value.querySelector('.topbar')
@@ -88,11 +110,15 @@ onBeforeUnmount(() => {
         headerObserver.disconnect()
         headerObserver = null
     }
+    if (heroObserver) {
+        heroObserver.disconnect()
+        heroObserver = null
+    }
 })
 </script>
 
 <template>
-    <div ref="pageRoot" class="pcdr-prototype is-home" :lang="locale" :dir="direction">
+    <div ref="pageRoot" class="pcdr-prototype is-home has-hero-overlay" :lang="locale" :dir="direction">
         <Head>
             <title>{{ title }}</title>
             <meta name="description" :content="description">

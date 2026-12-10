@@ -7,10 +7,10 @@ import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
 import DataTable from '../../../Components/Dashboard/DataTable.vue'
 import DataToolbar from '../../../Components/Dashboard/DataToolbar.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
-import PageHeader from '../../../Components/Dashboard/PageHeader.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
+import { formatCount, renderSummary } from '../../../Support/pagination'
 
 const props = defineProps({
   items: { type: Object, default: () => ({ data: [] }) },
@@ -55,19 +55,17 @@ const typeOptions = computed(() => [
   ...props.types.map((type) => ({ value: type.value, label: type.label || type.value })),
 ])
 
-function translate(key, replacements = {}) {
-  let value = String(t(key) ?? '')
-  for (const [name, replacement] of Object.entries(replacements)) {
-    value = value.replaceAll(`:${name}`, String(replacement ?? ''))
-  }
-  return value
-}
-
-const summary = computed(() => translate('ui.cms_goals_page.showing', {
-  from: props.items?.from ?? 0,
-  to: props.items?.to ?? 0,
-  total: props.items?.total ?? 0,
-}))
+const summary = computed(() => {
+  const total = props.items?.total ?? 0
+  if (!total) return t('ui.no_results_found')
+  const template = t('ui.pagination.showing', locale.value === 'ar' ? 'عرض :from إلى :to من :total' : 'Showing :from–:to of :total')
+  return renderSummary(template, {
+    from: props.items?.from ?? 0,
+    to: props.items?.to ?? 0,
+    total,
+    locale: locale.value,
+  })
+})
 
 const columns = computed(() => [
   { key: 'cover', label: t('ui.cover_image') || (locale.value === 'ar' ? 'الغلاف' : 'Cover') },
@@ -157,16 +155,14 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
 </script>
 
 <template>
-  <CmsDashboardLayout :title="pageTitle">
+  <CmsDashboardLayout :title="pageTitle" :breadcrumb="breadcrumb">
+    <template #actions>
+      <Link v-if="can.create" :href="localPath('cms/publications/create')" class="pc-btn pc-btn--primary">
+        <UiIcon name="plus" :size="16" />
+        <span>{{ t('ui.cms_add_publication') }}</span>
+      </Link>
+    </template>
     <div class="pc-stack pcdr-enter">
-      <PageHeader :title="pageTitle" :breadcrumb="breadcrumb">
-        <template #actions>
-          <Link v-if="can.create" :href="localPath('cms/publications/create')" class="pc-btn pc-btn--primary">
-            <UiIcon name="plus" :size="16" />
-            <span>{{ locale === 'ar' ? 'إضافة منشور' : 'Add publication' }}</span>
-          </Link>
-        </template>
-      </PageHeader>
 
       <section class="pc-card">
         <div class="pc-card__head">
@@ -256,13 +252,13 @@ onBeforeUnmount(() => window.clearTimeout(debounceTimer))
             <tr v-if="!rows.length && !processing">
               <td :colspan="columns.length">
                 <EmptyState
-                  :title="hasFilters ? t('ui.cms_goals_page.empty_filtered_title') : t('ui.cms_goals_page.empty_title')"
-                  :message="hasFilters ? t('ui.cms_goals_page.empty_filtered_message') : t('ui.cms_goals_page.empty_message')"
+                  :title="hasFilters ? t('ui.no_results_matching') : t('ui.cms_empty_publications_title')"
+                  :message="hasFilters ? t('ui.no_results_matching_message') : t('ui.cms_empty_publications_message')"
                   icon="inbox"
                 >
                   <template #actions>
                     <button v-if="hasFilters" type="button" class="pc-btn pc-btn--secondary" @click="clearFilters">{{ t('ui.clear') }}</button>
-                    <Link v-else-if="can.create" :href="localPath('cms/publications/create')" class="pc-btn pc-btn--primary">{{ locale === 'ar' ? 'إضافة منشور' : 'Add publication' }}</Link>
+                    <Link v-else-if="can.create" :href="localPath('cms/publications/create')" class="pc-btn pc-btn--primary">{{ t('ui.cms_add_publication') }}</Link>
                   </template>
                 </EmptyState>
               </td>

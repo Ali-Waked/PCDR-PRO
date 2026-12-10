@@ -12,6 +12,7 @@ import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import IconInput from '../../../Components/Ui/IconInput.vue'
 import { useI18n } from '../../../composables/useI18n'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
+import { renderSummary } from '../../../Support/pagination'
 
 const props = defineProps({
     resource: { type: String, default: 'pillars' },
@@ -73,11 +74,17 @@ const columns = computed(() => [
     { key: 'actions', label: t('ui.cms_actions'), align: 'end' },
 ])
 
-const summary = computed(() => translate('ui.cms_goals_page.showing', {
-    from: props.pagination?.from ?? 0,
-    to: props.pagination?.to ?? 0,
-    total: props.pagination?.total ?? 0,
-}))
+const summary = computed(() => {
+    const total = props.pagination?.total ?? 0
+    if (!total) return t('ui.no_results')
+    const template = t('ui.pagination.showing', locale.value === 'ar' ? 'عرض :from إلى :to من :total' : 'Showing :from–:to of :total')
+    return renderSummary(template, {
+        from: props.pagination?.from ?? 0,
+        to: props.pagination?.to ?? 0,
+        total,
+        locale: locale.value,
+    })
+})
 
 const emptyTitle = computed(() => filtered.value
     ? t('ui.cms_goals_page.empty_filtered_title')

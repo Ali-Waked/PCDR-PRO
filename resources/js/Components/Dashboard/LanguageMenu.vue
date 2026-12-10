@@ -21,7 +21,9 @@ const menu = ref(null)
 const rowRefs = ref([])
 const open = ref(false)
 
-const currentCode = computed(() => locale.value === 'en' ? 'EN' : 'ع')
+const currentCode = computed(() => locale.value === 'ar' ? 'EN' : 'ع')
+const switchLabel = computed(() => locale.value === 'ar' ? 'English' : 'العربية')
+const tooltip = computed(() => locale.value === 'ar' ? 'Switch to English' : 'التبديل إلى العربية')
 
 function rowRef(element, index) {
     if (element) {
@@ -187,7 +189,8 @@ onBeforeUnmount(() => {
             type="button"
             class="pc-icon-button pc-language__trigger"
             data-language-trigger
-            aria-label="اللغة"
+            :aria-label="tooltip"
+            :title="tooltip"
             aria-haspopup="menu"
             :aria-expanded="open ? 'true' : 'false'"
             :aria-controls="MENU_ID"
@@ -206,7 +209,7 @@ onBeforeUnmount(() => {
             class="pc-topbar-popover pc-language__menu"
             role="menu"
             data-language-menu
-            :aria-label="'اللغة'"
+            :aria-label="tooltip"
         >
             <button
                 v-for="(option, index) in options"
