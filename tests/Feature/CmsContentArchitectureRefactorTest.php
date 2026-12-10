@@ -46,19 +46,9 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         app(HomepageService::class)->flush();
     }
 
-    public function test_homepage_settings_exposes_only_hero_and_impact_controls(): void
+    public function test_hero_and_impact_sections_can_be_toggled_from_content_management(): void
     {
         $editor = $this->editor(['website_structure.view', 'website_structure.update']);
-
-        $this->actingAs($editor)
-            ->get(route('cms.homepage-settings.index', ['locale' => 'en']))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('Cms/HomepageSettings/Index')
-                ->where('sections.0.key', 'hero')
-                ->where('sections.1.key', 'impact')
-                ->has('sections', 2)
-                ->where('can.update', true));
 
         $this->actingAs($editor)
             ->patch(route('cms.content-management.sections.toggle', [
@@ -78,10 +68,6 @@ final class CmsContentArchitectureRefactorTest extends TestCase
         $this->assertFalse($this->section('impact')->fresh()->is_enabled);
         $this->assertTrue($this->section('news')->fresh()->is_enabled);
         $this->assertTrue($this->section('areas')->fresh()->is_enabled);
-
-        $this->actingAs(User::factory()->create())
-            ->get(route('cms.homepage-settings.index', ['locale' => 'en']))
-            ->assertForbidden();
     }
 
     public function test_media_picker_is_server_side_paginated_and_excludes_restricted_files(): void

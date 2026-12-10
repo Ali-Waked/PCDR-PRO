@@ -204,8 +204,6 @@ Route::prefix('{locale}')
                 // Centralized website structure: fixed pages and sections only.
                 Route::get('/content-management', [StructureController::class, 'index'])
                     ->middleware('cms:website_structure.view')->name('content-management.index');
-                Route::get('/homepage-settings', [StructureController::class, 'homepageSettings'])
-                    ->middleware('cms:website_structure.view')->name('homepage-settings.index');
 
                 // Dedicated editor for the shared Vision and Mission copy. It uses
                 // the existing homepage.update permission and the same organization

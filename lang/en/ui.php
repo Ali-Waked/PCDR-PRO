@@ -714,7 +714,6 @@ return [
         'platform_settings' => 'Platform settings',
         'cms_dashboard' => 'Content dashboard',
         'content_management' => 'Content Management',
-        'homepage_settings' => 'Homepage settings',
         'vision_mission' => 'Vision & Mission',
         'pillars' => 'Strategic Goals',
         'board' => 'Board of Directors',
