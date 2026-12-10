@@ -141,22 +141,20 @@ defineExpose({
 
         <div class="menu-foot">
             <div class="mi">
-                <div class="mi-h menu-theme-row">
+                <div class="mi-h menu-controls-row">
+                    <div class="lang-row" role="group" aria-label="Language / اللغة">
+                        <a
+                            v-for="option in LANGUAGE_OPTIONS"
+                            :key="option.code"
+                            :href="alternateUrl(option.code)"
+                            :lang="option.lang"
+                            :hreflang="option.lang"
+                            :aria-label="`${option.label} — ${option.ariaLabel}`"
+                            :aria-current="locale === option.code ? 'page' : undefined"
+                            @click="closeMenu"
+                        >{{ option.code === 'ar' ? copy.arabic : copy.english }}</a>
+                    </div>
                     <ThemeToggle :locale="locale" class="theme-toggle--mobile" />
-                </div>
-            </div>
-            <div class="mi">
-                <div class="mi-h lang-row" role="group" aria-label="Language / اللغة">
-                    <a
-                        v-for="option in LANGUAGE_OPTIONS"
-                        :key="option.code"
-                        :href="alternateUrl(option.code)"
-                        :lang="option.lang"
-                        :hreflang="option.lang"
-                        :aria-label="`${option.label} — ${option.ariaLabel}`"
-                        :aria-current="locale === option.code ? 'page' : undefined"
-                        @click="closeMenu"
-                    >{{ option.code === 'ar' ? copy.arabic : copy.english }}</a>
                 </div>
             </div>
         </div>

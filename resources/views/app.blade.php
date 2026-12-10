@@ -47,27 +47,40 @@
     $cssSafeLogo = str_replace(['\'', '"', '\\', ')', "\n", "\r"], ['%27', '%22', '%5C', '%29', '', ''], (string) $bootIntroLogo);
     $bootIntroBackground = "url({$cssSafeLogo}), url(/assets/pcdr-homepage/logo/pcdr-logo.png)";
     $fontStylesheet = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap';
+    $themeCookie = request()->cookie('theme');
+    $serverTheme = in_array($themeCookie, ['light', 'dark'], true) ? $themeCookie : null;
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ \App\Support\Locale::direction(app()->getLocale()) }}" data-locale="{{ app()->getLocale() }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ \App\Support\Locale::direction(app()->getLocale()) }}" data-locale="{{ app()->getLocale() }}" @if($serverTheme) data-theme="{{ $serverTheme }}" data-theme-preference="{{ $serverTheme }}" class="{{ $serverTheme }}" style="color-scheme: {{ $serverTheme }}" @endif>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="color-scheme" content="light dark">
-        <meta name="theme-color" content="#3E5172">
+        <meta name="color-scheme" content="{{ $serverTheme ?: 'light dark' }}">
+        <meta name="theme-color" content="{{ $serverTheme === 'dark' ? '#111827' : '#3E5172' }}">
         <script>
             (function () {
+                var root = document.documentElement;
+                var stored = null;
                 try {
-                    var t = localStorage.getItem('pcdr-theme');
-                    if (t === 'dark' || t === 'light') {
-                        document.documentElement.setAttribute('data-theme', t);
-                        document.documentElement.style.colorScheme = t;
-                    } else {
-                        document.documentElement.removeAttribute('data-theme');
-                        document.documentElement.style.colorScheme = 'light dark';
+                    stored = localStorage.getItem('theme');
+                    if (stored !== 'light' && stored !== 'dark') {
+                        var legacy = localStorage.getItem('pcdr-theme') || localStorage.getItem('pcdr-theme-preference');
+                        if (legacy === 'light' || legacy === 'dark') stored = legacy;
                     }
                 } catch (e) {}
+                if (stored !== 'light' && stored !== 'dark') {
+                    var m = document.cookie.match(/(?:^|; )theme=(dark|light)(?:;|$)/);
+                    stored = m ? m[1] : null;
+                }
+                var resolved = (stored === 'light' || stored === 'dark')
+                    ? stored
+                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+                root.setAttribute('data-theme', resolved);
+                root.setAttribute('data-theme-preference', (stored === 'light' || stored === 'dark') ? stored : 'system');
+                root.classList.toggle('dark', resolved === 'dark');
+                root.classList.toggle('light', resolved === 'light');
+                root.style.colorScheme = resolved;
             })();
         </script>
         <link rel="icon" href="/favicon.ico?v={{ $iconV }}" sizes="48x48">

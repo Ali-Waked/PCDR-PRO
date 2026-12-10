@@ -624,7 +624,20 @@
   color: var(--tt-color);
 }
 .pcdr-prototype .theme-toggle--mobile .theme-toggle__btn.is-active { background: var(--tt-active); }
-.pcdr-prototype .menu-theme-row { padding-block: 10px; }
+.pcdr-prototype .menu-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  flex-wrap: wrap;
+}
+.pcdr-prototype .menu-controls-row .lang-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 @media (max-width: 767px) {
   .pcdr-prototype .theme-toggle--desktop { display: none; }
 }

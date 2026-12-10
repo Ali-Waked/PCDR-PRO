@@ -237,16 +237,6 @@ const latestReports = computed(() => props.reports.slice(0, 3))
         </div>
       </section>
 
-      <section class="sec ic-cta">
-        <div class="wrap ic-cta__inner">
-          <div>
-            <p class="ic-eyebrow ic-eyebrow--light">{{ ar ? 'الشراكات والتنسيق' : 'Partnerships & coordination' }}</p>
-            <h2 class="ic-title ic-title--light">{{ ar ? 'هل تحتاج بيانات أو تنسيقًا؟' : 'Need data or coordination?' }}</h2>
-            <p class="ic-cta__text">{{ ar ? 'للتنسيق أو طلب معلومات أو مشاركة تقارير وبيانات معتمدة، تواصل مع فريق الجمعية.' : 'For coordination, information requests, or sharing approved reports and data, contact the PCDR team.' }}</p>
-          </div>
-          <Link :href="localPath('contact')" class="ic-cta__btn">{{ ar ? 'تواصل معنا' : 'Contact us' }}</Link>
-        </div>
-      </section>
     </main>
     <ProPrototypeFooter :sections="[]" :anchor-base="homeUrl" />
   </div>
