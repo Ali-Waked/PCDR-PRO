@@ -26,11 +26,39 @@ final class PublicationController extends Controller
         $this->authorizeAction('view');
 
         $locale = app()->getLocale();
+        $search = trim((string) $request->query('search', ''));
+        $status = (string) $request->query('status', 'all');
+        $type = (string) $request->query('type', 'all');
+        $allowedStatuses = ContentStatus::values();
+        if (! in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
+        $allowedTypes = collect($this->typeOptions())->pluck('value')->all();
+        if (! in_array($type, $allowedTypes, true)) {
+            $type = 'all';
+        }
+
+        $baseQuery = Publication::query();
+        $counts = ['all' => (clone $baseQuery)->count()];
+        foreach ($allowedStatuses as $value) {
+            $counts[$value] = (clone $baseQuery)->where('status', $value)->count();
+        }
+
         $items = Publication::query()
             ->with(['translations', 'file', 'cover'])
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($type !== 'all', fn ($q) => $q->where('type', $type))
+            ->when($search !== '', function ($q) use ($search): void {
+                $normalized = mb_strtolower($search);
+                $q->whereHas('translations', function ($t) use ($search, $normalized): void {
+                    $t->where('title', 'like', '%'.$search.'%')
+                        ->orWhereRaw('LOWER(title) like ?', ['%'.$normalized.'%']);
+                });
+            })
             ->orderByDesc('publication_date')
             ->orderByDesc('id')
-            ->paginate(20)
+            ->paginate(15)
+            ->withQueryString()
             ->through(function (Publication $p) use ($locale): array {
                 $t = $p->translate($locale) ?? $p->translate(config('app.fallback_locale', 'ar'));
 
@@ -39,16 +67,37 @@ final class PublicationController extends Controller
                     'title' => $t?->title ?? '—',
                     'type' => $p->type,
                     'status' => $p->status?->value,
+                    'statusLabel' => $p->status?->label($locale) ?? (string) ($p->status?->value ?? ''),
                     'publicationDate' => $p->publication_date?->toDateString(),
                     'isPublic' => (bool) $p->is_public,
                     'hasFile' => $p->file_media_id !== null,
+                    'coverUrl' => $p->cover ? MediaUrl::for($p->cover, $locale) : null,
                 ];
             });
+
+        $user = auth()->user();
+        $access = app(CmsAccess::class);
 
         return Inertia::render('Cms/Publications/Index', [
             'items' => $items,
             'types' => $this->typeOptions(),
-            'filters' => [],
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'type' => $type,
+            ],
+            'counts' => $counts,
+            'statuses' => collect(ContentStatus::cases())->map(fn (ContentStatus $case): array => [
+                'value' => $case->value,
+                'label' => $case->label($locale),
+            ])->values()->all(),
+            'can' => [
+                'create' => $user !== null && $access->allows($user, 'publications.create'),
+                'update' => $user !== null && $access->allows($user, 'publications.update'),
+                'delete' => $user !== null && $access->allows($user, 'publications.delete'),
+                'publish' => $user !== null && $access->allows($user, 'publications.publish'),
+                'unpublish' => $user !== null && $access->allows($user, 'publications.unpublish'),
+            ],
         ]);
     }
 

@@ -2,6 +2,10 @@
 import { computed } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
+import PageHeader from '../../../Components/Dashboard/PageHeader.vue'
+import FormSection from '../../../Components/Dashboard/FormSection.vue'
+import SelectField from '../../../Components/Ui/SelectField.vue'
+import FormToggleRow from '../../../Components/Ui/FormToggleRow.vue'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
@@ -15,9 +19,9 @@ const props = defineProps({
   can: { type: Object, default: () => ({}) },
 })
 
-const { locale, localPath } = useI18n()
+const { locale, localPath, t } = useI18n()
 const isAr = computed(() => locale.value === 'ar')
-const t = (ar, en) => (isAr.value ? ar : en)
+const tr = (ar, en) => (isAr.value ? ar : en)
 const isEdit = computed(() => !!props.record?.id)
 const pageTitle = computed(() => props.title?.[locale.value] || props.title?.ar || '')
 
@@ -58,130 +62,171 @@ function errorFor(key) {
   return form.errors?.[key]
 }
 
+function selectOptions(field) {
+  const opts = (field.options || []).map((option) => ({
+    value: option.value,
+    label: optionLabel(option),
+  }))
+  if (!opts.length) {
+    return [{ value: '', label: tr('لا توجد خيارات متاحة', 'No options available'), disabled: true }]
+  }
+  return opts
+}
+
+const breadcrumb = computed(() => [
+  { label: t('ui.cms_goals_page.breadcrumb'), href: localPath('cms') },
+  { label: pageTitle.value, href: localPath(props.path) },
+  { label: isEdit.value ? tr('تعديل', 'Edit') : tr('إضافة جديد', 'Add new') },
+])
+
+const errorMessages = computed(() => Object.values(form.errors || {}).filter(Boolean))
+
 function submit() {
   if (isEdit.value) {
-    form.put(localPath(`${props.path}/${props.record.id}`))
+    form.put(localPath(`${props.path}/${props.record.id}`), { preserveScroll: true })
   } else {
-    form.post(localPath(props.path))
+    form.post(localPath(props.path), { preserveScroll: true })
   }
 }
 </script>
 
 <template>
   <CmsDashboardLayout :title="pageTitle">
-    <form class="pc-stack" style="display:grid;gap:1rem;" @submit.prevent="submit">
-      <section style="background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:1.1rem;">
-        <header style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:.85rem;">
-          <h2 style="margin:0;color:#3E5172;font-size:1.1rem;">{{ isEdit ? t('تعديل السجل', 'Edit record') : t('إضافة سجل جديد', 'Create record') }}</h2>
-          <Link :href="localPath(path)" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ t('رجوع', 'Back') }}</Link>
-        </header>
+    <div class="pc-stack pcdr-enter">
+      <PageHeader
+        :title="isEdit ? `${tr('تعديل', 'Edit')}: ${form.translations?.[locale]?.title || pageTitle}` : `${tr('إضافة جديد', 'Add new')} — ${pageTitle}`"
+        :breadcrumb="breadcrumb"
+      >
+        <template #actions>
+          <Link :href="localPath(path)" class="pc-btn pc-btn--secondary">{{ tr('رجوع', 'Back') }}</Link>
+        </template>
+      </PageHeader>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">
-          <label v-for="field in fields" :key="field.key" style="display:grid;gap:6px;align-content:start;">
-            <span style="font-weight:700;color:#374151;">
-              {{ fieldLabel(field) }}
-              <span v-if="field.required" aria-hidden="true" style="color:#b91c1c;">*</span>
-            </span>
-
-            <select v-if="field.type === 'select'" v-model="form[field.key]" style="padding:.55rem .65rem;border:1px solid #d1d5db;border-radius:8px;">
-              <option value="">{{ t('اختر', 'Select') }}</option>
-              <option v-for="option in field.options" :key="option.value" :value="option.value">{{ optionLabel(option) }}</option>
-            </select>
-
-            <textarea
-              v-else-if="field.type === 'textarea'"
-              v-model="form[field.key]"
-              rows="4"
-              style="padding:.55rem .65rem;border:1px solid #d1d5db;border-radius:8px;resize:vertical;"
-            />
-
-            <textarea
-              v-else-if="field.type === 'json'"
-              v-model="form[field.key]"
-              rows="8"
-              dir="ltr"
-              spellcheck="false"
-              placeholder='{"type":"FeatureCollection","features":[]}'
-              style="padding:.55rem .65rem;border:1px solid #d1d5db;border-radius:8px;resize:vertical;font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:.85rem;"
-            />
-
-            <input
-              v-else-if="field.type === 'checkbox'"
-              v-model="form[field.key]"
-              type="checkbox"
-              style="width:18px;height:18px;"
-            >
-
-            <input
-              v-else
-              v-model="form[field.key]"
-              :type="field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text'"
-              :dir="field.type === 'url' || field.type === 'email' ? 'ltr' : undefined"
-              :min="field.type === 'number' ? 0 : undefined"
-              :maxlength="field.max || undefined"
-              style="padding:.55rem .65rem;border:1px solid #d1d5db;border-radius:8px;"
-            >
-
-            <small v-if="field.help" style="color:#6b7280;line-height:1.5;">{{ field.help[locale] || field.help.ar }}</small>
-            <small v-if="errorFor(field.key)" style="color:#b91c1c;">{{ errorFor(field.key) }}</small>
-          </label>
+      <form class="pc-stack" @submit.prevent="submit">
+        <div v-if="errorMessages.length" class="pc-alert pc-alert--danger" role="alert" aria-live="assertive">
+          <p class="pc-alert__title">{{ tr('يرجى مراجعة الحقول المطلوبة.', 'Please review the required fields.') }}</p>
+          <ul style="margin: 8px 0 0; padding-inline-start: 18px;">
+            <li v-for="(msg, idx) in errorMessages" :key="idx">{{ msg }}</li>
+          </ul>
         </div>
 
-        <p v-if="isPublished" style="margin:.9rem 0 0;color:#6b7280;font-size:.85rem;">
-          {{ t('سيظهر هذا السجل للعامة فقط إذا كان محدداً كعام. تأكد من اعتماد المحتوى قبل النشر.', 'This record appears publicly only when marked public. Confirm the content is approved before publishing.') }}
-        </p>
-      </section>
+        <FormSection :title="tr('بيانات السجل', 'Record details')" :description="tr('أكمل الحقول الأساسية ثم احفظ.', 'Complete the main fields, then save.')">
+          <div class="pc-form-grid pc-form-grid--2">
+            <template v-for="field in fields" :key="field.key">
+              <div v-if="field.type === 'checkbox'" class="pc-field">
+                <FormToggleRow
+                  :model-value="Boolean(form[field.key])"
+                  :label="fieldLabel(field)"
+                  :hint="field.help ? (field.help[locale] || field.help.ar || '') : ''"
+                  @update:model-value="form[field.key] = $event"
+                />
+                <p v-if="errorFor(field.key)" class="pc-field__error">{{ errorFor(field.key) }}</p>
+              </div>
 
-      <section
-        v-for="code in locales"
-        :key="code"
-        style="background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:1.1rem;display:grid;gap:10px;"
-      >
-        <h3 style="margin:0;color:#3E5172;font-size:1rem;">{{ code === 'ar' ? t('المحتوى العربي', 'Arabic content') : t('المحتوى الإنجليزي', 'English content') }}</h3>
+              <div v-else-if="field.type === 'select'" class="pc-field">
+                <SelectField
+                  :model-value="form[field.key] ?? ''"
+                  :name="field.key"
+                  :label="fieldLabel(field)"
+                  :options="selectOptions(field)"
+                  :required="Boolean(field.required)"
+                  :placeholder="tr('اختر', 'Select')"
+                  :error="errorFor(field.key) || ''"
+                  @update:model-value="form[field.key] = $event"
+                />
+              </div>
 
-        <label style="display:grid;gap:6px;">
-          <span style="font-weight:700;color:#374151;">{{ fieldLabel(translationFields[0]) }} <span aria-hidden="true" style="color:#b91c1c;">*</span></span>
-          <input v-model="form.translations[code].title" type="text" style="padding:.55rem .65rem;border:1px solid #d1d5db;border-radius:8px;">
-          <small v-if="errorFor(`translations.${code}.title`)" style="color:#b91c1c;">{{ errorFor(`translations.${code}.title`) }}</small>
-        </label>
+              <label v-else-if="field.type === 'textarea' || field.type === 'json'" class="pc-field" :class="{ 'pc-field--full': field.type === 'json' }">
+                <span class="pc-field__label">
+                  {{ fieldLabel(field) }}
+                  <span v-if="field.required" class="pc-field__required" aria-hidden="true">*</span>
+                </span>
+                <textarea
+                  v-model="form[field.key]"
+                  class="pc-textarea"
+                  :rows="field.type === 'json' ? 8 : 4"
+                  :dir="field.type === 'json' ? 'ltr' : undefined"
+                  :spellcheck="field.type === 'json' ? 'false' : undefined"
+                  :placeholder="field.type === 'json' ? '{\"type\":\"FeatureCollection\",\"features\":[]}' : ''"
+                />
+                <span v-if="field.help" class="pc-field__hint">{{ field.help[locale] || field.help.ar }}</span>
+                <span v-if="errorFor(field.key)" class="pc-field__error">{{ errorFor(field.key) }}</span>
+              </label>
 
-        <label
-          v-for="field in translationFields.filter((item) => item.key !== 'title')"
-          :key="field.key"
-          style="display:grid;gap:6px;"
+              <label v-else class="pc-field">
+                <span class="pc-field__label">
+                  {{ fieldLabel(field) }}
+                  <span v-if="field.required" class="pc-field__required" aria-hidden="true">*</span>
+                </span>
+                <input
+                  v-model="form[field.key]"
+                  class="pc-input"
+                  :type="field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text'"
+                  :dir="field.type === 'url' || field.type === 'email' ? 'ltr' : undefined"
+                  :min="field.type === 'number' ? 0 : undefined"
+                  :maxlength="field.max || undefined"
+                >
+                <span v-if="field.help" class="pc-field__hint">{{ field.help[locale] || field.help.ar }}</span>
+                <span v-if="errorFor(field.key)" class="pc-field__error">{{ errorFor(field.key) }}</span>
+              </label>
+            </template>
+          </div>
+
+          <p v-if="isPublished" class="pc-field__hint" style="margin-top: 12px;">
+            {{ tr('سيظهر هذا السجل للعامة فقط إذا كان محدداً كعام. تأكد من اعتماد المحتوى قبل النشر.', 'This record appears publicly only when marked public. Confirm the content is approved before publishing.') }}
+          </p>
+        </FormSection>
+
+        <FormSection
+          v-for="code in locales"
+          :key="code"
+          :title="code === 'ar' ? tr('المحتوى العربي', 'Arabic content') : tr('المحتوى الإنجليزي', 'English content')"
+          :description="code === 'ar' ? tr('أدخل النص العربي.', 'Enter Arabic content.') : tr('أدخل النص الإنجليزي.', 'Enter English content.')"
         >
-          <span style="font-weight:700;color:#374151;">{{ fieldLabel(field) }}</span>
-          <textarea
-            v-if="field.type === 'textarea'"
-            v-model="form.translations[code][field.key]"
-            rows="3"
-            style="padding:.55rem .65rem;border:1px solid #d1d5db;border-radius:8px;resize:vertical;"
-          />
-          <input
-            v-else
-            v-model="form.translations[code][field.key]"
-            :type="field.type === 'url' ? 'url' : 'text'"
-            :dir="field.key === 'slug' ? 'ltr' : undefined"
-            :maxlength="field.max || undefined"
-            style="padding:.55rem .65rem;border:1px solid #d1d5db;border-radius:8px;"
-          >
-          <small v-if="errorFor(`translations.${code}.${field.key}`)" style="color:#b91c1c;">{{ errorFor(`translations.${code}.${field.key}`) }}</small>
-        </label>
-      </section>
+          <div class="pc-stack">
+            <label class="pc-field">
+              <span class="pc-field__label">
+                {{ fieldLabel(translationFields[0]) }}
+                <span class="pc-field__required" aria-hidden="true">*</span>
+              </span>
+              <input v-model="form.translations[code].title" class="pc-input" type="text">
+              <span v-if="errorFor(`translations.${code}.title`)" class="pc-field__error">{{ errorFor(`translations.${code}.title`) }}</span>
+            </label>
 
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        <button
-          type="submit"
-          :disabled="form.processing"
-          style="padding:.7rem 1.2rem;border-radius:10px;border:none;background:#3E5172;color:#fff;font-weight:700;cursor:pointer;"
-        >
-          {{ t('حفظ', 'Save') }}
-        </button>
-        <Link :href="localPath(path)" style="color:#6b7280;font-weight:700;text-decoration:none;">{{ t('إلغاء', 'Cancel') }}</Link>
-        <span v-if="form.recentlySuccessful" style="color:#047857;font-weight:700;">{{ t('تم الحفظ', 'Saved') }}</span>
-      </div>
+            <label
+              v-for="field in translationFields.filter((item) => item.key !== 'title')"
+              :key="field.key"
+              class="pc-field"
+            >
+              <span class="pc-field__label">{{ fieldLabel(field) }}</span>
+              <textarea
+                v-if="field.type === 'textarea'"
+                v-model="form.translations[code][field.key]"
+                class="pc-textarea"
+                rows="3"
+              />
+              <input
+                v-else
+                v-model="form.translations[code][field.key]"
+                class="pc-input"
+                :type="field.type === 'url' ? 'url' : 'text'"
+                :dir="field.key === 'slug' || field.type === 'url' ? 'ltr' : undefined"
+                :maxlength="field.max || undefined"
+              >
+              <span v-if="errorFor(`translations.${code}.${field.key}`)" class="pc-field__error">{{ errorFor(`translations.${code}.${field.key}`) }}</span>
+            </label>
+          </div>
+        </FormSection>
 
-      <p v-if="form.hasErrors" style="color:#b91c1c;margin:0;">{{ t('يرجى مراجعة الحقول المطلوبة.', 'Please review the required fields.') }}</p>
-    </form>
+        <div class="pc-form-actions">
+          <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing">
+            {{ form.processing ? tr('جارٍ الحفظ...', 'Saving...') : tr('حفظ', 'Save') }}
+          </button>
+          <Link :href="localPath(path)" class="pc-btn pc-btn--secondary">{{ tr('إلغاء', 'Cancel') }}</Link>
+          <span v-if="form.isDirty" class="pc-field__hint">{{ tr('توجد تغييرات غير محفوظة.', 'You have unsaved changes.') }}</span>
+          <span v-if="form.recentlySuccessful" class="pc-save-indicator is-saved">{{ tr('تم الحفظ', 'Saved') }}</span>
+        </div>
+      </form>
+    </div>
   </CmsDashboardLayout>
 </template>

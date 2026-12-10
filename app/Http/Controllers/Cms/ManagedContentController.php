@@ -13,6 +13,7 @@ use App\Services\PublicContentService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -125,11 +126,43 @@ abstract class ManagedContentController extends Controller
         /** @var class-string<Model> $modelClass */
         $modelClass = $this->modelClass;
 
-        $items = $modelClass::query()
+        $search = trim((string) $request->query('search', ''));
+        $status = (string) $request->query('status', 'all');
+        $allowedStatuses = ContentStatus::values();
+        if (! in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
+
+        $baseQuery = $modelClass::query();
+
+        $counts = ['all' => (clone $baseQuery)->count()];
+        foreach ($allowedStatuses as $value) {
+            $counts[$value] = (clone $baseQuery)->where('status', $value)->count();
+        }
+
+        $query = $modelClass::query()
             ->with('translations')
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search): void {
+                $normalized = mb_strtolower($search);
+                $q->where(function ($inner) use ($search, $normalized): void {
+                    $inner->whereHas('translations', function ($t) use ($search, $normalized): void {
+                        $t->where('title', 'like', '%'.$search.'%')
+                            ->orWhereRaw('LOWER(title) like ?', ['%'.$normalized.'%']);
+                    });
+                    if (Schema::hasColumn($inner->getModel()->getTable(), 'source_name')) {
+                        $inner->orWhere('source_name', 'like', '%'.$search.'%');
+                    }
+                    if (Schema::hasColumn($inner->getModel()->getTable(), 'category')) {
+                        $inner->orWhere('category', 'like', '%'.$search.'%');
+                    }
+                });
+            })
             ->orderBy('display_order')
-            ->orderByDesc('id')
-            ->paginate(20)
+            ->orderByDesc('id');
+
+        $items = $query
+            ->paginate(15)
             ->withQueryString()
             ->through(fn (Model $record): array => $this->listRow($record, $locale));
 
@@ -138,6 +171,15 @@ abstract class ManagedContentController extends Controller
             'path' => $this->path,
             'columns' => $this->columns(),
             'items' => $items,
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+            ],
+            'counts' => $counts,
+            'statuses' => collect(ContentStatus::cases())->map(fn (ContentStatus $case): array => [
+                'value' => $case->value,
+                'label' => $case->label($locale),
+            ])->values()->all(),
             'can' => $this->abilities(),
         ]);
     }
