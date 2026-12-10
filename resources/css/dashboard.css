@@ -3914,7 +3914,7 @@ html[lang='ar'] .auth-intro__region {
     }
 
     .pc-page-actions .pc-btn {
-        flex: 1;
+        flex: 0 0 auto;
     }
 
     .pc-content {

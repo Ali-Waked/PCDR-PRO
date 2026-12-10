@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
-import PageHeader from '../../../Components/Dashboard/PageHeader.vue'
 import FormSection from '../../../Components/Dashboard/FormSection.vue'
 import SelectField from '../../../Components/Ui/SelectField.vue'
 import FormToggleRow from '../../../Components/Ui/FormToggleRow.vue'
+import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
@@ -92,16 +92,17 @@ function submit() {
 </script>
 
 <template>
-  <CmsDashboardLayout :title="pageTitle">
+  <CmsDashboardLayout
+    :title="isEdit ? `${tr('تعديل', 'Edit')}: ${form.translations?.[locale]?.title || pageTitle}` : `${tr('إضافة جديد', 'Add new')} — ${pageTitle}`"
+    :breadcrumb="breadcrumb"
+  >
+    <template #actions>
+      <Link :href="localPath(path)" class="pc-btn pc-btn--secondary">
+        <UiIcon name="chevronBack" :size="16" />
+        <span>{{ tr('رجوع', 'Back') }}</span>
+      </Link>
+    </template>
     <div class="pc-stack pcdr-enter">
-      <PageHeader
-        :title="isEdit ? `${tr('تعديل', 'Edit')}: ${form.translations?.[locale]?.title || pageTitle}` : `${tr('إضافة جديد', 'Add new')} — ${pageTitle}`"
-        :breadcrumb="breadcrumb"
-      >
-        <template #actions>
-          <Link :href="localPath(path)" class="pc-btn pc-btn--secondary">{{ tr('رجوع', 'Back') }}</Link>
-        </template>
-      </PageHeader>
 
       <form class="pc-stack" @submit.prevent="submit">
         <div v-if="errorMessages.length" class="pc-alert pc-alert--danger" role="alert" aria-live="assertive">
