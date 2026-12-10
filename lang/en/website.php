@@ -953,7 +953,6 @@ return [
         'label' => 'Label',
         'audit_logs' => 'Audit history',
         'dashboard_content_studio' => 'Editorial content studio',
-        'dashboard_content_studio_hint' => 'Here you manage the website’s pages, media, and published content.',
         'cms_dashboard_hint' => 'Use this dashboard to follow editorial items and inquiries, and reach publishing tools and settings quickly.',
         'dashboard_navigation' => 'Dashboard navigation',
         'dashboard_search_navigation' => 'Find a section',

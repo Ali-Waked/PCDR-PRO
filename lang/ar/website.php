@@ -953,7 +953,6 @@ return [
         'label' => 'التسمية',
         'audit_logs' => 'سجل التدقيق',
         'dashboard_content_studio' => 'استوديو المحتوى التحريري',
-        'dashboard_content_studio_hint' => 'هنا تدير صفحات الموقع ووسائطه والمحتوى المنشور.',
         'cms_dashboard_hint' => 'من هنا تتابع المحتوى التحريري والاستفسارات، وتصل بسرعة إلى أدوات النشر والإعدادات.',
         'dashboard_navigation' => 'تنقل لوحة التحكم',
         'dashboard_search_navigation' => 'ابحث عن قسم',

@@ -38,7 +38,6 @@ const quickActions = computed(() => [
     <CmsDashboardLayout
         :title="t('ui.cms_dashboard')"
         :subtitle="t('cms_welcome')"
-        :hint="t('ui.dashboard_content_studio_hint')"
     >
         <div class="pc-stack pcdr-enter">
             <AdminHintBox :text="t('ui.cms_dashboard_hint')" />

@@ -39,12 +39,6 @@ final class NoMetaSourceCommentaryTest extends TestCase
      * @var array<string, list<string>>
      */
     private const ALLOW_LIST = [
-        'lang/ar/website.php' => [
-            'dashboard_content_studio_hint',
-        ],
-        'lang/en/website.php' => [
-            'dashboard_content_studio_hint',
-        ],
         'lang/ar/ui.php' => [
             'content_published_title',
             'content_published_preview',
