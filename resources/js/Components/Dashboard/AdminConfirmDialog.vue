@@ -5,6 +5,7 @@ import { useAdminNotifications } from '../../composables/useAdminNotifications'
 
 const { confirmation, closeConfirmation, acceptConfirmation, labels } = useAdminNotifications()
 const dialog = ref(null)
+const cancelButton = ref(null)
 const confirmButton = ref(null)
 let previousFocus = null
 
@@ -53,7 +54,7 @@ function activate() {
     previousFocus = document.activeElement
     document.addEventListener('keydown', onKeydown)
     document.body.style.overflow = 'hidden'
-    requestAnimationFrame(() => (confirmButton.value || focusables()[0] || dialog.value)?.focus?.())
+    requestAnimationFrame(() => (cancelButton.value || focusables()[0] || dialog.value)?.focus?.())
 }
 
 function deactivate() {
@@ -112,7 +113,7 @@ onBeforeUnmount(() => {
                 <p v-if="confirmation.message" id="pc-confirm-message" class="pc-page-subtitle">{{ confirmation.message }}</p>
             </div>
             <div class="pc-modal__foot">
-                <button type="button" class="pc-btn pc-btn--secondary" :disabled="confirmation.busy" @click="closeConfirmation(false)">
+                <button ref="cancelButton" type="button" class="pc-btn pc-btn--secondary" :disabled="confirmation.busy" @click="closeConfirmation(false)">
                     {{ confirmation.cancelLabel }}
                 </button>
                 <button
