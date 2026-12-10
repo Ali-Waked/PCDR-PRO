@@ -11,9 +11,81 @@ use App\Models\Publication;
 use App\Support\RichText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 final class PublicationsService
 {
+    public const HOMEPAGE_CACHE_TTL_SECONDS = 600;
+
+    /**
+     * Cached homepage knowledge-center payload (publicly visible records only).
+     *
+     * @return array<string,mixed>
+     */
+    public function homepage(string $locale): array
+    {
+        $key = "public.knowledge_home.{$locale}";
+
+        return Cache::remember($key, self::HOMEPAGE_CACHE_TTL_SECONDS, function () use ($locale): array {
+            $types = Publication::types();
+            $reports = Publication::query()
+                ->with(['translations', 'cover.translations', 'file.translations'])
+                ->publiclyVisible()
+                ->orderByDesc('is_featured')
+                ->orderByDesc('publication_date')
+                ->orderByDesc('published_at')
+                ->orderBy('display_order')
+                ->limit(6)
+                ->get()
+                ->map(fn (Publication $p) => $this->serialize($p, $locale))
+                ->filter(fn (array $item): bool => filled($item['title']) && ! $this->isPlaceholderTitle((string) ($item['title'] ?? '')))
+                ->values();
+
+            $featured = $reports->first(fn (array $item): bool => ! empty($item['coverUrl']) || ! empty($item['summary'])) ?? $reports->first();
+            $latest = $reports
+                ->reject(fn (array $item): bool => $featured !== null && ($item['id'] ?? null) === ($featured['id'] ?? null))
+                ->take(3)
+                ->values()
+                ->all();
+
+            $counts = $this->typeCounts($locale, $types, null);
+            $indicators = $this->indicators($locale, null, 4);
+            $mapLayersCount = MapLayer::query()->publiclyVisible()->count();
+            $indicatorsCount = HumanitarianIndicator::query()->publiclyVisible()->count();
+
+            $reportsCount = (int) (($counts[Publication::TYPE_PERIODIC_REPORT] ?? 0)
+                + ($counts[Publication::TYPE_ANNUAL_REPORT] ?? 0)
+                + ($counts[Publication::TYPE_NEEDS_ASSESSMENT] ?? 0)
+                + ($counts[Publication::TYPE_HUMANITARIAN_NEED] ?? 0)
+                + ($counts[Publication::TYPE_RESEARCH] ?? 0)
+                + ($counts[Publication::TYPE_EARLY_RECOVERY] ?? 0)
+                + ($counts[Publication::TYPE_RECONSTRUCTION] ?? 0));
+            $publicationsCount = (int) (($counts[Publication::TYPE_POLICY_PAPER] ?? 0) + ($counts[Publication::TYPE_GENERAL] ?? 0));
+            $totalPublications = array_sum($counts);
+
+            return [
+                'featured' => $featured,
+                'latest' => $latest,
+                'counts' => [
+                    'reports' => $reportsCount > 0 ? $reportsCount : $totalPublications,
+                    'publications' => $publicationsCount > 0 ? $publicationsCount : $totalPublications,
+                    'total' => $totalPublications,
+                    'indicators' => $indicatorsCount,
+                    'maps' => $mapLayersCount,
+                    'by_type' => $counts,
+                ],
+                'indicators' => $indicators,
+            ];
+        });
+    }
+
+    public static function clearHomepageCache(): void
+    {
+        foreach (['ar', 'en'] as $locale) {
+            Cache::forget("public.knowledge_home.{$locale}");
+        }
+    }
+
     /**
      * @return array{items: list<array<string,mixed>>, meta: array<string,mixed>}
      */

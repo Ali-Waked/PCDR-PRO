@@ -13,6 +13,7 @@ import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite
 import ProStories from '../../Components/RedesignHome/ProStories.vue'
 import ProTicker from '../../Components/RedesignHome/ProTicker.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
+import KnowledgeCenterSection from '../../Components/Public/KnowledgeCenterSection.vue'
 import { useHomepageContent } from '../../composables/useHomepageContent'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
@@ -20,6 +21,7 @@ import '../../../css/pcdr-prototype.css'
 const props = defineProps({
     sections: { type: Array, default: () => [] },
     achievements: { type: Object, default: null },
+    knowledgeCenter: { type: Object, default: () => ({}) },
     meta: { type: Object, default: null },
 })
 
@@ -103,29 +105,7 @@ onBeforeUnmount(() => {
                 />
             </template>
 
-            <section class="sec" aria-labelledby="home-info-center-title" style="background:#f8f6f2;">
-                <div class="wrap" style="display:grid;gap:1rem;">
-                    <div>
-                        <p style="margin:0 0 .35rem;color:#71BCB7;font-weight:700;">{{ locale === 'ar' ? 'مركز المعرفة الإنسانية' : 'Humanitarian Knowledge Hub' }}</p>
-                        <h2 id="home-info-center-title" style="margin:0;color:#3E5172;font-size:clamp(1.5rem,2.5vw,2rem);line-height:1.4;">
-                            {{ locale === 'ar' ? 'مركز المعلومات والتنسيق الإنساني وإدارة الأزمات والكوارث' : 'Humanitarian Information, Coordination and Crisis & Disaster Management Center' }}
-                        </h2>
-                        <p style="margin:.75rem 0 0;color:#4b5563;line-height:1.9;max-width:900px;">
-                            {{ locale === 'ar'
-                                ? 'مرجع مؤسسي للتقارير والبيانات وأوراق السياسات الداعمة للتنسيق الإنساني واتخاذ القرار، يشمل تقارير الاحتياجات، وخرائط التدخلات المعتمدة، وقاعدة المشروعات والاحتياجات التمويلية، ومؤشرات الحماية الاجتماعية.'
-                                : 'An institutional reference for reports, data, and policy papers supporting humanitarian coordination and decision-making, including needs reports, approved intervention maps, project and funding-needs data, and social protection indicators.' }}
-                        </p>
-                    </div>
-                    <div style="display:flex;gap:.75rem;flex-wrap:wrap;">
-                        <Link :href="localPath('information-center')" style="display:inline-flex;padding:.8rem 1.2rem;border-radius:999px;background:#3E5172;color:#fff;text-decoration:none;font-weight:800;">
-                            {{ locale === 'ar' ? 'الدخول إلى المركز' : 'Explore the center' }}
-                        </Link>
-                        <Link :href="localPath('reports')" style="display:inline-flex;padding:.8rem 1.2rem;border-radius:999px;border:1px solid #3E5172;color:#3E5172;text-decoration:none;font-weight:800;background:#fff;">
-                            {{ locale === 'ar' ? 'الدراسات والتقارير' : 'Studies & Reports' }}
-                        </Link>
-                    </div>
-                </div>
-            </section>
+            <KnowledgeCenterSection :data="props.knowledgeCenter" />
         </main>
 
         <component

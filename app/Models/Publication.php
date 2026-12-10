@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\ContentStatus;
 use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\Publishable;
+use App\Services\PublicationsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -136,5 +137,11 @@ class Publication extends Model
         }
 
         return $query->whereIn('type', (array) $type);
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => PublicationsService::clearHomepageCache());
+        static::deleted(fn () => PublicationsService::clearHomepageCache());
     }
 }
