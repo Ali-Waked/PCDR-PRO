@@ -202,6 +202,58 @@ final class KnowledgeCenterController extends PublicController
     }
 
     /**
+     * @param  list<string>  $types
+     * @return list<array{value:string,label:string}>
+     */
+    private function typeOptions(string $locale, array $types): array
+    {
+        $labels = $this->typeLabels($locale);
+        $options = [];
+        foreach ($types as $type) {
+            $options[] = ['value' => $type, 'label' => $labels[$type] ?? $type];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function typeLabels(string $locale): array
+    {
+        $ar = $locale === 'ar';
+
+        return [
+            Publication::TYPE_HUMANITARIAN_NEED => $ar ? 'تقارير الاحتياجات الإنسانية' : 'Humanitarian Needs Reports',
+            Publication::TYPE_NEEDS_ASSESSMENT => $ar ? 'تقييمات الاحتياجات الإنسانية' : 'Humanitarian Needs Assessments',
+            Publication::TYPE_RESEARCH => $ar ? 'دراسات وأبحاث' : 'Research Studies',
+            Publication::TYPE_POLICY_PAPER => $ar ? 'أوراق السياسات والتوصيات' : 'Policy Papers & Recommendations',
+            Publication::TYPE_PERIODIC_REPORT => $ar ? 'التقارير الدورية' : 'Periodic Reports',
+            Publication::TYPE_ANNUAL_REPORT => $ar ? 'التقارير السنوية' : 'Annual Reports',
+            Publication::TYPE_EARLY_RECOVERY => $ar ? 'تقارير التعافي المبكر' : 'Early Recovery Reports',
+            Publication::TYPE_RECONSTRUCTION => $ar ? 'تقارير إعادة الإعمار' : 'Reconstruction Reports',
+            Publication::TYPE_GENERAL => $ar ? 'تقارير عامة' : 'General Reports',
+        ];
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    private function centerSections(string $locale): array
+    {
+        $ar = $locale === 'ar';
+
+        return [
+            ['key' => 'needs', 'title' => $ar ? 'تقارير الاحتياجات الإنسانية في قطاع غزة' : 'Humanitarian Needs Reports in Gaza', 'description' => $ar ? 'تقارير موثوقة حول الأوضاع والاحتياجات الإنسانية.' : 'Trusted reports on humanitarian conditions and needs.'],
+            ['key' => 'maps', 'title' => $ar ? 'خرائط التدخلات والمناطق المتضررة' : 'Intervention and Affected-Areas Maps', 'description' => $ar ? 'عرض مرئي للبيانات الجغرافية المعتمدة للنشر عند توفرها.' : 'Visual view of approved geographic data when available.'],
+            ['key' => 'projects-db', 'title' => $ar ? 'قاعدة بيانات المشروعات والاحتياجات التمويلية' : 'Projects and Funding Needs Database', 'description' => $ar ? 'مشروعات منشورة واحتياجات تمويلية معتمدة للعرض العام.' : 'Published projects and funding needs approved for public display.'],
+            ['key' => 'recovery', 'title' => $ar ? 'تقارير التعافي المبكر وإعادة الإعمار' : 'Early Recovery and Reconstruction Reports', 'description' => $ar ? 'متابعة جهود التعافي وإعادة الإعمار والأدلة الداعمة.' : 'Tracking recovery and reconstruction efforts and supporting evidence.'],
+            ['key' => 'indicators', 'title' => $ar ? 'مؤشرات الحماية الاجتماعية والفئات الأكثر هشاشة' : 'Social Protection & Vulnerable Groups Indicators', 'description' => $ar ? 'مؤشرات منشورة بمصدر وتاريخ تحديث واضح.' : 'Published indicators with clear source and update date.'],
+            ['key' => 'policy', 'title' => $ar ? 'أوراق السياسات والتوصيات' : 'Policy Papers & Recommendations', 'description' => $ar ? 'توصيات موجهة لصناع القرار والجهات الدولية.' : 'Recommendations for decision-makers and international actors.'],
+        ];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private function publicProjects(string $locale): array
