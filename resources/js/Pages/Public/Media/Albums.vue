@@ -26,7 +26,21 @@ const title = computed(() => (typeof props.meta?.title === 'string' && props.met
     ? props.meta.title
     : t('ui.gallery_page_title', 'Media Library'))
 const description = computed(() => props.meta?.description || site.value?.description || '')
+const query = ref('')
+
 const albums = computed(() => (Array.isArray(props.albums) ? props.albums : []))
+const normalizedQuery = computed(() => query.value.trim().toLocaleLowerCase())
+const filteredAlbums = computed(() => {
+    if (!normalizedQuery.value) return albums.value
+    return albums.value.filter((album) => {
+        const hay = [album?.title, album?.description, album?.caption]
+            .filter((v) => typeof v === 'string' && v.trim())
+            .join(' ')
+            .toLocaleLowerCase()
+        return hay.includes(normalizedQuery.value)
+    })
+})
+const hasQuery = computed(() => normalizedQuery.value.length > 0)
 
 function imageCount(album) {
     return String(t('ui.gallery_image_count', ':count photos'))
@@ -84,13 +98,32 @@ onBeforeUnmount(() => {
                 <div class="wrap">
                     <h2 id="public-gallery-list-title" class="sr-only">{{ title }}</h2>
 
+                    <div class="public-gallery__toolbar">
+                        <label class="public-gallery__search">
+                            <span class="sr-only">{{ t('ui.search') || (locale === 'ar' ? 'بحث' : 'Search') }}</span>
+                            <input
+                                v-model="query"
+                                type="search"
+                                class="public-gallery__search-input"
+                                :placeholder="locale === 'ar' ? 'ابحث في المكتبة الإعلامية...' : 'Search the media library...'"
+                                :aria-label="locale === 'ar' ? 'بحث في المكتبة الإعلامية' : 'Search the media library'"
+                            >
+                        </label>
+                        <p class="public-gallery__count" aria-live="polite">
+                            {{ filteredAlbums.length }} / {{ albums.length }}
+                        </p>
+                    </div>
+
                     <p v-if="navigating" class="panel public-gallery__status" role="status">{{ t('ui.gallery_loading') }}</p>
                     <p v-else-if="!albums.length" class="panel public-gallery__status" role="status">
                         {{ t('ui.gallery_empty_album') }}
                     </p>
+                    <p v-else-if="hasQuery && !filteredAlbums.length" class="panel public-gallery__status" role="status">
+                        {{ locale === 'ar' ? 'لا توجد نتائج مطابقة لبحثك.' : 'No media items match your search.' }}
+                    </p>
 
                     <div v-else class="public-gallery__grid">
-                        <article v-for="album in albums" :key="album.id" class="public-gallery__card">
+                        <article v-for="album in filteredAlbums" :key="album.id" class="public-gallery__card">
                             <Link v-if="album.url" :href="album.url" class="public-gallery__link">
                                 <span class="public-gallery__media">
                                     <img
@@ -113,7 +146,7 @@ onBeforeUnmount(() => {
                         </article>
                     </div>
 
-                    <Pagination :pagination="pagination" variant="public" />
+                    <Pagination v-if="!hasQuery" :pagination="pagination" variant="public" />
                 </div>
             </section>
         </main>
@@ -135,4 +168,11 @@ onBeforeUnmount(() => {
 .public-gallery__card-body small { color: var(--ink-soft); }
 .public-gallery__cta { color: var(--sand-ink); font-weight: 700; }
 .public-gallery__status { padding: 24px; }
+.public-gallery__toolbar { display:flex; gap:12px; align-items:center; justify-content:space-between; margin:0 0 16px; flex-wrap:wrap; }
+.public-gallery__search { flex:1 1 260px; max-width:520px; }
+.public-gallery__search-input { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; }
+.public-gallery__search-input:focus-visible { outline:3px solid var(--sand, #D7C5A1); outline-offset:2px; }
+.public-gallery__count { margin:0; color:var(--ink-soft); font-weight:700; }
+.public-gallery__link:focus-visible { outline:3px solid var(--sand, #D7C5A1); outline-offset:3px; border-radius:12px; }
+@media (prefers-reduced-motion: reduce) { .public-gallery__media img { transition:none; } }
 </style>
