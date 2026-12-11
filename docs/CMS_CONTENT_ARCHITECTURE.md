@@ -176,3 +176,12 @@ The default 128 MB PHP memory limit is insufficient for the full suite; the
 verified command raises it explicitly. A production asset build and automated
 feature tests were run; no browser automation was available for a visual
 interaction pass.
+
+## Public page visibility synchronization (reports / knowledge center)
+
+- **Source of truth:** `App\Models\WebsitePage::isVisible()` / `WebsitePage::isPathVisible()` (admin dashboard page settings). `WebsiteStructureService::publicPage($key, $locale)` resolves a registered page key to its localized URL + enabled state for public cards/navigation.
+- **Navigation:** `NavigationService` already filters menu items by `WebsitePage::isPathVisible()`.
+- **Homepage knowledge center:** `PublicationsService::homepage()` returns `cards[]` with visibility-resolved destinations (reports/publications -> `public.reports.index` when Reports page is enabled; indicators/maps -> information center anchors when Information Center page is enabled). Featured/latest report teasers are omitted when Reports page is disabled. `WebsiteStructureService` flush clears homepage/navigation caches on visibility changes.
+- **Information Center (`/ar|en/information-center`):** `KnowledgeCenterController@informationCenter` provides backend-filtered `resourceCards` and `reportsEnabled/reportsUrl`; cards linking to a disabled destination page are not rendered. The reports/publications card targets the actual Reports route (`public.reports.index`); funding/partnership targets Partners (`public.partners`); maps/indicators target Information Center sections (real public page sections, no standalone maps/publications routes exist). The latest-reports block is hidden when Reports page is disabled.
+- **Reports listing:** `PublicationsService::list()` / `typeCounts()` apply public title guards at query level (exclude placeholder/internal-draft titles) so totals and items stay consistent; the UI shows the empty state only when there is no visible featured/list result for the current state (not when a featured report is shown).
+- **Independence:** Page visibility (destination page enabled/disabled) is independent from homepage section visibility (`knowledge_center` section). Disabling Reports hides Reports-related cards/links; it does not disable the whole Information Center section/page.

@@ -15,6 +15,8 @@ const props = defineProps({
   page: { type: Object, default: () => ({}) },
   sections: { type: Array, default: () => [] },
   resourceCards: { type: Array, default: () => [] },
+  reportsEnabled: { type: Boolean, default: true },
+  reportsUrl: { type: String, default: '' },
   reports: { type: Array, default: () => [] },
   reportsMeta: { type: Object, default: () => ({}) },
   indicators: { type: Array, default: () => [] },
@@ -44,20 +46,31 @@ function typeLabel(value) {
 }
 
 const resourceCards = computed(() => {
-  const reportsCount = Number(props.reportsMeta?.total ?? props.reports?.length ?? 0)
+  if (Array.isArray(props.resourceCards) && props.resourceCards.length) {
+    return props.resourceCards
+  }
+  // Fallback only when backend did not provide cards.
   return [
     {
       key: 'reports',
       title: ar.value ? 'الدراسات والتقارير' : 'Studies & Reports',
-      body: ar.value ? 'تقارير ودراسات وأوراق سياسات منشورة لدعم القرار.' : 'Published reports, studies, and policy papers supporting decisions.',
-      count: reportsCount,
+      body: ar.value ? 'تقارير ودراسات وأوراق سياسات منشورة جاهزة للتحميل.' : 'Published reports, studies, and policy papers ready to download.',
+      count: props.reportsMeta.total ?? props.reports.length,
       href: localPath('reports'),
       icon: 'doc',
     },
     {
+      key: 'publications',
+      title: ar.value ? 'المنشورات' : 'Publications',
+      body: ar.value ? 'منشورات ومعارف مؤسسية منشورة ضمن مركز المعرفة.' : 'Published institutional publications within the knowledge center.',
+      count: props.reportsMeta.total ?? props.reports.length,
+      href: localPath('reports'),
+      icon: 'book',
+    },
+    {
       key: 'indicators',
       title: ar.value ? 'المؤشرات الإنسانية' : 'Humanitarian Indicators',
-      body: ar.value ? 'مؤشرات موثقة مع القيمة والمصدر وآخر تحديث.' : 'Verified indicators with value, source, and last update.',
+      body: ar.value ? 'مؤشرات منشورة مع المصدر وتاريخ آخر تحديث.' : 'Published indicators with source and last update date.',
       count: props.indicators.length,
       href: '#center-indicators',
       icon: 'chart',
@@ -165,14 +178,14 @@ const latestReports = computed(() => props.reports.slice(0, 3))
         </div>
       </section>
 
-      <section class="sec" aria-labelledby="latest-title">
+      <section v-if="reportsEnabled" class="sec" aria-labelledby="latest-title">
         <div class="wrap">
           <div class="ic-head ic-head--row">
             <div>
               <p class="ic-eyebrow">{{ t('ui.public.latest_additions', ar ? 'أحدث الإضافات' : 'Latest additions') }}</p>
               <h2 id="latest-title" class="ic-title">{{ ar ? 'آخر التقارير والموارد المنشورة' : 'Latest published reports and resources' }}</h2>
             </div>
-            <Link :href="localPath('reports')" class="ic-top-link">{{ ar ? 'كل الدراسات والتقارير' : 'All studies & reports' }}</Link>
+            <Link :href="reportsUrl || localPath('reports')" class="ic-top-link">{{ ar ? 'كل الدراسات والتقارير' : 'All studies & reports' }}</Link>
           </div>
 
           <div class="ic-filter-row">
@@ -184,7 +197,7 @@ const latestReports = computed(() => props.reports.slice(0, 3))
             <article v-for="item in latestReports" :key="item.id" class="ic-latest-card">
               <p class="ic-latest-card__type">{{ typeLabel(item.type) }}</p>
               <h3 class="ic-latest-card__title">
-                <Link v-if="item.slug" :href="`${localPath('reports')}/${item.slug}`">{{ item.title }}</Link>
+                <Link v-if="item.slug && reportsEnabled" :href="`${reportsUrl || localPath('reports')}/${item.slug}`">{{ item.title }}</Link>
                 <span v-else>{{ item.title }}</span>
               </h3>
               <p v-if="item.summary" class="ic-latest-card__summary">{{ item.summary }}</p>
@@ -193,7 +206,7 @@ const latestReports = computed(() => props.reports.slice(0, 3))
                 <span v-if="item.sourceName">{{ item.sourceName }}</span>
               </div>
               <div class="ic-latest-card__actions">
-                <Link v-if="item.slug" :href="`${localPath('reports')}/${item.slug}`" class="ic-card-link">{{ t('ui.public.view_details', ar ? 'عرض التفاصيل' : 'View details') }}</Link>
+                <Link v-if="item.slug && reportsEnabled" :href="`${reportsUrl || localPath('reports')}/${item.slug}`" class="ic-card-link">{{ t('ui.public.view_details', ar ? 'عرض التفاصيل' : 'View details') }}</Link>
                 <a v-if="item.fileUrl" :href="item.fileUrl" target="_blank" rel="noopener" class="ic-card-link ic-card-link--muted">{{ t('ui.public.download_pdf', ar ? 'تحميل PDF' : 'Download PDF') }}</a>
               </div>
             </article>

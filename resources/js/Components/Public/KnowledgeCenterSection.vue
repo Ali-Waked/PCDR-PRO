@@ -22,42 +22,61 @@ const hasIndicators = computed(() => indicators.value.length > 0 || Number(count
 const hasMaps = computed(() => Number(counts.value.maps || 0) > 0)
 const hasAny = computed(() => hasReports.value || hasIndicators.value || hasMaps.value || Number(counts.value.publications || 0) > 0)
 
-const categories = computed(() => [
-    {
-        key: 'reports',
-        title: t('ui.knowledge_center.reports_title', isAr.value ? 'الدراسات والتقارير' : 'Reports & Studies'),
-        description: t('ui.knowledge_center.reports_desc', ''),
-        count: Number(counts.value.reports || 0),
-        href: localPath('reports'),
+const categoryMeta = {
+    reports: {
+        title: () => t('ui.knowledge_center.reports_title', isAr.value ? 'الدراسات والتقارير' : 'Reports & Studies'),
+        description: () => t('ui.knowledge_center.reports_desc', ''),
         icon: 'doc',
+        defaultHref: () => localPath('reports'),
     },
-    {
-        key: 'publications',
-        title: t('ui.knowledge_center.publications_title', isAr.value ? 'المنشورات' : 'Publications'),
-        description: t('ui.knowledge_center.publications_desc', ''),
-        count: Number(counts.value.publications || 0),
-        href: localPath('reports'),
+    publications: {
+        title: () => t('ui.knowledge_center.publications_title', isAr.value ? 'المنشورات' : 'Publications'),
+        description: () => t('ui.knowledge_center.publications_desc', ''),
         icon: 'book',
+        defaultHref: () => localPath('reports'),
     },
-    {
-        key: 'indicators',
-        title: t('ui.knowledge_center.indicators_title', isAr.value ? 'المؤشرات الإنسانية' : 'Humanitarian Indicators'),
-        description: t('ui.knowledge_center.indicators_desc', ''),
-        count: Number(counts.value.indicators || 0),
-        href: localPath('information-center') + '#indicators',
+    indicators: {
+        title: () => t('ui.knowledge_center.indicators_title', isAr.value ? 'المؤشرات الإنسانية' : 'Humanitarian Indicators'),
+        description: () => t('ui.knowledge_center.indicators_desc', ''),
         icon: 'chart',
+        defaultHref: () => localPath('information-center') + '#center-indicators',
     },
-    {
-        key: 'maps',
-        title: t('ui.knowledge_center.maps_title', isAr.value ? 'الخرائط التفاعلية' : 'Interactive Maps'),
-        description: t('ui.knowledge_center.maps_desc', ''),
-        count: Number(counts.value.maps || 0),
-        href: localPath('information-center/maps'),
+    maps: {
+        title: () => t('ui.knowledge_center.maps_title', isAr.value ? 'الخرائط التفاعلية' : 'Interactive Maps'),
+        description: () => t('ui.knowledge_center.maps_desc', ''),
         icon: 'map',
+        defaultHref: () => localPath('information-center') + '#center-maps',
     },
-])
+}
 
-const visibleCategories = computed(() => categories.value.filter((c) => c.count > 0 || hasAny.value))
+const categories = computed(() => {
+    const backendCards = Array.isArray(props.data?.cards) ? props.data.cards : null
+    const source = backendCards && backendCards.length
+        ? backendCards
+        : [
+            { key: 'reports', href: localPath('reports'), count: Number(counts.value.reports || 0) },
+            { key: 'publications', href: localPath('reports'), count: Number(counts.value.publications || 0) },
+            { key: 'indicators', href: localPath('information-center') + '#center-indicators', count: Number(counts.value.indicators || 0) },
+            { key: 'maps', href: localPath('information-center') + '#center-maps', count: Number(counts.value.maps || 0) },
+        ]
+
+    return source
+        .map((card) => {
+            const meta = categoryMeta[card.key]
+            if (!meta) return null
+            return {
+                key: card.key,
+                title: meta.title(),
+                description: meta.description(),
+                count: Number(card.count ?? counts.value[card.key] ?? 0),
+                href: card.href || meta.defaultHref(),
+                icon: meta.icon,
+            }
+        })
+        .filter(Boolean)
+})
+
+const visibleCategories = computed(() => categories.value)
 
 const heading = computed(() => {
     const v = props.section && typeof props.section.title === 'string' ? props.section.title.trim() : ''

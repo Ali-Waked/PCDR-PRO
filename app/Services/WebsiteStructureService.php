@@ -8,6 +8,7 @@ use App\Enums\ContentStatus;
 use App\Models\HomepageSection;
 use App\Models\WebsitePage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Owns the predefined page/section registry and its presentation state.
@@ -170,6 +171,39 @@ final class WebsiteStructureService
         });
 
         $this->flush();
+    }
+
+    /**
+     * Resolve a registered public page for cards/navigation. Returns null when
+     * the page key is unknown. Visibility is the source of truth (WebsitePage).
+     *
+     * @return array{key:string,label:string,url:string,enabled:bool}|null
+     */
+    public function publicPage(string $key, string $locale): ?array
+    {
+        $pageKey = trim($key);
+        $registry = config('cms_structure.pages.'.$pageKey);
+
+        if (! is_array($registry)) {
+            return null;
+        }
+
+        $page = WebsitePage::query()->where('key', $pageKey)->first();
+        $enabled = $page ? $page->isVisible() : true;
+
+        $routeName = (string) ($registry['route'] ?? '');
+        $url = $routeName !== '' && Route::has($routeName)
+            ? route($routeName, ['locale' => $locale])
+            : '/'.$locale.(string) ($registry['path'] ?? '/');
+
+        $label = $page?->t('name', $locale) ?: ($registry['label'][$locale] ?? $pageKey);
+
+        return [
+            'key' => $pageKey,
+            'label' => (string) $label,
+            'url' => $url,
+            'enabled' => $enabled,
+        ];
     }
 
     private function flush(): void

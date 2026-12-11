@@ -56,6 +56,7 @@ final class PublicationsService
                 ->get()
                 ->filter(function (MapLayer $layer) use ($locale): bool {
                     $title = (string) ($layer->translate($locale)?->title ?? '');
+
                     return $title !== '' && ! $this->isPlaceholderTitle($title);
                 })
                 ->count();
@@ -65,6 +66,7 @@ final class PublicationsService
                 ->get()
                 ->filter(function (HumanitarianIndicator $indicator) use ($locale): bool {
                     $title = (string) ($indicator->translate($locale)?->title ?? '');
+
                     return $title !== '' && ! $this->isPlaceholderTitle($title);
                 })
                 ->count();
@@ -79,9 +81,45 @@ final class PublicationsService
             $publicationsCount = (int) (($counts[Publication::TYPE_POLICY_PAPER] ?? 0) + ($counts[Publication::TYPE_GENERAL] ?? 0));
             $totalPublications = array_sum($counts);
 
+            $structure = app(WebsiteStructureService::class);
+            $reportsPage = $structure->publicPage('reports', $locale);
+            $infoCenterPage = $structure->publicPage('information_center', $locale);
+            $reportsEnabled = (bool) ($reportsPage['enabled'] ?? false);
+            $infoCenterEnabled = (bool) ($infoCenterPage['enabled'] ?? false);
+
+            $cards = [];
+            if ($reportsEnabled) {
+                $cards[] = [
+                    'key' => 'reports',
+                    'pageKey' => 'reports',
+                    'href' => $reportsPage['url'],
+                    'count' => $reportsCount > 0 ? $reportsCount : $totalPublications,
+                ];
+                $cards[] = [
+                    'key' => 'publications',
+                    'pageKey' => 'reports',
+                    'href' => $reportsPage['url'],
+                    'count' => $publicationsCount > 0 ? $publicationsCount : $totalPublications,
+                ];
+            }
+            if ($infoCenterEnabled) {
+                $cards[] = [
+                    'key' => 'indicators',
+                    'pageKey' => 'information_center',
+                    'href' => rtrim((string) $infoCenterPage['url'], '/').'#center-indicators',
+                    'count' => $indicatorsCount,
+                ];
+                $cards[] = [
+                    'key' => 'maps',
+                    'pageKey' => 'information_center',
+                    'href' => rtrim((string) $infoCenterPage['url'], '/').'#center-maps',
+                    'count' => $mapLayersCount,
+                ];
+            }
+
             return [
-                'featured' => $featured,
-                'latest' => $latest,
+                'featured' => $reportsEnabled ? $featured : null,
+                'latest' => $reportsEnabled ? $latest : [],
                 'counts' => [
                     'reports' => $reportsCount > 0 ? $reportsCount : $totalPublications,
                     'publications' => $publicationsCount > 0 ? $publicationsCount : $totalPublications,
@@ -91,6 +129,7 @@ final class PublicationsService
                     'by_type' => $counts,
                 ],
                 'indicators' => $indicators,
+                'cards' => $cards,
             ];
         });
     }
@@ -109,7 +148,9 @@ final class PublicationsService
     {
         $query = Publication::query()
             ->with(['translations', 'cover.translations', 'file.translations'])
-            ->publiclyVisible()
+            ->publiclyVisible();
+        $this->applyPublicTitleGuards($query, $locale);
+        $query
             ->when($type, fn (Builder $q) => $q->where('type', $type))
             ->when($search !== null && trim($search) !== '', function (Builder $q) use ($search, $locale): void {
                 $term = '%'.addcslashes(trim($search), '%_\\').'%';
@@ -178,7 +219,9 @@ final class PublicationsService
     {
         $base = Publication::query()
             ->publiclyVisible()
-            ->whereIn('type', $types)
+            ->whereIn('type', $types);
+        $this->applyPublicTitleGuards($base, $locale);
+        $base
             ->when($search !== null && trim($search) !== '', function (Builder $q) use ($search, $locale): void {
                 $term = '%'.addcslashes(trim($search), '%_\\').'%';
                 $q->whereHas('translations', function (Builder $t) use ($term, $locale): void {
@@ -241,6 +284,22 @@ final class PublicationsService
         return str_contains($t, 'مسودة داخلية')
             || str_contains($t, '(نموذج)')
             || str_contains($t, 'internal draft');
+    }
+
+    /**
+     * Exclude placeholder/draft-like titles at query level so pagination totals
+     * and displayed items stay consistent.
+     */
+    private function applyPublicTitleGuards(Builder $query, string $locale): void
+    {
+        $query->whereHas('translations', function (Builder $t) use ($locale): void {
+            $t->where('locale', $locale)
+                ->whereNotNull('title')
+                ->where('title', '<>', '')
+                ->where('title', 'not like', '%مسودة داخلية%')
+                ->where('title', 'not like', '%(نموذج)%')
+                ->whereRaw('LOWER(title) not like ?', ['%internal draft%']);
+        });
     }
 
     private function localizedUnit(?string $unit, string $locale): ?string

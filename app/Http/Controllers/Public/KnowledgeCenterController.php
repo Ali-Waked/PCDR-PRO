@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public;
 
-use App\Models\Project;
 use App\Models\Publication;
 use App\Services\PublicationsService;
+use App\Services\WebsiteStructureService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -83,7 +83,7 @@ final class KnowledgeCenterController extends PublicController
         ]);
     }
 
-    public function informationCenter(string $locale, Request $request, PublicationsService $service): Response
+    public function informationCenter(string $locale, Request $request, PublicationsService $service, WebsiteStructureService $structure): Response
     {
         $this->assertPageVisible('information_center');
         $type = $request->string('type')->toString() ?: null;
@@ -98,7 +98,74 @@ final class KnowledgeCenterController extends PublicController
         $fundingOpportunities = $service->fundingOpportunities($locale, 6);
         $projects = $this->publicProjects($locale);
 
+        $ar = $locale === 'ar';
+        $reportsPage = $structure->publicPage('reports', $locale);
+        $projectsPage = $structure->publicPage('projects', $locale);
+        $partnersPage = $structure->publicPage('partners', $locale);
+        $infoCenterPage = $structure->publicPage('information_center', $locale);
+
+        $resourceCards = array_values(array_filter([
+            ($reportsPage['enabled'] ?? false) ? [
+                'key' => 'reports',
+                'pageKey' => 'reports',
+                'title' => $ar ? 'الدراسات والتقارير' : 'Studies & Reports',
+                'body' => $ar ? 'تقارير ودراسات وأوراق سياسات منشورة جاهزة للتحميل.' : 'Published reports, studies, and policy papers ready to download.',
+                'count' => (int) ($listing['meta']['total'] ?? count($listing['items'])),
+                'href' => $reportsPage['url'],
+                'icon' => 'doc',
+            ] : null,
+            ($reportsPage['enabled'] ?? false) ? [
+                'key' => 'publications',
+                'pageKey' => 'reports',
+                'title' => $ar ? 'المنشورات' : 'Publications',
+                'body' => $ar ? 'منشورات ومعارف مؤسسية منشورة ضمن مركز المعرفة.' : 'Published institutional publications within the knowledge center.',
+                'count' => (int) ($listing['meta']['total'] ?? count($listing['items'])),
+                'href' => $reportsPage['url'],
+                'icon' => 'book',
+            ] : null,
+            [
+                'key' => 'indicators',
+                'pageKey' => 'information_center',
+                'title' => $ar ? 'المؤشرات الإنسانية' : 'Humanitarian Indicators',
+                'body' => $ar ? 'مؤشرات منشورة مع المصدر وتاريخ آخر تحديث.' : 'Published indicators with source and last update date.',
+                'count' => count($indicators),
+                'href' => '#center-indicators',
+                'icon' => 'chart',
+            ],
+            ($infoCenterPage['enabled'] ?? false) ? [
+                'key' => 'maps',
+                'pageKey' => 'information_center',
+                'title' => $ar ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data',
+                'body' => $ar ? 'خرائط معتمدة للنشر العام دون كشف بيانات حساسة.' : 'Publicly approved maps without exposing sensitive data.',
+                'count' => count($mapItems),
+                'href' => '#center-maps',
+                'icon' => 'map',
+            ] : null,
+            ($projectsPage['enabled'] ?? false) ? [
+                'key' => 'projects',
+                'pageKey' => 'projects',
+                'title' => $ar ? 'قاعدة المشروعات' : 'Projects Database',
+                'body' => $ar ? 'مشروعات منشورة واحتياجات تمويلية معتمدة للعرض.' : 'Published projects and approved funding needs.',
+                'count' => count($projects),
+                'href' => $projectsPage['url'],
+                'icon' => 'folder',
+            ] : null,
+            ($partnersPage['enabled'] ?? false) ? [
+                'key' => 'funding',
+                'pageKey' => 'partners',
+                'title' => $ar ? 'فرص التمويل والشراكة' : 'Funding & Partnerships',
+                'body' => $ar ? 'فرص تمويل وشراكة منشورة للجهات والمانحين.' : 'Published funding and partnership opportunities.',
+                'count' => count($fundingOpportunities),
+                'href' => $partnersPage['url'],
+                'icon' => 'hand',
+            ] : null,
+        ]));
+
+        $reportsEnabled = (bool) ($reportsPage['enabled'] ?? false);
+
         return Inertia::render('Public/InformationCenter/Index', [
+            'reportsEnabled' => $reportsEnabled,
+            'reportsUrl' => $reportsPage['url'] ?? route('public.reports.index', ['locale' => $locale]),
             'page' => [
                 'eyebrow' => $locale === 'ar' ? 'مركز المعرفة الإنسانية' : 'Humanitarian Knowledge Hub',
                 'title' => $locale === 'ar'
@@ -109,6 +176,7 @@ final class KnowledgeCenterController extends PublicController
                     : 'An institutional reference for information, analysis, and documentation that supports humanitarian coordination and provides trusted reports, data, and policy papers for decision-makers and partners.',
             ],
             'sections' => $this->centerSections($locale),
+            'resourceCards' => $resourceCards,
             'reports' => $listing['items'],
             'reportsMeta' => $listing['meta'],
             'indicators' => $indicators,
@@ -131,89 +199,6 @@ final class KnowledgeCenterController extends PublicController
                 "{$locale}/information-center",
             ),
         ]);
-    }
-
-    /**
-     * @param  list<string>  $types
-     * @return list<array{value:string,label:string}>
-     */
-    private function typeOptions(string $locale, array $types): array
-    {
-        $labels = $this->typeLabels($locale);
-        $options = [];
-        foreach ($types as $type) {
-            $options[] = ['value' => $type, 'label' => $labels[$type] ?? $type];
-        }
-
-        return $options;
-    }
-
-    /**
-     * @return array<string,string>
-     */
-    private function typeLabels(string $locale): array
-    {
-        $ar = $locale === 'ar';
-
-        return [
-            Publication::TYPE_HUMANITARIAN_NEED => $ar ? 'تقارير الاحتياجات الإنسانية' : 'Humanitarian Needs Reports',
-            Publication::TYPE_NEEDS_ASSESSMENT => $ar ? 'تقييمات الاحتياجات الإنسانية' : 'Humanitarian Needs Assessments',
-            Publication::TYPE_RESEARCH => $ar ? 'دراسات وأبحاث' : 'Research Studies',
-            Publication::TYPE_POLICY_PAPER => $ar ? 'أوراق السياسات والتوصيات' : 'Policy Papers & Recommendations',
-            Publication::TYPE_PERIODIC_REPORT => $ar ? 'التقارير الدورية' : 'Periodic Reports',
-            Publication::TYPE_ANNUAL_REPORT => $ar ? 'التقارير السنوية' : 'Annual Reports',
-            Publication::TYPE_EARLY_RECOVERY => $ar ? 'تقارير التعافي المبكر' : 'Early Recovery Reports',
-            Publication::TYPE_RECONSTRUCTION => $ar ? 'تقارير إعادة الإعمار' : 'Reconstruction Reports',
-            Publication::TYPE_GENERAL => $ar ? 'تقارير عامة' : 'General Reports',
-        ];
-    }
-
-    /**
-     * @return list<array<string,string>>
-     */
-    private function centerSections(string $locale): array
-    {
-        $ar = $locale === 'ar';
-
-        return [
-            ['key' => 'needs', 'title' => $ar ? 'تقارير الاحتياجات الإنسانية في قطاع غزة' : 'Humanitarian Needs Reports in Gaza', 'description' => $ar ? 'تقارير موثوقة حول الأوضاع والاحتياجات الإنسانية.' : 'Trusted reports on humanitarian conditions and needs.'],
-            ['key' => 'maps', 'title' => $ar ? 'خرائط التدخلات والمناطق المتضررة' : 'Intervention and Affected-Areas Maps', 'description' => $ar ? 'عرض مرئي للبيانات الجغرافية المعتمدة للنشر عند توفرها.' : 'Visual view of approved geographic data when available.'],
-            ['key' => 'projects-db', 'title' => $ar ? 'قاعدة بيانات المشروعات والاحتياجات التمويلية' : 'Projects and Funding Needs Database', 'description' => $ar ? 'مشروعات منشورة واحتياجات تمويلية معتمدة للعرض العام.' : 'Published projects and funding needs approved for public display.'],
-            ['key' => 'recovery', 'title' => $ar ? 'تقارير التعافي المبكر وإعادة الإعمار' : 'Early Recovery and Reconstruction Reports', 'description' => $ar ? 'متابعة جهود التعافي وإعادة الإعمار والأدلة الداعمة.' : 'Tracking recovery and reconstruction efforts and supporting evidence.'],
-            ['key' => 'indicators', 'title' => $ar ? 'مؤشرات الحماية الاجتماعية والفئات الأكثر هشاشة' : 'Social Protection & Vulnerable Groups Indicators', 'description' => $ar ? 'مؤشرات منشورة بمصدر وتاريخ تحديث واضح.' : 'Published indicators with clear source and update date.'],
-            ['key' => 'policy', 'title' => $ar ? 'أوراق السياسات والتوصيات' : 'Policy Papers & Recommendations', 'description' => $ar ? 'توصيات موجهة لصناع القرار والجهات الدولية.' : 'Recommendations for decision-makers and international actors.'],
-        ];
-    }
-
-    /**
-     * Publicly approved projects for the center's funding-needs/projects view.
-     * Only published project records are shown; no internal/sensitive data.
-     *
-     * @return list<array<string,mixed>>
-     */
-    private function publicProjects(string $locale): array
-    {
-        return Project::query()
-            ->with(['translations', 'pillar.translations'])
-            ->published()
-            ->orderByDesc('published_at')
-            ->limit(12)
-            ->get()
-            ->map(function (Project $project) use ($locale): array {
-                $t = $project->translate($locale);
-
-                return [
-                    'id' => $project->id,
-                    'title' => $t?->title,
-                    'summary' => $t?->summary,
-                    'pillar' => $project->pillar?->translate($locale)?->title,
-                    'url' => "/{$locale}/projects/".($t?->slug ?: $project->id),
-                    'status' => $project->status?->value,
-                ];
-            })
-            ->filter(fn (array $item): bool => filled($item['title']))
-            ->values()
-            ->all();
     }
 
     public function funding(string $locale, Request $request, PublicationsService $service): Response
