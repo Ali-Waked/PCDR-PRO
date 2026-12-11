@@ -136,6 +136,8 @@ final class WebsiteStructureService
             'program_areas',
             'partners',
             'vision_mission',
+            'vision',
+            'mission',
             'areas',
         ];
     }
@@ -262,8 +264,11 @@ final class WebsiteStructureService
             'albums', 'media_albums' => route('cms.editorial.index', ['locale' => $locale, 'section' => 'albums']),
             'partners_list' => route('cms.partner-directory.index', ['locale' => $locale]),
             'programs' => route('cms.programs.index', ['locale' => $locale]),
-            'knowledge_center' => route('cms.reports.index', ['locale' => $locale]),
+            'knowledge_center' => route('cms.publications.index', ['locale' => $locale]),
             'about' => route('cms.vision-mission.edit', ['locale' => $locale]),
+            'about_intro', 'about_identity' => route('cms.vision-mission.edit', ['locale' => $locale]),
+            'contact_form' => route('cms.settings.index', ['locale' => $locale]),
+            'footer' => route('cms.settings.index', ['locale' => $locale]),
             default => null,
         };
 
