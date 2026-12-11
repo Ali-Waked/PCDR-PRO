@@ -201,6 +201,16 @@ final class KnowledgeCenterController extends PublicController
         ]);
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function publicProjects(string $locale): array
+    {
+        $content = app(\App\Services\EditorialContentService::class)->index('projects', $locale);
+
+        return is_array($content['items'] ?? null) ? $content['items'] : [];
+    }
+
     public function funding(string $locale, Request $request, PublicationsService $service): Response
     {
         $this->assertPageVisible('information_center');
