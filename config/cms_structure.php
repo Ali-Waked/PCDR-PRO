@@ -107,7 +107,7 @@ return [
         'media_albums' => [
             'path' => '/media/albums',
             'route' => 'public.media.albums',
-            'label' => ['ar' => 'ألبوم الصور', 'en' => 'Photo Album'],
+            'label' => ['ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
             'order' => 14,
         ],
         'media_stories' => [
@@ -196,7 +196,7 @@ return [
         'albums' => [
             'page' => 'home',
             'order' => 7,
-            'label' => ['ar' => 'ألبوم الصور', 'en' => 'Photo album'],
+            'label' => ['ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
             'content' => 'albums',
         ],
         'news' => [
@@ -273,7 +273,7 @@ return [
         'media_albums' => [
             'page' => 'media_center',
             'order' => 18,
-            'label' => ['ar' => 'ألبومات الصور', 'en' => 'Photo albums'],
+            'label' => ['ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
             'content' => 'albums',
         ],
         'contact_form' => [

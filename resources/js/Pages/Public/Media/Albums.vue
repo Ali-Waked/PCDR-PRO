@@ -24,7 +24,7 @@ let stopFinish = null
 
 const title = computed(() => (typeof props.meta?.title === 'string' && props.meta.title.trim())
     ? props.meta.title
-    : t('ui.gallery_page_title', 'Photo albums'))
+    : t('ui.gallery_page_title', 'Media Library'))
 const description = computed(() => props.meta?.description || site.value?.description || '')
 const albums = computed(() => (Array.isArray(props.albums) ? props.albums : []))
 

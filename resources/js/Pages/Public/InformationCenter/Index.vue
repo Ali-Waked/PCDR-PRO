@@ -14,6 +14,7 @@ import '../../../../css/pcdr-prototype.css'
 const props = defineProps({
   page: { type: Object, default: () => ({}) },
   sections: { type: Array, default: () => [] },
+  resourceCards: { type: Array, default: () => [] },
   reports: { type: Array, default: () => [] },
   reportsMeta: { type: Object, default: () => ({}) },
   indicators: { type: Array, default: () => [] },
@@ -206,6 +207,7 @@ const latestReports = computed(() => props.reports.slice(0, 3))
           <div class="ic-head">
             <p class="ic-eyebrow">{{ ar ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data' }}</p>
             <h2 id="center-maps-title" class="ic-title">{{ ar ? 'خرائط التدخلات والمناطق المتضررة' : 'Intervention and affected-area maps' }}</h2>
+            <p class="ic-demo-note" role="note">{{ ar ? 'بيانات تجريبية — ليست بيانات ميدانية فعلية.' : 'Demo data — not verified field data.' }}</p>
           </div>
           <div v-if="mapItems.length" class="ic-map-grid">
             <GeoJsonMap v-for="layer in mapItems" :key="layer.id" :layer="layer" :locale="locale" />

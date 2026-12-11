@@ -19,7 +19,7 @@ const { locale, direction, alternateUrl, localPath, site, formatDate, t } = useI
 
 const copy = computed(() => ({
     skip: t('ui.gallery_skip', 'Skip to album content'),
-    eyebrow: t('ui.gallery', 'Photo album'),
+    eyebrow: t('ui.gallery', 'Media Library'),
     back: t('ui.gallery_back', 'Back to photo albums'),
     images: t('ui.gallery_photos', 'photos'),
     empty: t('ui.gallery_empty_album', 'No published photos are available in this album yet.'),

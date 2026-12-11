@@ -28,8 +28,8 @@ final class MediaChildController extends PublicController
             'page' => 'media_albums',
             'component' => 'Public/Media/Albums',
             'method' => 'mediaAlbums',
-            'title' => ['ar' => 'ألبوم الصور', 'en' => 'Photo album'],
-            'description' => ['ar' => 'ألبومات الصور المنشورة لجمعية العمل التشاركي.', 'en' => 'Published photo albums from PCDR.'],
+            'title' => ['ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
+            'description' => ['ar' => 'المكتبة الإعلامية المنشورة لجمعية العمل التشاركي: صور وأنشطة ومواد إعلامية مؤسسية.', 'en' => 'PCDR's published media library: photos, activities, and institutional media materials.'],
         ],
         'stories' => [
             'page' => 'media_stories',
