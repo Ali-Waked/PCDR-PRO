@@ -137,7 +137,6 @@ final class WebsiteStructureService
             'partners',
             'vision_mission',
             'areas',
-            'about',
         ];
     }
 
@@ -263,6 +262,8 @@ final class WebsiteStructureService
             'albums', 'media_albums' => route('cms.editorial.index', ['locale' => $locale, 'section' => 'albums']),
             'partners_list' => route('cms.partner-directory.index', ['locale' => $locale]),
             'programs' => route('cms.programs.index', ['locale' => $locale]),
+            'knowledge_center' => route('cms.reports.index', ['locale' => $locale]),
+            'about' => route('cms.vision-mission.edit', ['locale' => $locale]),
             default => null,
         };
 

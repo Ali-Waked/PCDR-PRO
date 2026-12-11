@@ -207,6 +207,11 @@ function fieldSummary(section) {
             ? 'عنوان ووصف ثنائي اللغة + وسائط وتواريخ وحالة وظهور مشتركة'
             : 'Bilingual title/description + shared media, dates, status and visibility'
     }
+    if (key === 'knowledge_center' || content === 'knowledge_center') {
+        return locale.value === 'ar'
+            ? 'تقارير ومؤشرات وخرائط منشورة تُدار من وحدات التقارير ومركز المعلومات'
+            : 'Published reports, indicators and maps managed by reports/information-center modules'
+    }
     return locale.value === 'ar'
         ? 'محتوى نصي ثنائي اللغة + إعدادات مشتركة للوسائط/الروابط/الظهور حسب القسم'
         : 'Bilingual text content + shared media/link/visibility settings as applicable'

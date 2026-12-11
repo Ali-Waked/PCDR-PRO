@@ -282,6 +282,13 @@ return [
             'label' => ['ar' => 'نموذج التواصل', 'en' => 'Contact form'],
             'content' => 'organization',
         ],
+        'knowledge_center' => [
+            'page' => 'home',
+            'order' => 10,
+            'label' => ['ar' => 'مركز المعرفة الإنسانية', 'en' => 'Humanitarian Knowledge Center'],
+            'content' => 'knowledge_center',
+            'source' => 'publication',
+        ],
         'footer' => [
             'page' => 'home',
             'order' => 20,

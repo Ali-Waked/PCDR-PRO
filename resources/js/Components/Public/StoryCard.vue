@@ -204,6 +204,11 @@ const resolvedAlt = computed(() => {
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;
+    min-block-size: 44px;
+    padding-block: 0.5rem;
+}
+:dir(rtl) .story-card__arrow {
+    transform: scaleX(-1);
 }
 
 .story-card__read:hover {

@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { Link } from '@inertiajs/vue3'
+import CardActionLink from '../Public/CardActionLink.vue'
 import ContentEmptyState from '../Public/ContentEmptyState.vue'
 import StoryCard from '../Public/StoryCard.vue'
 import { useHomepageContent } from '../../composables/useHomepageContent'
@@ -9,19 +11,21 @@ const props = defineProps({
     sections: { type: Array, default: () => [] },
 })
 
-const { locale } = useI18n()
+const { locale, localPath, t } = useI18n()
 const content = useHomepageContent(() => props.sections)
 const storySection = computed(() => content.section('stories'))
 
 const chrome = computed(() => (locale.value === 'ar' ? {
     minutes: 'دقيقة قراءة',
     read: 'اقرأ القصة',
+    viewAll: 'عرض كل قصص النجاح',
     emptyTitle: 'لا توجد قصص نجاح متاحة حالياً.',
     emptyMessage: 'ستظهر القصص هنا عند توفرها.',
     missingImage: 'الصورة غير متوفرة',
 } : {
     minutes: 'min read',
     read: 'Read story',
+    viewAll: 'View All Success Stories',
     emptyTitle: 'No success stories available at the moment.',
     emptyMessage: 'Stories will appear here when available.',
     missingImage: 'Image unavailable',
@@ -81,6 +85,10 @@ const stories = computed(() => content.items('stories').map((item, index) => {
                 :message="chrome.emptyMessage"
                 icon="book"
             />
+
+            <div v-if="stories.length" class="stories-cta">
+                <CardActionLink :href="localPath('media/stories')" :label="chrome.viewAll" variant="button" />
+            </div>
         </div>
     </section>
 </template>
@@ -97,5 +105,24 @@ const stories = computed(() => content.items('stories').map((item, index) => {
     .stories-list {
         gap: 32px;
     }
+}
+.stories-cta {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+}
+.stories-cta__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-block-size: 44px;
+}
+.stories-cta__arrow {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    flex: none;
+}
+:dir(rtl) .stories-cta__arrow {
+    transform: scaleX(-1);
 }
 </style>
