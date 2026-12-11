@@ -189,7 +189,7 @@ final class WebsiteStructureService
         }
 
         $page = WebsitePage::query()->where('key', $pageKey)->first();
-        $enabled = $page ? $page->isVisible() : true;
+        $enabled = $page === null || (bool) $page->is_enabled;
 
         $routeName = (string) ($registry['route'] ?? '');
         $url = $routeName !== '' && Route::has($routeName)
