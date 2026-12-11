@@ -16,10 +16,15 @@ final class HomeController extends PublicController
     {
         $this->assertPageVisible('home');
 
+        $sections = $homepage->sections($locale);
+        $knowledgeCenterVisible = collect($sections)->contains(
+            static fn (array $section): bool => ($section['key'] ?? null) === 'knowledge_center'
+        );
+
         return Inertia::render('Public/Home', [
-            'sections' => $homepage->sections($locale),
+            'sections' => $sections,
             'achievements' => $achievements->homepagePayload($locale),
-            'knowledgeCenter' => $publications->homepage($locale),
+            'knowledgeCenter' => $knowledgeCenterVisible ? $publications->homepage($locale) : null,
             'meta' => $this->pageSeo(
                 $locale,
                 'home',

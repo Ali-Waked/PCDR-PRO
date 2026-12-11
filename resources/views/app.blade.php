@@ -142,6 +142,7 @@
             </div>
         @endif
         @inertia
+        <x-complaints-fab />
         <x-devtools />
     </body>
 </html>

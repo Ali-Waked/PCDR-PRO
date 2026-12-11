@@ -135,4 +135,85 @@ final class HomepageCmsMappingAndContentTest extends TestCase
         $this->assertSame('/ar/media/stories', route('public.media.stories', ['locale' => 'ar'], false));
         $this->assertSame('/en/media/stories', route('public.media.stories', ['locale' => 'en'], false));
     }
+
+    public function test_disabled_knowledge_center_home_section_is_hidden_from_homepage_payload_and_restored_when_enabled(): void
+    {
+        Cache::flush();
+        $this->seed(\Database\Seeders\WebsiteStructureSeeder::class);
+
+        $section = HomepageSection::query()->where('key', 'knowledge_center')->firstOrFail();
+        $section->update(['is_enabled' => true, 'status' => ContentStatus::Published]);
+
+        /** @var HomepageService $service */
+        $service = app(HomepageService::class);
+
+        $enabledKeys = collect($service->sections('ar'))->pluck('key')->all();
+        $this->assertContains('knowledge_center', $enabledKeys);
+
+        $section->update(['is_enabled' => false]);
+        Cache::flush();
+
+        $disabledKeys = collect($service->sections('ar'))->pluck('key')->all();
+        $this->assertNotContains('knowledge_center', $disabledKeys);
+
+        $response = $this->get(route('public.home', ['locale' => 'ar']));
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Public/Home')
+            ->where('knowledgeCenter', null)
+            ->where('sections', fn ($sections) => collect($sections)->pluck('key')->doesntContain('knowledge_center'))
+        );
+
+        $section->update(['is_enabled' => true, 'status' => ContentStatus::Published]);
+        Cache::flush();
+
+        $restoredKeys = collect($service->sections('ar'))->pluck('key')->all();
+        $this->assertContains('knowledge_center', $restoredKeys);
+    }
+
+    public function test_information_center_page_remains_accessible_when_home_section_is_disabled(): void
+    {
+        Cache::flush();
+        $this->seed(\Database\Seeders\WebsiteStructureSeeder::class);
+
+        $section = HomepageSection::query()->where('key', 'knowledge_center')->firstOrFail();
+        $section->update(['is_enabled' => false, 'status' => ContentStatus::Published]);
+        Cache::flush();
+
+        $this->get(route('public.information-center', ['locale' => 'ar']))->assertOk();
+        $this->get(route('public.information-center', ['locale' => 'en']))->assertOk();
+    }
+
+    public function test_homepage_visible_section_order_keeps_numbering_stable_when_a_section_is_disabled(): void
+    {
+        Cache::flush();
+        $this->seed(\Database\Seeders\WebsiteStructureSeeder::class);
+
+        HomepageSection::query()->whereIn('key', ['impact', 'programs', 'news', 'albums', 'about', 'stories', 'knowledge_center'])->update([
+            'is_enabled' => true,
+            'status' => ContentStatus::Published,
+        ]);
+        Cache::flush();
+
+        /** @var HomepageService $service */
+        $service = app(HomepageService::class);
+        $keys = collect($service->sections('ar'))
+            ->pluck('key')
+            ->filter(fn ($key) => in_array($key, ['impact', 'programs', 'news', 'albums', 'about', 'stories', 'knowledge_center'], true))
+            ->values()
+            ->all();
+
+        $this->assertSame(['impact', 'programs', 'news', 'albums', 'about', 'stories', 'knowledge_center'], $keys);
+
+        HomepageSection::query()->where('key', 'programs')->update(['is_enabled' => false]);
+        Cache::flush();
+
+        $keysWithoutPrograms = collect($service->sections('ar'))
+            ->pluck('key')
+            ->filter(fn ($key) => in_array($key, ['impact', 'programs', 'news', 'albums', 'about', 'stories', 'knowledge_center'], true))
+            ->values()
+            ->all();
+
+        $this->assertSame(['impact', 'news', 'albums', 'about', 'stories', 'knowledge_center'], $keysWithoutPrograms);
+    }
 }

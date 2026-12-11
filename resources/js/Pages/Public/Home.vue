@@ -51,6 +51,8 @@ const skipLabel = computed(() => t('ui.skip_to_content', locale.value === 'ar' ?
 const ordered = computed(() => content.orderedSections())
 const mainSections = computed(() => ordered.value.filter((section) => section.key !== 'footer'))
 const footerSection = computed(() => ordered.value.find((section) => section.key === 'footer') || null)
+const knowledgeCenterSection = computed(() => content.visibleSection('knowledge_center'))
+const knowledgeCenterNumber = computed(() => content.sectionNumber('knowledge_center'))
 const pageRoot = ref(null)
 
 onMounted(() => {
@@ -105,7 +107,12 @@ onBeforeUnmount(() => {
                 />
             </template>
 
-            <KnowledgeCenterSection :data="props.knowledgeCenter" />
+            <KnowledgeCenterSection
+                v-if="knowledgeCenterSection"
+                :data="props.knowledgeCenter"
+                :section="knowledgeCenterSection"
+                :section-number="knowledgeCenterNumber"
+            />
         </main>
 
         <component

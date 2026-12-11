@@ -2288,3 +2288,109 @@ body.admin-nav-open {
     .admin-shell__body { display: block; }
     .admin-main { padding: 0; }
 }
+
+/* Public complaints floating action button (shared, public layout only). */
+:root {
+    --complaints-fab-inline: clamp(0.75rem, 2vw, 1.25rem);
+    --complaints-fab-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    --complaints-fab-z: 70;
+}
+
+.complaints-fab {
+    position: fixed;
+    inset-inline-start: var(--complaints-fab-inline);
+    inset-block-end: var(--complaints-fab-bottom);
+    z-index: var(--complaints-fab-z);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-block-size: 48px;
+    max-inline-size: calc(100vw - (var(--complaints-fab-inline) * 2));
+    padding-block: 0.75rem;
+    padding-inline: 1rem 1.15rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, #D7C5A1 72%, #ffffff 28%);
+    background: #A63A3A;
+    color: #ffffff;
+    text-decoration: none;
+    font: 800 0.95rem/1.2 var(--f-head, "Cairo", sans-serif);
+    box-shadow: 0 10px 24px rgba(20, 33, 59, 0.22), 0 2px 6px rgba(0, 0, 0, 0.12);
+    transition: transform .22s ease, box-shadow .22s ease, background-color .22s ease, max-inline-size .22s ease, padding .22s ease, gap .22s ease;
+}
+
+.complaints-fab:hover {
+    background: #922F2F;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(20, 33, 59, 0.28), 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.complaints-fab:focus-visible {
+    outline: 3px solid #D7C5A1;
+    outline-offset: 3px;
+}
+
+.complaints-fab__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 22px;
+    block-size: 22px;
+    flex: none;
+}
+
+.complaints-fab__label {
+    white-space: nowrap;
+    overflow: hidden;
+    transition: opacity .18s ease, max-inline-size .22s ease;
+    max-inline-size: 12rem;
+}
+
+@media (max-width: 767px) {
+    .complaints-fab {
+        gap: 0.65rem;
+        padding-inline: 0.9rem 1rem;
+    }
+    .complaints-fab.is-collapsed {
+        gap: 0;
+        max-inline-size: 48px;
+        padding-inline: 0.72rem;
+        border-radius: 999px;
+    }
+    .complaints-fab.is-collapsed .complaints-fab__label {
+        opacity: 0;
+        max-inline-size: 0;
+    }
+}
+
+html[data-theme="dark"] .complaints-fab {
+    background: #B64545;
+    color: #ffffff;
+    border-color: color-mix(in srgb, #D7C5A1 60%, #16233B 40%);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+html[data-theme="dark"] .complaints-fab:hover {
+    background: #C24D4D;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .complaints-fab,
+    .complaints-fab__label {
+        transition: none;
+    }
+}
+
+/* Keep footer content clear of the floating complaints button on public pages. */
+body:has(.complaints-fab) .pcdr-prototype .foot {
+    padding-block-end: calc(2rem + 64px + env(safe-area-inset-bottom, 0px));
+}
+
+@media print {
+    .complaints-fab { display: none !important; }
+}
+
+html[data-mobile-menu-open="true"] .complaints-fab {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.5rem);
+}

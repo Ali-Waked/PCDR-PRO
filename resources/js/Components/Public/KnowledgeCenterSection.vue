@@ -5,6 +5,8 @@ import { useI18n } from '../../composables/useI18n'
 
 const props = defineProps({
     data: { type: Object, default: () => ({}) },
+    section: { type: Object, default: null },
+    sectionNumber: { type: String, default: '' },
 })
 
 const { locale, direction, localPath, t, formatDate } = useI18n()
@@ -56,6 +58,15 @@ const categories = computed(() => [
 ])
 
 const visibleCategories = computed(() => categories.value.filter((c) => c.count > 0 || hasAny.value))
+
+const heading = computed(() => {
+    const v = props.section && typeof props.section.title === 'string' ? props.section.title.trim() : ''
+    return v || t('ui.knowledge_center.title', isAr.value ? 'مركز المعرفة الإنسانية' : 'Humanitarian Knowledge Center')
+})
+const eyebrowLabel = computed(() => {
+    const v = props.section && typeof props.section.eyebrow === 'string' ? props.section.eyebrow.trim() : ''
+    return v || t('ui.knowledge_center.eyebrow', isAr.value ? 'المعرفة والبيانات' : 'Knowledge & data')
+})
 
 function formatCount(n) {
     const num = Number(n || 0)
@@ -156,9 +167,10 @@ const arrowPath = computed(() => direction.value === 'rtl' ? 'M15 6l-6 6 6 6' : 
         <div class="wrap kc-home__inner">
             <header class="kc-home__header">
                 <div class="kc-home__heading">
-                    <div class="eyebrow"><b>{{ t('ui.knowledge_center.eyebrow', isAr ? 'مركز المعرفة الإنسانية' : 'Humanitarian Knowledge Center') }}</b></div>
+                    <div v-if="sectionNumber || eyebrowLabel" class="eyebrow"><b>{{ sectionNumber || eyebrowLabel }}</b></div>
+                    <p v-if="sectionNumber && eyebrowLabel" class="kc-home__eyebrow-text">{{ eyebrowLabel }}</p>
                     <h2 id="home-info-center-title" class="h2 kc-home__title">
-                        {{ t('ui.knowledge_center.title', isAr ? 'مركز المعرفة الإنسانية' : 'Humanitarian Knowledge Center') }}
+                        {{ heading }}
                     </h2>
                     <p class="kc-home__desc">
                         {{ t('ui.knowledge_center.description', '') }}
@@ -323,6 +335,12 @@ const arrowPath = computed(() => direction.value === 'rtl' ? 'M15 6l-6 6 6 6' : 
 }
 .kc-home__title {
     margin-block-start: 0.25rem;
+}
+.kc-home__eyebrow-text {
+    margin: 0.35rem 0 0;
+    color: var(--ink-soft, #5b6575);
+    font-size: 0.95rem;
+    font-weight: 700;
 }
 .kc-home__desc {
     margin: 0.85rem 0 0;

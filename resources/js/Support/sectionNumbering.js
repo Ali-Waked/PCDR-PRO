@@ -10,10 +10,12 @@
 
 export const HOMEPAGE_NUMBERED_SECTION_KEYS = Object.freeze([
     'impact',
+    'programs',
     'news',
     'albums',
     'about',
     'stories',
+    'knowledge_center',
 ])
 
 const UNNUMBERED_SECTION_KEYS = new Set(['hero', 'ticker', 'footer', 'areas'])

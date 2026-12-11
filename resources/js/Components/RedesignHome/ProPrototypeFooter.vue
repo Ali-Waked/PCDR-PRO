@@ -200,14 +200,6 @@ const contactChannels = computed(() => {
             </div>
         </footer>
 
-        <Link
-            v-if="complaintsHref && complaintsFabLabel"
-            class="fab"
-            :href="complaintsHref"
-            :aria-label="complaintsFabLabel"
-        >
-            <svg aria-hidden="true"><use href="#i-mail" /></svg>{{ complaintsFabLabel }}
-        </Link>
     </div>
 </template>
 

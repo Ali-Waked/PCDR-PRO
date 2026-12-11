@@ -72,8 +72,15 @@ function armScrollGuard() {
     scrollStart = typeof window === 'undefined' ? 0 : window.scrollY
 }
 
+function syncMenuOpenState(open) {
+    if (typeof document === 'undefined') return
+    if (open) document.documentElement.dataset.mobileMenuOpen = 'true'
+    else delete document.documentElement.dataset.mobileMenuOpen
+}
+
 function closeMenu() {
     menuOpen.value = false
+    syncMenuOpenState(false)
 }
 
 function closeAll() {
@@ -83,6 +90,7 @@ function closeAll() {
 
 function toggleMenu() {
     menuOpen.value = !menuOpen.value
+    syncMenuOpenState(menuOpen.value)
 
     if (menuOpen.value) {
         armScrollGuard()

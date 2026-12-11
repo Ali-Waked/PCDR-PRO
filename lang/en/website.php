@@ -286,6 +286,7 @@ return [
         'selected' => 'Selected',
         'phone' => 'Phone',
         'complaints_fab_label' => 'Complaints',
+        'complaints_fab_aria' => 'Submit a complaint or feedback',
         'contact_channels' => [
             'group' => 'Contact channels',
             'with_name' => ':channel — :name',

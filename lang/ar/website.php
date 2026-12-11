@@ -286,6 +286,7 @@ return [
         'selected' => 'محدد',
         'phone' => 'الهاتف',
         'complaints_fab_label' => 'الشكاوى',
+        'complaints_fab_aria' => 'تقديم شكوى أو ملاحظة',
         'contact_channels' => [
             'group' => 'قنوات التواصل',
             'with_name' => ':channel — :name',

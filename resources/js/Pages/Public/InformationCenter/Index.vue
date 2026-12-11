@@ -82,7 +82,7 @@ const resourceCards = computed(() => {
       title: ar.value ? 'فرص التمويل والشراكة' : 'Funding & Partnerships',
       body: ar.value ? 'فرص تمويل وشراكة منشورة للجهات والمانحين.' : 'Published funding and partnership opportunities.',
       count: props.fundingOpportunities.length,
-      href: localPath('funding-opportunities'),
+      href: localPath('partners'),
       icon: 'hand',
     },
   ]
