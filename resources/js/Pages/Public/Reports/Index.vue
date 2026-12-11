@@ -217,7 +217,7 @@ const listItems = computed(() => {
           </div>
 
           <PublicEmptyState
-            v-else
+            v-else-if="!featuredItem || hasFilters || (pagination.current_page || 1) !== 1"
             :title="hasFilters ? t('ui.public.no_results_title', ar ? 'لا توجد نتائج مطابقة' : 'No matching results') : t('ui.public.no_reports', ar ? 'لا توجد تقارير منشورة حالياً.' : 'No published reports yet.')"
             :body="hasFilters ? t('ui.public.no_results_body', ar ? 'جرّب تغيير كلمات البحث أو إزالة بعض الفلاتر.' : 'Try adjusting your search or clearing some filters.') : (ar ? 'ستظهر التقارير والدراسات المعتمدة هنا فور نشرها.' : 'Approved reports and studies will appear here once published.')"
           >

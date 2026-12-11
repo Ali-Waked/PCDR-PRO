@@ -17,7 +17,7 @@ This document reflects the implemented mapping in `config/cms_structure.php` and
 | `impact` | `ProImpact.vue` | `HomepageSection` inline items + achievements payload | Shared section content editor | `cms.content.index` (`section=impact`) | CMS-managed (visibility + content) |
 | `programs` | `ProPrograms.vue` | Published `Program` records (`HomepageService`/program source) + section metadata | Programs module | `cms.programs.index` | CMS-managed via Programs module; section visibility managed in Content Management |
 | `news` | `ProNewsTabs.vue` | Published articles/projects (authoritative sources) | News module (primary) | `cms.news.index` | CMS-managed via authoritative modules |
-| `albums` | `ProMediaGallery.vue` | Editorial album section records | Editorial albums | `cms.editorial.index` (`section=albums`) | CMS-managed |
+| `albums` | `ProMediaGallery.vue` | Editorial album/media-library section records | Editorial albums (Media Library) | `cms.editorial.index` (`section=albums`) | CMS-managed |
 | `about` | `ProAboutTabs.vue` | Organization/section items (vision/mission/pillars/goals) | Vision/Mission editor (primary) | `cms.vision-mission.edit` | CMS-managed (primary editor) + section visibility |
 | `stories` | `ProStories.vue` | Published `SuccessStory` records | Success Stories module | `cms.success-stories.index` | CMS-managed |
 | `knowledge_center` | `KnowledgeCenterSection.vue` (manual section in `Home.vue`) | Published reports/publications, humanitarian indicators, map layers (`PublicationsService::homepage`) | Publications module (primary); indicators/maps managed in their own CMS modules | `cms.publications.index` | CMS-managed via existing modules; aggregate section has no single form |
