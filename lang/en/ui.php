@@ -1149,7 +1149,7 @@ return [
         'no_opportunities' => 'No opportunities available right now.',
         'no_data' => 'No published data yet.',
         'knowledge_center' => [
-            'eyebrow' => 'Humanitarian Knowledge Center',
+            'eyebrow' => 'Trusted data and reports',
             'title' => 'Humanitarian Knowledge Center',
             'description' => 'Reports, data, and knowledge resources that support humanitarian coordination and decision-making.',
             'explore' => 'Explore the Information Center',

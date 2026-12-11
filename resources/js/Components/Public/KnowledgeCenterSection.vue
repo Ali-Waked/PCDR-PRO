@@ -360,16 +360,10 @@ const arrowPath = computed(() => direction.value === 'rtl' ? 'M15 6l-6 6 6 6' : 
 /* Indicators */
 .kc-home__indicators {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(15rem, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
-    overflow-x: auto;
-    padding-block-end: 0.25rem;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
 }
 .kc-stat {
-    scroll-snap-align: start;
     background: var(--bg, #ffffff);
     border: 1px solid var(--line, #e5e7eb);
     border-radius: 1rem;
@@ -650,6 +644,9 @@ const arrowPath = computed(() => direction.value === 'rtl' ? 'M15 6l-6 6 6 6' : 
     .kc-home__header {
         flex-direction: row;
         align-items: flex-end;
+    }
+    .kc-home__indicators {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .kc-home__categories {
         grid-template-columns: repeat(4, minmax(0, 1fr));

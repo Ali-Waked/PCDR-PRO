@@ -50,8 +50,24 @@ final class PublicationsService
 
             $counts = $this->typeCounts($locale, $types, null);
             $indicators = $this->indicators($locale, null, 4);
-            $mapLayersCount = MapLayer::query()->publiclyVisible()->count();
-            $indicatorsCount = HumanitarianIndicator::query()->publiclyVisible()->count();
+            $mapLayersCount = MapLayer::query()
+                ->with('translations')
+                ->publiclyVisible()
+                ->get()
+                ->filter(function (MapLayer $layer) use ($locale): bool {
+                    $title = (string) ($layer->translate($locale)?->title ?? '');
+                    return $title !== '' && ! $this->isPlaceholderTitle($title);
+                })
+                ->count();
+            $indicatorsCount = HumanitarianIndicator::query()
+                ->with('translations')
+                ->publiclyVisible()
+                ->get()
+                ->filter(function (HumanitarianIndicator $indicator) use ($locale): bool {
+                    $title = (string) ($indicator->translate($locale)?->title ?? '');
+                    return $title !== '' && ! $this->isPlaceholderTitle($title);
+                })
+                ->count();
 
             $reportsCount = (int) (($counts[Publication::TYPE_PERIODIC_REPORT] ?? 0)
                 + ($counts[Publication::TYPE_ANNUAL_REPORT] ?? 0)
@@ -227,6 +243,41 @@ final class PublicationsService
             || str_contains($t, 'internal draft');
     }
 
+    private function localizedUnit(?string $unit, string $locale): ?string
+    {
+        $unit = trim((string) $unit);
+        if ($unit === '') {
+            return null;
+        }
+
+        // Some legacy/demo data stores bilingual units as "English / عربي".
+        // Expose only the current-locale side to avoid mixed-language UI.
+        if (str_contains($unit, '/')) {
+            $parts = array_values(array_filter(array_map('trim', preg_split('#\s*/\s*#u', $unit) ?: []), static fn ($v) => $v !== ''));
+            if (count($parts) >= 2) {
+                $arabic = [];
+                $latin = [];
+                foreach ($parts as $part) {
+                    if (preg_match('/\p{Arabic}/u', $part)) {
+                        $arabic[] = $part;
+                    } else {
+                        $latin[] = $part;
+                    }
+                }
+
+                if ($locale === 'ar' && $arabic !== []) {
+                    return implode(' / ', $arabic);
+                }
+
+                if ($locale !== 'ar' && $latin !== []) {
+                    return implode(' / ', $latin);
+                }
+            }
+        }
+
+        return $unit;
+    }
+
     /**
      * @return list<array<string,mixed>>
      */
@@ -241,6 +292,7 @@ final class PublicationsService
             ->limit($limit)
             ->get()
             ->map(fn (HumanitarianIndicator $i) => $this->serializeIndicator($i, $locale))
+            ->filter(fn (array $item): bool => filled($item['title']) && ! $this->isPlaceholderTitle((string) ($item['title'] ?? '')))
             ->values()
             ->all();
     }
@@ -322,7 +374,7 @@ final class PublicationsService
                     'asOfDate' => $layer->as_of_date?->toDateString(),
                 ];
             })
-            ->filter(fn (array $item): bool => filled($item['title']) && $item['geojson'] !== null)
+            ->filter(fn (array $item): bool => filled($item['title']) && $item['geojson'] !== null && ! $this->isPlaceholderTitle((string) ($item['title'] ?? '')))
             ->values()
             ->all();
     }
@@ -407,7 +459,7 @@ final class PublicationsService
             'summary' => $t?->summary,
             'methodologyNote' => $t?->methodology_note,
             'value' => $indicator->value,
-            'unit' => $indicator->unit,
+            'unit' => $this->localizedUnit($indicator->unit, $locale),
             'period' => $indicator->period,
             'geographicScope' => $indicator->geographic_scope,
             'sourceName' => $indicator->source_name,
