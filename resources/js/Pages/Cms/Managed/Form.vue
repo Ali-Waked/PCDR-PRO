@@ -6,6 +6,7 @@ import FormSection from '../../../Components/Dashboard/FormSection.vue'
 import SelectField from '../../../Components/Ui/SelectField.vue'
 import FormToggleRow from '../../../Components/Ui/FormToggleRow.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
+import GeoJsonMap from '../../../Components/Public/GeoJsonMap.vue'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
@@ -82,6 +83,58 @@ const breadcrumb = computed(() => [
 
 const errorMessages = computed(() => Object.values(form.errors || {}).filter(Boolean))
 
+function parseGeoJsonPreview(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return null
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+const geoJsonPreviewLayer = computed(() => {
+  if (!props.fields.some((field) => field.key === 'geojson')) return null
+  const geojson = parseGeoJsonPreview(form.geojson)
+  if (!geojson) return null
+  return {
+    title: form.translations?.[locale.value]?.title || form.translations?.ar?.title || tr('معاينة الطبقة', 'Layer preview'),
+    description: form.translations?.[locale.value]?.description || '',
+    geojson,
+    sourceName: form.source_name || '',
+    asOfDate: form.as_of_date || '',
+    layerType: form.layer_type || '',
+    styleColor: form.style_color || '',
+    styleOpacity: form.style_opacity,
+  }
+})
+
+const geoJsonParseError = computed(() => {
+  if (!props.fields.some((field) => field.key === 'geojson')) return ''
+  const raw = form.geojson
+  if (typeof raw !== 'string' || !raw.trim()) return ''
+  try {
+    JSON.parse(raw)
+    return ''
+  } catch {
+    return tr('صيغة JSON غير صالحة حالياً. أصلحها قبل الحفظ.', 'Invalid JSON right now. Fix it before saving.')
+  }
+})
+
+function handleGeoJsonFile(event) {
+  const file = event?.target?.files?.[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result === 'string') {
+      form.geojson = reader.result
+    }
+  }
+  reader.readAsText(file)
+  // allow re-selecting the same file
+  event.target.value = ''
+}
+
 function submit() {
   if (isEdit.value) {
     form.put(localPath(`${props.path}/${props.record.id}`), { preserveScroll: true })
@@ -138,22 +191,36 @@ function submit() {
                 />
               </div>
 
-              <label v-else-if="field.type === 'textarea' || field.type === 'json'" class="pc-field" :class="{ 'pc-field--full': field.type === 'json' }">
-                <span class="pc-field__label">
+              <div v-else-if="field.type === 'textarea' || field.type === 'json'" class="pc-field" :class="{ 'pc-field--full': field.type === 'json' }">
+                <label class="pc-field__label" :for="`field-${field.key}`">
                   {{ fieldLabel(field) }}
                   <span v-if="field.required" class="pc-field__required" aria-hidden="true">*</span>
-                </span>
+                </label>
                 <textarea
+                  :id="`field-${field.key}`"
                   v-model="form[field.key]"
                   class="pc-textarea"
-                  :rows="field.type === 'json' ? 8 : 4"
+                  :rows="field.type === 'json' ? 10 : 4"
                   :dir="field.type === 'json' ? 'ltr' : undefined"
                   :spellcheck="field.type === 'json' ? 'false' : undefined"
                   :placeholder="field.type === 'json' ? '{&quot;type&quot;:&quot;FeatureCollection&quot;,&quot;features&quot;:[]}' : ''" 
                 />
+                <div v-if="field.type === 'json' && field.key === 'geojson'" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-top:.5rem;">
+                  <label class="pc-btn pc-btn--secondary" style="cursor:pointer;">
+                    <span>{{ tr('رفع ملف GeoJSON', 'Upload GeoJSON file') }}</span>
+                    <input type="file" accept=".json,.geojson,application/geo+json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" @change="handleGeoJsonFile">
+                  </label>
+                  <span class="pc-field__hint" style="margin:0;">{{ tr('يمكنك اللصق أو رفع ملف .geojson / .json', 'You can paste or upload a .geojson / .json file') }}</span>
+                </div>
+                <p v-if="field.key === 'geojson' && geoJsonParseError" class="pc-field__error" role="status">{{ geoJsonParseError }}</p>
                 <span v-if="field.help" class="pc-field__hint">{{ field.help[locale] || field.help.ar }}</span>
                 <span v-if="errorFor(field.key)" class="pc-field__error">{{ errorFor(field.key) }}</span>
-              </label>
+
+                <div v-if="field.key === 'geojson' && geoJsonPreviewLayer" style="margin-top:.75rem;">
+                  <p class="pc-field__label" style="margin-bottom:.5rem;">{{ tr('معاينة حية للطبقة', 'Live layer preview') }}</p>
+                  <GeoJsonMap :layer="geoJsonPreviewLayer" :locale="locale" />
+                </div>
+              </div>
 
               <label v-else class="pc-field">
                 <span class="pc-field__label">

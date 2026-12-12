@@ -220,7 +220,7 @@ const latestReports = computed(() => props.reports.slice(0, 3))
           <div class="ic-head">
             <p class="ic-eyebrow">{{ ar ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data' }}</p>
             <h2 id="center-maps-title" class="ic-title">{{ ar ? 'خرائط التدخلات والمناطق المتضررة' : 'Intervention and affected-area maps' }}</h2>
-            <p class="ic-demo-note" role="note">{{ ar ? 'بيانات تجريبية — ليست بيانات ميدانية فعلية.' : 'Demo data — not verified field data.' }}</p>
+            <p class="ic-lead">{{ ar ? 'طبقات جغرافية معتمدة للنشر العام فقط، مع ذكر المصدر وتاريخ آخر تحديث، دون كشف مواقع حساسة.' : 'Publicly approved geographic layers only, with source and last update date, without exposing sensitive locations.' }}</p>
           </div>
           <div v-if="mapItems.length" class="ic-map-grid">
             <GeoJsonMap v-for="layer in mapItems" :key="layer.id" :layer="layer" :locale="locale" />
@@ -249,6 +249,76 @@ const latestReports = computed(() => props.reports.slice(0, 3))
             </article>
           </div>
           <PublicEmptyState v-else :title="ar ? 'لا توجد مؤشرات منشورة حالياً' : 'No published indicators yet'" :body="ar ? 'عند النشر، سيظهر كل مؤشر مع قيمته ومصدره وتاريخ آخر تحديث.' : 'When published, each indicator will show its value, source, and last update date.'" />
+        </div>
+      </section>
+
+      <section v-if="projects.length" class="sec ic-surface" id="center-projects" aria-labelledby="center-projects-title">
+        <div class="wrap">
+          <div class="ic-head ic-head--row">
+            <div>
+              <p class="ic-eyebrow">{{ ar ? 'المشروعات' : 'Projects' }}</p>
+              <h2 id="center-projects-title" class="ic-title">{{ ar ? 'قاعدة المشروعات والاحتياجات التمويلية' : 'Projects and funding needs database' }}</h2>
+              <p class="ic-lead">{{ ar ? 'مشروعات منشورة معتمدة للعرض العام. تُعرض معلومات التمويل فقط عندما تكون معتمدة للنشر.' : 'Published projects approved for public display. Funding information is shown only when approved for publication.' }}</p>
+            </div>
+            <Link :href="localPath('projects')" class="ic-top-link">{{ ar ? 'كل المشروعات' : 'All projects' }}</Link>
+          </div>
+          <div class="ic-latest-grid">
+            <article v-for="project in projects.slice(0, 6)" :key="project.id" class="ic-latest-card">
+              <p class="ic-latest-card__type">{{ project.status || (ar ? 'مشروع' : 'Project') }}</p>
+              <h3 class="ic-latest-card__title">
+                <Link v-if="project.slug" :href="localPath(`projects/${project.slug}`)">{{ project.title }}</Link>
+                <span v-else>{{ project.title }}</span>
+              </h3>
+              <p v-if="project.summary" class="ic-latest-card__summary">{{ project.summary }}</p>
+              <div class="ic-latest-card__meta">
+                <span v-if="project.location">{{ project.location }}</span>
+                <span v-if="project.startDate">{{ formatDate(project.startDate) }}</span>
+              </div>
+              <div class="ic-latest-card__actions">
+                <Link v-if="project.slug" :href="localPath(`projects/${project.slug}`)" class="ic-card-link">{{ t('ui.public.view_details', ar ? 'عرض التفاصيل' : 'View details') }}</Link>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="fundingOpportunities.length" class="sec" id="center-funding" aria-labelledby="center-funding-title">
+        <div class="wrap">
+          <div class="ic-head ic-head--row">
+            <div>
+              <p class="ic-eyebrow">{{ ar ? 'التمويل والشراكات' : 'Funding & partnerships' }}</p>
+              <h2 id="center-funding-title" class="ic-title">{{ ar ? 'فرص التمويل والشراكة' : 'Funding and partnership opportunities' }}</h2>
+            </div>
+            <Link :href="localPath('funding-opportunities')" class="ic-top-link">{{ ar ? 'كل الفرص' : 'All opportunities' }}</Link>
+          </div>
+          <div class="ic-latest-grid">
+            <article v-for="item in fundingOpportunities.slice(0, 6)" :key="item.id" class="ic-latest-card">
+              <p class="ic-latest-card__type">{{ item.typeLabel || (ar ? 'فرصة' : 'Opportunity') }}</p>
+              <h3 class="ic-latest-card__title">
+                <Link v-if="item.url" :href="item.url">{{ item.title }}</Link>
+                <span v-else>{{ item.title }}</span>
+              </h3>
+              <p v-if="item.summary" class="ic-latest-card__summary">{{ item.summary }}</p>
+              <div class="ic-latest-card__meta">
+                <span v-if="item.deadline">{{ ar ? 'الموعد النهائي:' : 'Deadline:' }} {{ formatDate(item.deadline) }}</span>
+                <span v-if="item.statusLabel">{{ item.statusLabel }}</span>
+              </div>
+              <div class="ic-latest-card__actions">
+                <Link v-if="item.url" :href="item.url" class="ic-card-link">{{ t('ui.public.view_details', ar ? 'عرض التفاصيل' : 'View details') }}</Link>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec ic-cta" aria-labelledby="center-data-policy-title">
+        <div class="wrap ic-cta__inner">
+          <div>
+            <p class="ic-eyebrow ic-eyebrow--light">{{ ar ? 'المنهجية وسياسة البيانات' : 'Methodology & data policy' }}</p>
+            <h2 id="center-data-policy-title" class="ic-title ic-title--light">{{ ar ? 'بيانات موثقة مع حماية للمعلومات الحساسة' : 'Trusted data with protection for sensitive information' }}</h2>
+            <p class="ic-cta__text">{{ ar ? 'تُنشر المواد بعد مراجعة المصدر والتحقق من سلامة البيانات. لا تُعرض مواقع حساسة أو بيانات شخصية. لطلب بيانات أو توضيح منهجي، تواصل معنا عبر القناة الرسمية.' : 'Materials are published after source review and data-safety checks. Sensitive locations and personal data are not exposed. For data requests or methodology clarification, contact us through the official channel.' }}</p>
+          </div>
+          <Link :href="localPath('contact')" class="ic-cta__btn">{{ ar ? 'طلب بيانات / تواصل' : 'Data request / Contact' }}</Link>
         </div>
       </section>
 
