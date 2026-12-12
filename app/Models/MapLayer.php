@@ -43,6 +43,9 @@ class MapLayer extends Model
         'source_url',
         'as_of_date',
         'is_public',
+        'safety_reviewed',
+        'style_color',
+        'style_opacity',
         'created_by',
         'updated_by',
     ];
@@ -55,6 +58,8 @@ class MapLayer extends Model
             'as_of_date' => 'date',
             'display_order' => 'integer',
             'is_public' => 'boolean',
+            'safety_reviewed' => 'boolean',
+            'style_opacity' => 'integer',
         ];
     }
 

@@ -420,6 +420,7 @@ final class PublicationsService
             ->map(function (MapLayer $layer) use ($locale): array {
                 $translation = $layer->translate($locale);
                 $geojson = is_string($layer->geojson) ? json_decode($layer->geojson, true) : null;
+                $geojson = is_array($geojson) ? $this->sanitizePublicGeoJson($geojson) : null;
 
                 return [
                     'id' => $layer->id,
@@ -427,7 +428,9 @@ final class PublicationsService
                     'slug' => $translation?->slug,
                     'description' => $translation?->description,
                     'layerType' => $layer->layer_type,
-                    'geojson' => is_array($geojson) ? $geojson : null,
+                    'geojson' => $geojson,
+                    'styleColor' => $layer->style_color,
+                    'styleOpacity' => $layer->style_opacity,
                     'sourceName' => $layer->source_name,
                     'sourceUrl' => $layer->source_url,
                     'asOfDate' => $layer->as_of_date?->toDateString(),
@@ -525,5 +528,67 @@ final class PublicationsService
             'sourceUrl' => $indicator->source_url,
             'asOfDate' => $indicator->as_of_date?->toDateString(),
         ];
+    }
+
+    /**
+     * Strip potentially sensitive feature properties from public GeoJSON.
+     *
+     * @param  array<string,mixed>  $geojson
+     * @return array<string,mixed>
+     */
+    private function sanitizePublicGeoJson(array $geojson): array
+    {
+        $type = $geojson['type'] ?? null;
+
+        if ($type === 'FeatureCollection') {
+            $features = $geojson['features'] ?? [];
+            $safeFeatures = [];
+            if (is_array($features)) {
+                foreach ($features as $feature) {
+                    if (! is_array($feature)) {
+                        continue;
+                    }
+                    $safeFeatures[] = $this->sanitizePublicGeoJson($feature);
+                }
+            }
+
+            return [
+                'type' => 'FeatureCollection',
+                'features' => $safeFeatures,
+            ];
+        }
+
+        if ($type === 'Feature') {
+            $geometry = $geojson['geometry'] ?? null;
+            $safe = ['type' => 'Feature', 'properties' => (object) []];
+            if (is_array($geometry)) {
+                $safe['geometry'] = $this->sanitizePublicGeoJson($geometry);
+            } else {
+                $safe['geometry'] = null;
+            }
+
+            return $safe;
+        }
+
+        if ($type === 'GeometryCollection') {
+            $geometries = $geojson['geometries'] ?? [];
+            $safeGeometries = [];
+            if (is_array($geometries)) {
+                foreach ($geometries as $geometry) {
+                    if (is_array($geometry)) {
+                        $safeGeometries[] = $this->sanitizePublicGeoJson($geometry);
+                    }
+                }
+            }
+
+            return ['type' => 'GeometryCollection', 'geometries' => $safeGeometries];
+        }
+
+        $safe = ['type' => $type];
+        if (array_key_exists('coordinates', $geojson)) {
+            $safe['coordinates'] = $geojson['coordinates'];
+        }
+
+        return $safe;
     }
 }
