@@ -77,7 +77,10 @@ final class WebsiteSeeder extends Seeder
                 ],
             ],
             [
-                'key' => 'information_center', 'ar' => 'مركز المعلومات الإنساني', 'en' => 'Humanitarian Information Center', 'children' => [],
+                'key' => 'information_center', 'ar' => 'مركز المعلومات الإنساني', 'en' => 'Humanitarian Information Center',
+                'children' => [
+                    ['key' => 'maps', 'ar' => 'الخرائط والبيانات المكانية', 'en' => 'Maps & Spatial Data'],
+                ],
             ],
             [
                 'key' => 'partners', 'ar' => 'الشراكات والتمويل', 'en' => 'Partnerships & Funding', 'children' => [],

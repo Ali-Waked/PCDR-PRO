@@ -13,12 +13,17 @@ import '../../../../css/pcdr-prototype.css'
 const props = defineProps({
     albums: { type: Array, default: () => [] },
     pagination: { type: Object, default: () => ({}) },
+    filters: { type: Object, default: () => ({}) },
     content: { type: Object, default: () => ({}) },
     meta: { type: Object, default: null },
 })
 
 const { locale, direction, alternateUrl, localPath, site, formatDate, t } = useI18n()
 const navigating = ref(false)
+const search = ref(String(props.filters?.search || ''))
+const category = ref(String(props.filters?.category || ''))
+const format = ref(String(props.filters?.format || ''))
+let searchTimer = null
 let stopStart = null
 let stopFinish = null
 
@@ -26,25 +31,58 @@ const title = computed(() => (typeof props.meta?.title === 'string' && props.met
     ? props.meta.title
     : t('ui.gallery_page_title', 'Media Library'))
 const description = computed(() => props.meta?.description || site.value?.description || '')
-const query = ref('')
 
 const albums = computed(() => (Array.isArray(props.albums) ? props.albums : []))
-const normalizedQuery = computed(() => query.value.trim().toLocaleLowerCase())
-const filteredAlbums = computed(() => {
-    if (!normalizedQuery.value) return albums.value
-    return albums.value.filter((album) => {
-        const hay = [album?.title, album?.description, album?.caption]
-            .filter((v) => typeof v === 'string' && v.trim())
-            .join(' ')
-            .toLocaleLowerCase()
-        return hay.includes(normalizedQuery.value)
-    })
-})
-const hasQuery = computed(() => normalizedQuery.value.length > 0)
+const filterOptions = computed(() => props.filters || {})
+const categories = computed(() => Array.isArray(filterOptions.value.categories) ? filterOptions.value.categories : [])
+const formats = computed(() => Array.isArray(filterOptions.value.formats) ? filterOptions.value.formats : [])
+const hasFilters = computed(() => !!(search.value.trim() || category.value || format.value))
+const resultCount = computed(() => Number(filterOptions.value.total ?? albums.value.length))
 
 function imageCount(album) {
     return String(t('ui.gallery_image_count', ':count photos'))
         .replaceAll(':count', String(album.imageCount ?? 0))
+}
+
+function applyFilters(overrides = {}) {
+    const query = {
+        q: search.value.trim() || undefined,
+        category: category.value || undefined,
+        format: format.value || undefined,
+        ...overrides,
+    }
+
+    Object.keys(query).forEach((key) => {
+        if (query[key] === undefined || query[key] === '') delete query[key]
+    })
+
+    router.get(localPath('media/albums'), query, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    })
+}
+
+function onSearchInput() {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    searchTimer = window.setTimeout(() => applyFilters(), 350)
+}
+
+function chooseCategory(value) {
+    category.value = category.value === value ? '' : value
+    applyFilters()
+}
+
+function chooseFormat(value) {
+    format.value = format.value === value ? '' : value
+    applyFilters()
+}
+
+function clearFilters() {
+    search.value = ''
+    category.value = ''
+    format.value = ''
+    applyFilters({ q: undefined, category: undefined, format: undefined })
 }
 
 onMounted(() => {
@@ -53,6 +91,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+    if (searchTimer) window.clearTimeout(searchTimer)
     stopStart?.()
     stopFinish?.()
 })
@@ -102,28 +141,70 @@ onBeforeUnmount(() => {
                         <label class="public-gallery__search">
                             <span class="sr-only">{{ t('ui.search') || (locale === 'ar' ? 'بحث' : 'Search') }}</span>
                             <input
-                                v-model="query"
+                                v-model="search"
                                 type="search"
                                 class="public-gallery__search-input"
                                 :placeholder="locale === 'ar' ? 'ابحث في المكتبة الإعلامية...' : 'Search the media library...'"
                                 :aria-label="locale === 'ar' ? 'بحث في المكتبة الإعلامية' : 'Search the media library'"
+                                @input="onSearchInput"
+                                @keydown.enter.prevent="applyFilters()"
                             >
                         </label>
                         <p class="public-gallery__count" aria-live="polite">
-                            {{ filteredAlbums.length }} / {{ albums.length }}
+                            {{ resultCount }} {{ locale === 'ar' ? 'مادة' : 'items' }}
                         </p>
+                        <button
+                            v-if="hasFilters"
+                            type="button"
+                            class="public-gallery__clear"
+                            @click="clearFilters"
+                        >
+                            {{ locale === 'ar' ? 'مسح عوامل التصفية' : 'Clear filters' }}
+                        </button>
+                    </div>
+
+                    <div v-if="categories.length" class="public-gallery__filters" :aria-label="locale === 'ar' ? 'تصفية حسب الفئة' : 'Filter by category'">
+                        <span class="public-gallery__filters-label">{{ locale === 'ar' ? 'الفئة' : 'Category' }}</span>
+                        <button
+                            v-for="option in categories"
+                            :key="`cat-${option.value}`"
+                            type="button"
+                            class="public-gallery__chip"
+                            :class="{ 'is-active': category === option.value }"
+                            :aria-pressed="category === option.value"
+                            @click="chooseCategory(option.value)"
+                        >
+                            {{ option.label }}
+                            <span class="public-gallery__chip-count">{{ option.count }}</span>
+                        </button>
+                    </div>
+
+                    <div v-if="formats.length" class="public-gallery__filters" :aria-label="locale === 'ar' ? 'تصفية حسب نوع الوسائط' : 'Filter by media type'">
+                        <span class="public-gallery__filters-label">{{ locale === 'ar' ? 'النوع' : 'Type' }}</span>
+                        <button
+                            v-for="option in formats"
+                            :key="`fmt-${option.value}`"
+                            type="button"
+                            class="public-gallery__chip"
+                            :class="{ 'is-active': format === option.value }"
+                            :aria-pressed="format === option.value"
+                            @click="chooseFormat(option.value)"
+                        >
+                            {{ option.label }}
+                            <span class="public-gallery__chip-count">{{ option.count }}</span>
+                        </button>
                     </div>
 
                     <p v-if="navigating" class="panel public-gallery__status" role="status">{{ t('ui.gallery_loading') }}</p>
+                    <p v-else-if="!albums.length && hasFilters" class="panel public-gallery__status" role="status">
+                        {{ locale === 'ar' ? 'لا توجد نتائج مطابقة لعوامل التصفية.' : 'No media items match the selected filters.' }}
+                    </p>
                     <p v-else-if="!albums.length" class="panel public-gallery__status" role="status">
                         {{ t('ui.gallery_empty_album') }}
                     </p>
-                    <p v-else-if="hasQuery && !filteredAlbums.length" class="panel public-gallery__status" role="status">
-                        {{ locale === 'ar' ? 'لا توجد نتائج مطابقة لبحثك.' : 'No media items match your search.' }}
-                    </p>
 
                     <div v-else class="public-gallery__grid">
-                        <article v-for="album in filteredAlbums" :key="album.id" class="public-gallery__card">
+                        <article v-for="album in albums" :key="album.id" class="public-gallery__card">
                             <Link v-if="album.url" :href="album.url" class="public-gallery__link">
                                 <span class="public-gallery__media">
                                     <img
@@ -132,6 +213,8 @@ onBeforeUnmount(() => {
                                         :alt="album.cover.alt || album.title"
                                         loading="lazy"
                                     >
+                                    <span v-if="album.categoryLabel" class="public-gallery__badge">{{ album.categoryLabel }}</span>
+                                    <span v-if="album.isDemo" class="public-gallery__demo">{{ locale === 'ar' ? 'بيانات تجريبية' : 'Demo data' }}</span>
                                 </span>
                                 <span class="public-gallery__card-body">
                                     <strong>{{ album.title }}</strong>
@@ -139,6 +222,7 @@ onBeforeUnmount(() => {
                                     <small>
                                         <template v-if="album.eventDate">{{ formatDate(album.eventDate) }} · </template>
                                         {{ imageCount(album) }}
+                                        <template v-if="album.formatLabel"> · {{ album.formatLabel }}</template>
                                     </small>
                                     <span class="public-gallery__cta">{{ t('ui.gallery_view_album') }} →</span>
                                 </span>
@@ -146,7 +230,7 @@ onBeforeUnmount(() => {
                         </article>
                     </div>
 
-                    <Pagination v-if="!hasQuery" :pagination="pagination" variant="public" />
+                    <Pagination v-if="pagination && Number(pagination.lastPage || 1) > 1" :pagination="pagination" variant="public" />
                 </div>
             </section>
         </main>
@@ -160,8 +244,10 @@ onBeforeUnmount(() => {
 .public-gallery__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 18px; }
 .public-gallery__card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
 .public-gallery__link { display: grid; color: inherit; text-decoration: none; }
-.public-gallery__media { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--sand); }
+.public-gallery__media { position:relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--sand); }
 .public-gallery__media img { width: 100%; height: 100%; object-fit: cover; }
+.public-gallery__badge { position:absolute; inset-inline-start:10px; inset-block-start:10px; padding:4px 10px; border-radius:999px; background:rgba(15,23,42,.72); color:#fff; font-size:.74rem; font-weight:700; backdrop-filter:blur(4px); }
+.public-gallery__demo { position:absolute; inset-inline-end:10px; inset-block-start:10px; padding:4px 10px; border-radius:999px; background:#b45309; color:#fff; font-size:.72rem; font-weight:800; }
 .public-gallery__card-body { display: grid; gap: 8px; padding: 18px; }
 .public-gallery__card-body strong { font: 800 1.1rem/1.4 var(--f-head); }
 .public-gallery__description { color: var(--ink-soft); font-size: .92rem; line-height: 1.7; }
@@ -173,6 +259,15 @@ onBeforeUnmount(() => {
 .public-gallery__search-input { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; }
 .public-gallery__search-input:focus-visible { outline:3px solid var(--sand, #D7C5A1); outline-offset:2px; }
 .public-gallery__count { margin:0; color:var(--ink-soft); font-weight:700; }
+.public-gallery__clear { min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+.public-gallery__clear:hover { border-color:var(--sand-ink); }
+.public-gallery__filters { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 12px; }
+.public-gallery__filters-label { color:var(--ink-soft); font-size:.82rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
+.public-gallery__chip { display:inline-flex; gap:6px; align-items:center; min-height:36px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; }
+.public-gallery__chip:hover { border-color:var(--sand-ink); }
+.public-gallery__chip.is-active { border-color:var(--sand-ink); background:var(--sand-ink); color:#fff; }
+.public-gallery__chip-count { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:rgba(15,23,42,.1); font-size:.72rem; }
+.public-gallery__chip.is-active .public-gallery__chip-count { background:rgba(255,255,255,.25); }
 .public-gallery__link:focus-visible { outline:3px solid var(--sand, #D7C5A1); outline-offset:3px; border-radius:12px; }
 @media (prefers-reduced-motion: reduce) { .public-gallery__media img { transition:none; } }
 </style>

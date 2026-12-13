@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Cms;
 
+use App\Models\GalleryAlbum;
 use App\Models\Media;
 use App\Models\User;
 use App\Services\CmsAccess;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 final class SaveGalleryAlbumRequest extends FormRequest
@@ -32,6 +34,9 @@ final class SaveGalleryAlbumRequest extends FormRequest
             'translations.en.short_description' => ['required', 'string', 'max:500'],
             'event_date' => ['required', 'date_format:Y-m-d'],
             'status' => ['required', 'string', 'in:draft,published'],
+            'category' => ['nullable', 'string', Rule::in(GalleryAlbum::categoryValues())],
+            'media_format' => ['nullable', 'string', Rule::in(GalleryAlbum::formatValues())],
+            'display_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'images' => ['required', 'array', 'min:1', 'max:50'],
             'images.*' => ['required', 'integer', 'distinct', 'exists:media,id'],
             'cover_media_id' => ['required', 'integer', 'exists:media,id'],
@@ -49,6 +54,9 @@ final class SaveGalleryAlbumRequest extends FormRequest
             'translations.en.short_description' => __('ui.gallery_english_description'),
             'event_date' => __('ui.gallery_event_date'),
             'status' => __('ui.gallery_publication'),
+            'category' => __('ui.gallery_category'),
+            'media_format' => __('ui.gallery_media_format'),
+            'display_order' => __('ui.gallery_display_order'),
             'images' => __('ui.gallery_album_images'),
             'cover_media_id' => __('ui.gallery_cover_image'),
         ];

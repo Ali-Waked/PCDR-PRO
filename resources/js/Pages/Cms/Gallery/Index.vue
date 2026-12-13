@@ -17,6 +17,8 @@ const props = defineProps({
     pagination: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({ search: '' }) },
     statuses: { type: Array, default: () => [] },
+    categories: { type: Array, default: () => [] },
+    formats: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({ view: true, create: false, update: false, delete: false, publish: false }) },
 })
 
@@ -41,6 +43,9 @@ const form = useForm({
     },
     event_date: '',
     status: 'draft',
+    category: 'community_support',
+    media_format: 'photo',
+    display_order: 0,
     images: [],
     cover_media_id: null,
 })
@@ -63,6 +68,8 @@ const statusOptions = computed(() => [
     { value: 'draft', label: t('ui.gallery_draft') },
     { value: 'published', label: t('ui.gallery_published') },
 ])
+const categoryOptions = computed(() => (Array.isArray(props.categories) ? props.categories : []))
+const formatOptions = computed(() => (Array.isArray(props.formats) ? props.formats : []))
 
 function translationFor(album, field) {
     return album?.translations?.[props.locale]?.[field]
@@ -86,6 +93,9 @@ function clearForm() {
     }
     form.event_date = ''
     form.status = 'draft'
+    form.category = 'community_support'
+    form.media_format = 'photo'
+    form.display_order = 0
     form.images = []
     form.cover_media_id = null
     form.clearErrors()
@@ -114,6 +124,9 @@ function openEditor(album) {
     }
     form.event_date = album.eventDate || ''
     form.status = album.status === 'published' ? 'published' : 'draft'
+    form.category = album.category || 'community_support'
+    form.media_format = album.mediaFormat || 'photo'
+    form.display_order = Number(album.displayOrder || 0)
 
     const images = Array.isArray(album.images) ? album.images : []
     form.images = images.map((image) => ({
@@ -366,6 +379,8 @@ onBeforeUnmount(() => {
                                 <p class="gallery-list__meta">
                                     <span v-if="album.eventDate">{{ formatDate(album.eventDate) }}</span>
                                     <span>{{ countLabel(album) }}</span>
+                                    <span v-if="album.categoryLabel">{{ album.categoryLabel }}</span>
+                                    <span v-if="album.formatLabel">{{ album.formatLabel }}</span>
                                     <span v-if="album.coverMediaId">{{ t('ui.gallery_cover_badge') }} #{{ album.coverMediaId }}</span>
                                 </p>
                             </div>
@@ -454,6 +469,29 @@ onBeforeUnmount(() => {
                                     :searchable="false"
                                 />
                             </div>
+                            <div class="pc-field">
+                                <SelectionControl
+                                    v-model="form.category"
+                                    :label="t('ui.gallery_category')"
+                                    :options="categoryOptions"
+                                    :error="form.errors.category || ''"
+                                    :searchable="categoryOptions.length > 6"
+                                />
+                            </div>
+                            <div class="pc-field">
+                                <SelectionControl
+                                    v-model="form.media_format"
+                                    :label="t('ui.gallery_media_format')"
+                                    :options="formatOptions"
+                                    :error="form.errors.media_format || ''"
+                                    :searchable="false"
+                                />
+                            </div>
+                            <label class="pc-field">
+                                <span>{{ t('ui.gallery_display_order') }}</span>
+                                <input v-model.number="form.display_order" type="number" min="0" step="1">
+                                <small v-if="form.errors.display_order" class="pc-error">{{ form.errors.display_order }}</small>
+                            </label>
                         </div>
 
                         <div class="gallery-editor__images">

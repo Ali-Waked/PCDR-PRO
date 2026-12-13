@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public;
 
 use App\Models\Publication;
+use App\Services\EditorialContentService;
 use App\Services\PublicationsService;
 use App\Services\WebsiteStructureService;
 use Illuminate\Http\Request;
@@ -103,6 +104,7 @@ final class KnowledgeCenterController extends PublicController
         $projectsPage = $structure->publicPage('projects', $locale);
         $partnersPage = $structure->publicPage('partners', $locale);
         $infoCenterPage = $structure->publicPage('information_center', $locale);
+        $mapsPage = $structure->publicPage('maps', $locale);
 
         $resourceCards = array_values(array_filter([
             ($reportsPage['enabled'] ?? false) ? [
@@ -132,13 +134,13 @@ final class KnowledgeCenterController extends PublicController
                 'href' => '#center-indicators',
                 'icon' => 'chart',
             ],
-            ($infoCenterPage['enabled'] ?? false) ? [
+            ($infoCenterPage['enabled'] ?? false) && ($mapsPage['enabled'] ?? false) ? [
                 'key' => 'maps',
-                'pageKey' => 'information_center',
+                'pageKey' => 'maps',
                 'title' => $ar ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data',
                 'body' => $ar ? 'خرائط معتمدة للنشر العام دون كشف بيانات حساسة.' : 'Publicly approved maps without exposing sensitive data.',
                 'count' => count($mapItems),
-                'href' => '#center-maps',
+                'href' => $mapsPage['url'],
                 'icon' => 'map',
             ] : null,
             ($projectsPage['enabled'] ?? false) ? [
@@ -166,6 +168,7 @@ final class KnowledgeCenterController extends PublicController
         return Inertia::render('Public/InformationCenter/Index', [
             'reportsEnabled' => $reportsEnabled,
             'reportsUrl' => $reportsPage['url'] ?? route('public.reports.index', ['locale' => $locale]),
+            'mapsUrl' => ($mapsPage['enabled'] ?? false) ? $mapsPage['url'] : null,
             'page' => [
                 'eyebrow' => $locale === 'ar' ? 'مركز المعرفة الإنسانية' : 'Humanitarian Knowledge Hub',
                 'title' => $locale === 'ar'
@@ -258,7 +261,7 @@ final class KnowledgeCenterController extends PublicController
      */
     private function publicProjects(string $locale): array
     {
-        $content = app(\App\Services\EditorialContentService::class)->index('projects', $locale);
+        $content = app(EditorialContentService::class)->index('projects', $locale);
 
         return is_array($content['items'] ?? null) ? $content['items'] : [];
     }

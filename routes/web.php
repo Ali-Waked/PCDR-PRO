@@ -31,6 +31,7 @@ use App\Http\Controllers\Cms\FundingOpportunityController as CmsFundingOpportuni
 use App\Http\Controllers\Cms\GalleryController as CmsGalleryController;
 use App\Http\Controllers\Cms\IndicatorController as CmsIndicatorController;
 use App\Http\Controllers\Cms\InquiryController;
+use App\Http\Controllers\Cms\MapController as CmsMapController;
 use App\Http\Controllers\Cms\MapLayerController as CmsMapLayerController;
 use App\Http\Controllers\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Cms\MediaPickerController;
@@ -59,6 +60,7 @@ use App\Http\Controllers\Public\GalleryController as PublicGalleryController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\HomepageApiController;
 use App\Http\Controllers\Public\KnowledgeCenterController;
+use App\Http\Controllers\Public\MapsController;
 use App\Http\Controllers\Public\MediaCenterController;
 use App\Http\Controllers\Public\MediaChildController;
 use App\Http\Controllers\Public\MediaController;
@@ -164,6 +166,10 @@ Route::prefix('{locale}')
         Route::get('/reports', [KnowledgeCenterController::class, 'reports'])->name('public.reports.index');
         Route::get('/reports/{slug}', [KnowledgeCenterController::class, 'reportShow'])->name('public.reports.show');
         Route::get('/information-center', [KnowledgeCenterController::class, 'informationCenter'])->name('public.information-center');
+        Route::get('/maps', [MapsController::class, 'index'])->name('public.maps.index');
+        Route::get('/maps/{slug}', [MapsController::class, 'show'])
+            ->where('slug', '[A-Za-z0-9_-]+')
+            ->name('public.maps.show');
         Route::get('/funding-opportunities', [KnowledgeCenterController::class, 'funding'])->name('public.funding.index');
         Route::get('/funding-opportunities/{slug}', [KnowledgeCenterController::class, 'fundingShow'])->name('public.funding.show');
         Route::get('/participate', [ParticipationController::class, 'index'])->name('public.participate');
@@ -344,6 +350,17 @@ Route::prefix('{locale}')
                     Route::put('/indicators/{record}', [CmsIndicatorController::class, 'update'])->name('indicators.update');
                     Route::delete('/indicators/{record}', [CmsIndicatorController::class, 'destroy'])->name('indicators.destroy');
                     Route::post('/indicators/{record}/status', [CmsIndicatorController::class, 'status'])->name('indicators.status');
+                });
+
+                Route::middleware('cms:map_layers.view')->group(function (): void {
+                    Route::get('/maps', [CmsMapController::class, 'index'])->name('maps.index');
+                    Route::get('/maps/create', [CmsMapController::class, 'create'])->name('maps.create');
+                    Route::post('/maps', [CmsMapController::class, 'store'])->name('maps.store');
+                    Route::get('/maps/{record}/edit', [CmsMapController::class, 'edit'])->name('maps.edit');
+                    Route::put('/maps/{record}', [CmsMapController::class, 'update'])->name('maps.update');
+                    Route::delete('/maps/{record}', [CmsMapController::class, 'destroy'])->name('maps.destroy');
+                    Route::post('/maps/{record}/status', [CmsMapController::class, 'status'])->name('maps.status');
+                    Route::get('/maps/{record}/preview', [CmsMapController::class, 'preview'])->name('maps.preview');
                 });
 
                 Route::middleware('cms:map_layers.view')->group(function (): void {

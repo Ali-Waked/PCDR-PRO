@@ -49,6 +49,8 @@ final class VerifyDemoDatasetCommand extends Command
         'notification_deliveries', 'automation_definitions', 'automation_executions', 'document_reviews',
         'document_review_events', 'integration_registries', 'webhook_endpoints', 'webhook_deliveries',
         'incoming_webhook_events',
+        'maps', 'map_translations', 'map_layers', 'map_layer_translations', 'map_attachments',
+        'gallery_albums', 'gallery_album_translations', 'gallery_album_images',
     ];
 
     /**
@@ -246,10 +248,22 @@ final class VerifyDemoDatasetCommand extends Command
                 }
 
                 $absolutePath = $disk->path($file['path']);
-                $image = @getimagesize($absolutePath);
+                $extension = strtolower(pathinfo($file['path'], PATHINFO_EXTENSION));
 
-                if ($image === false || ($image['mime'] ?? null) !== 'image/jpeg') {
-                    $this->errors[] = "Tracked file [{$file['path']}] is not a readable JPEG.";
+                $expectedImageMime = match ($extension) {
+                    'jpg', 'jpeg' => 'image/jpeg',
+                    'png' => 'image/png',
+                    default => null,
+                };
+
+                if ($expectedImageMime !== null) {
+                    $image = @getimagesize($absolutePath);
+
+                    if ($image === false || ($image['mime'] ?? null) !== $expectedImageMime) {
+                        $this->errors[] = "Tracked file [{$file['path']}] is not a readable {$expectedImageMime} image.";
+                    }
+                } elseif ($extension === 'pdf' && ! str_starts_with(ltrim((string) $contents), '%PDF-')) {
+                    $this->errors[] = "Tracked file [{$file['path']}] is not a readable PDF.";
                 }
             } catch (Throwable $exception) {
                 $this->errors[] = "Tracked file [{$file['path']}] could not be verified: ".$exception->getMessage();

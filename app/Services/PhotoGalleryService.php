@@ -47,8 +47,25 @@ final class PhotoGalleryService
             'pagination' => $this->pagination($albums),
             'filters' => ['search' => $search],
             'statuses' => self::STATUSES,
+            'categories' => $this->optionList(GalleryAlbum::categories(), $locale),
+            'formats' => $this->optionList(GalleryAlbum::formats(), $locale),
             'locales' => array_values((array) config('website.locales', ['ar', 'en'])),
         ];
+    }
+
+    /**
+     * @param  array<string, array{ar: string, en: string}>  $labels
+     * @return list<array{value: string, label: string}>
+     */
+    private function optionList(array $labels, string $locale): array
+    {
+        return collect($labels)
+            ->map(fn (array $label, string $value): array => [
+                'value' => $value,
+                'label' => $label[$locale] ?? $label['en'],
+            ])
+            ->values()
+            ->all();
     }
 
     /** @return array<string, mixed> */
@@ -88,6 +105,9 @@ final class PhotoGalleryService
                 'event_date' => $data['event_date'],
                 'cover_media_id' => $coverMediaId,
                 'status' => $data['status'],
+                'category' => $data['category'] ?? $album->category ?? GalleryAlbum::CATEGORY_COMMUNITY_SUPPORT,
+                'media_format' => $data['media_format'] ?? $album->media_format ?? GalleryAlbum::FORMAT_PHOTO,
+                'display_order' => $data['display_order'] ?? $album->display_order ?? 0,
             ])->save();
 
             foreach (['ar', 'en'] as $locale) {
@@ -142,11 +162,45 @@ final class PhotoGalleryService
         app(HomepageService::class)->flush();
     }
 
-    /** @return array{albums: list<array<string, mixed>>, pagination: array<string, mixed>, filters: array<string, mixed>} */
-    public function publicIndex(string $locale, int $perPage = 12): array
+    /** @param array{search?: string, category?: string, format?: string, perPage?: int} $options */
+    public function publicIndex(string $locale, int $perPage = 12, array $options = []): array
     {
+        $search = trim((string) ($options['search'] ?? ''));
+        $category = trim((string) ($options['category'] ?? ''));
+        $format = trim((string) ($options['format'] ?? ''));
+
+        if (! in_array($category, GalleryAlbum::categoryValues(), true)) {
+            $category = '';
+        }
+
+        if (! in_array($format, GalleryAlbum::formatValues(), true)) {
+            $format = '';
+        }
+
+        $categoryCounts = $this->publicQuery($locale)
+            ->selectRaw('category, count(*) as aggregate')
+            ->groupBy('category')
+            ->pluck('aggregate', 'category');
+
+        $formatCounts = $this->publicQuery($locale)
+            ->selectRaw('media_format, count(*) as aggregate')
+            ->groupBy('media_format')
+            ->pluck('aggregate', 'media_format');
+
         /** @var LengthAwarePaginator<GalleryAlbum> $albums */
         $albums = $this->publicQuery($locale)
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('slug', 'like', '%'.$search.'%')
+                        ->orWhereHas('translations', static function (Builder $translations) use ($search): void {
+                            $translations->where('title', 'like', '%'.$search.'%')
+                                ->orWhere('short_description', 'like', '%'.$search.'%');
+                        });
+                });
+            })
+            ->when($category !== '', fn (Builder $query): Builder => $query->where('category', $category))
+            ->when($format !== '', fn (Builder $query): Builder => $query->where('media_format', $format))
+            ->orderBy('display_order')
             ->orderByDesc('event_date')
             ->orderByDesc('id')
             ->paginate(max(1, min(24, $perPage)))
@@ -158,7 +212,28 @@ final class PhotoGalleryService
                 ->values()
                 ->all(),
             'pagination' => $this->pagination($albums),
-            'filters' => [],
+            'filters' => [
+                'search' => $search,
+                'category' => $category,
+                'format' => $format,
+                'total' => $albums->total(),
+                'categories' => collect(GalleryAlbum::categories())
+                    ->map(fn (array $labels, string $key): array => [
+                        'value' => $key,
+                        'label' => $labels[$locale] ?? $labels['en'],
+                        'count' => (int) ($categoryCounts[$key] ?? 0),
+                    ])
+                    ->values()
+                    ->all(),
+                'formats' => collect(GalleryAlbum::formats())
+                    ->map(fn (array $labels, string $key): array => [
+                        'value' => $key,
+                        'label' => $labels[$locale] ?? $labels['en'],
+                        'count' => (int) ($formatCounts[$key] ?? 0),
+                    ])
+                    ->values()
+                    ->all(),
+            ],
         ];
     }
 
@@ -253,6 +328,12 @@ final class PhotoGalleryService
             'slug' => (string) $album->slug,
             'eventDate' => $album->event_date?->toDateString(),
             'status' => (string) $album->status,
+            'category' => (string) $album->category,
+            'categoryLabel' => $album->categoryLabel($locale),
+            'mediaFormat' => (string) $album->media_format,
+            'formatLabel' => $album->formatLabel($locale),
+            'displayOrder' => (int) $album->display_order,
+            'isDemo' => (bool) $album->is_demo,
             'coverMediaId' => (int) $album->cover_media_id,
             'coverUrl' => $cover instanceof Media ? MediaUrl::for($cover, $locale) : null,
             'imageCount' => (int) ($album->images_count ?? $album->images()->count()),
@@ -299,7 +380,12 @@ final class PhotoGalleryService
             'title' => (string) ($translation?->title ?? ''),
             'description' => (string) ($translation?->short_description ?? ''),
             'eventDate' => $album->event_date?->toDateString(),
-            'imageCount' => $album->images->count(),
+            'imageCount' => (int) ($album->images_count ?? $album->images->count()),
+            'category' => (string) $album->category,
+            'categoryLabel' => $album->categoryLabel($locale),
+            'format' => (string) $album->media_format,
+            'formatLabel' => $album->formatLabel($locale),
+            'isDemo' => (bool) $album->is_demo,
             'cover' => $this->mediaPayload($album->cover, $locale),
             'url' => route('public.album.show', ['locale' => $locale, 'album' => $album->slug], false),
         ];

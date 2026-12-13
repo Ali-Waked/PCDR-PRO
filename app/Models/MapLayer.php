@@ -34,16 +34,19 @@ class MapLayer extends Model
     }
 
     protected $fillable = [
+        'map_id',
         'layer_type',
         'status',
         'published_at',
         'display_order',
         'geojson',
+        'legend',
         'source_name',
         'source_url',
         'as_of_date',
         'is_public',
         'safety_reviewed',
+        'is_demo',
         'style_color',
         'style_opacity',
         'created_by',
@@ -59,8 +62,14 @@ class MapLayer extends Model
             'display_order' => 'integer',
             'is_public' => 'boolean',
             'safety_reviewed' => 'boolean',
+            'is_demo' => 'boolean',
             'style_opacity' => 'integer',
         ];
+    }
+
+    public function map(): BelongsTo
+    {
+        return $this->belongsTo(Map::class, 'map_id');
     }
 
     public function translationModel(): string

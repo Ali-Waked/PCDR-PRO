@@ -17,6 +17,7 @@ const props = defineProps({
   resourceCards: { type: Array, default: () => [] },
   reportsEnabled: { type: Boolean, default: true },
   reportsUrl: { type: String, default: '' },
+  mapsUrl: { type: String, default: '' },
   reports: { type: Array, default: () => [] },
   reportsMeta: { type: Object, default: () => ({}) },
   indicators: { type: Array, default: () => [] },
@@ -75,14 +76,14 @@ const resourceCards = computed(() => {
       href: '#center-indicators',
       icon: 'chart',
     },
-    {
+    ...(props.mapsUrl ? [{
       key: 'maps',
       title: ar.value ? 'الخرائط والبيانات المكانية' : 'Maps & Spatial Data',
       body: ar.value ? 'خرائط معتمدة للنشر العام دون كشف بيانات حساسة.' : 'Publicly approved maps without exposing sensitive data.',
       count: props.mapItems.length,
-      href: '#center-maps',
+      href: props.mapsUrl,
       icon: 'map',
-    },
+    }] : []),
     {
       key: 'projects',
       title: ar.value ? 'قاعدة المشروعات' : 'Projects Database',

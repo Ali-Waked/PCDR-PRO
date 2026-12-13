@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cms;
 
+use App\Models\Map;
 use App\Models\MapLayer;
+use App\Services\GeoJsonValidator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +27,32 @@ final class MapLayerController extends ManagedContentController
 
     protected function fields(): array
     {
+        $mapOptions = Map::query()
+            ->with('translations')
+            ->orderBy('display_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Map $map): array => [
+                'value' => (string) $map->id,
+                'label' => [
+                    'ar' => $map->translate('ar')?->title ?: '#'.$map->id,
+                    'en' => $map->translate('en')?->title ?: ($map->translate('ar')?->title ?: '#'.$map->id),
+                ],
+            ])
+            ->values()
+            ->all();
+
         return [
+            [
+                'key' => 'map_id',
+                'type' => 'select',
+                'label' => ['ar' => 'الخريطة التابعة', 'en' => 'Parent map'],
+                'options' => $mapOptions,
+                'help' => [
+                    'ar' => 'اختر الخريطة التي ستظهر هذه الطبقة ضمنها. الطبقات غير المرتبطة تظهر في مركز المعلومات فقط.',
+                    'en' => 'Choose the map this layer belongs to. Unassigned layers only appear in the Information Center.',
+                ],
+            ],
             [
                 'key' => 'layer_type',
                 'type' => 'select',
@@ -46,6 +73,15 @@ final class MapLayerController extends ManagedContentController
                 'help' => [
                     'ar' => 'ألصق GeoJSON معتمداً للنشر فقط (أو ارفع ملف .json/.geojson). لا تُدرج مواقع حساسة أو بيانات شخصية. يجب أن تكون الإحداثيات بصيغة [خط الطول، خط العرض].',
                     'en' => 'Paste GeoJSON approved for publication only (or upload a .json/.geojson file). Do not include sensitive locations or personal data. Coordinates must be [longitude, latitude].',
+                ],
+            ],
+            [
+                'key' => 'legend',
+                'type' => 'json',
+                'label' => ['ar' => 'مفتاح الخريطة (JSON)', 'en' => 'Legend (JSON)'],
+                'help' => [
+                    'ar' => 'اختياري: مصفوفة عناصر مثل [{"label":{"ar":"منطقة","en":"Area"},"color":"#3E5172"}].',
+                    'en' => 'Optional: an array such as [{"label":{"ar":"منطقة","en":"Area"},"color":"#3E5172"}].',
                 ],
             ],
             [
@@ -154,7 +190,15 @@ final class MapLayerController extends ManagedContentController
         if (! is_string($geojson) || trim($geojson) === '') {
             $data['geojson'] = null;
         } else {
-            $data['geojson'] = $this->normalizeGeoJson($geojson);
+            $data['geojson'] = app(GeoJsonValidator::class)->normalize($geojson);
+        }
+
+        $legend = $data['legend'] ?? null;
+
+        if (! is_string($legend) || trim($legend) === '') {
+            $data['legend'] = null;
+        } else {
+            $data['legend'] = $this->normalizeLegend($legend);
         }
 
         $this->assertMapSafetyReview($data);
@@ -162,172 +206,42 @@ final class MapLayerController extends ManagedContentController
         return $data;
     }
 
-    /**
-     * Validate, normalize, and size-limit GeoJSON before storage.
-     */
-    private function normalizeGeoJson(string $geojson): string
+    private function normalizeLegend(string $legend): string
     {
-        $raw = trim($geojson);
-        $maxBytes = 2_000_000;
+        $decoded = json_decode(trim($legend), true);
 
-        if (strlen($raw) > $maxBytes) {
+        if (! is_array($decoded) || ! array_is_list($decoded) || count($decoded) > 20) {
             throw ValidationException::withMessages([
-                'geojson' => $this->geoJsonError('GeoJSON is too large. Limit the file to 2 MB and simplify the geometry.', 'ملف GeoJSON كبير جداً. الحد الأقصى 2 ميغابايت، ويُفضّل تبسيط الأشكال.'),
+                'legend' => $this->geoJsonError(
+                    'Legend must be a JSON array with at most 20 items.',
+                    'يجب أن يكون مفتاح الخريطة مصفوفة JSON لا تزيد عن 20 عنصراً.',
+                ),
             ]);
         }
 
-        $decoded = json_decode($raw, true);
-        if (! is_array($decoded)) {
-            throw ValidationException::withMessages([
-                'geojson' => $this->geoJsonError('Invalid GeoJSON. The value must be a valid JSON object.', 'صيغة GeoJSON غير صالحة. يجب أن تكون البيانات كائن JSON صالحاً.'),
-            ]);
-        }
-
-        $allowed = [
-            'FeatureCollection', 'Feature', 'GeometryCollection',
-            'Point', 'MultiPoint', 'LineString', 'MultiLineString',
-            'Polygon', 'MultiPolygon',
-        ];
-
-        $type = $decoded['type'] ?? null;
-        if (! is_string($type) || ! in_array($type, $allowed, true)) {
-            throw ValidationException::withMessages([
-                'geojson' => $this->geoJsonError('Invalid GeoJSON. The data must declare a supported GeoJSON type.', 'صيغة GeoJSON غير صالحة. يجب أن تحتوي البيانات على نوع GeoJSON معتمد.'),
-            ]);
-        }
-
-        $coords = [];
-        $this->collectCoordinates($decoded, $coords, 0);
-
-        if ($coords === []) {
-            throw ValidationException::withMessages([
-                'geojson' => $this->geoJsonError('GeoJSON must contain at least one valid coordinate pair.', 'يجب أن تحتوي بيانات GeoJSON على إحداثية واحدة صالحة على الأقل.'),
-            ]);
-        }
-
-        if (count($coords) > 20000) {
-            throw ValidationException::withMessages([
-                'geojson' => $this->geoJsonError('GeoJSON contains too many coordinates. Simplify the layer before publishing.', 'تحتوي بيانات GeoJSON على عدد كبير جداً من الإحداثيات. يرجى تبسيط الطبقة قبل النشر.'),
-            ]);
-        }
-
-        foreach ($coords as [$lng, $lat]) {
-            if (! is_finite($lng) || ! is_finite($lat) || $lng < -180 || $lng > 180 || $lat < -90 || $lat > 90) {
+        foreach ($decoded as $item) {
+            if (! is_array($item) || ! isset($item['label']) || ! is_array($item['label'])) {
                 throw ValidationException::withMessages([
-                    'geojson' => $this->geoJsonError(
-                        'GeoJSON contains invalid coordinates. Use [longitude, latitude] within valid world bounds.',
-                        'تحتوي بيانات GeoJSON على إحداثيات غير صالحة. استخدم [خط الطول، خط العرض] ضمن النطاق الجغرافي الصحيح.',
+                    'legend' => $this->geoJsonError(
+                        'Each legend item must include a bilingual label object.',
+                        'يجب أن يتضمن كل عنصر في مفتاح الخريطة كائن تسمية ثنائي اللغة.',
+                    ),
+                ]);
+            }
+
+            $color = (string) ($item['color'] ?? '');
+
+            if ($color !== '' && ! preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $color)) {
+                throw ValidationException::withMessages([
+                    'legend' => $this->geoJsonError(
+                        'Legend colors must be hex values such as #3E5172.',
+                        'يجب أن تكون ألوان مفتاح الخريطة بصيغة hex مثل #3E5172.',
                     ),
                 ]);
             }
         }
 
         return json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    }
-
-    /**
-     * @param  array<mixed>  $node
-     * @param  list<array{0:float,1:float}>  $coords
-     */
-    private function collectCoordinates(array $node, array &$coords, int $depth): void
-    {
-        if ($depth > 20) {
-            throw ValidationException::withMessages([
-                'geojson' => $this->geoJsonError('GeoJSON nesting is too deep.', 'بنية GeoJSON متداخلة بشكل مفرط.'),
-            ]);
-        }
-
-        $type = $node['type'] ?? null;
-
-        if ($type === 'FeatureCollection') {
-            $features = $node['features'] ?? null;
-            if (! is_array($features)) {
-                throw ValidationException::withMessages([
-                    'geojson' => $this->geoJsonError('A FeatureCollection must contain a features array.', 'يجب أن يحتوي FeatureCollection على مصفوفة features.'),
-                ]);
-            }
-            foreach ($features as $feature) {
-                if (! is_array($feature)) {
-                    throw ValidationException::withMessages([
-                        'geojson' => $this->geoJsonError('Each feature must be a JSON object.', 'كل Feature يجب أن يكون كائن JSON.'),
-                    ]);
-                }
-                $this->collectCoordinates($feature, $coords, $depth + 1);
-            }
-
-            return;
-        }
-
-        if ($type === 'Feature') {
-            $geometry = $node['geometry'] ?? null;
-            if ($geometry === null) {
-                return;
-            }
-            if (! is_array($geometry)) {
-                throw ValidationException::withMessages([
-                    'geojson' => $this->geoJsonError('Feature geometry must be a JSON object or null.', 'يجب أن تكون geometry داخل Feature كائن JSON أو null.'),
-                ]);
-            }
-            $this->collectCoordinates($geometry, $coords, $depth + 1);
-
-            return;
-        }
-
-        if ($type === 'GeometryCollection') {
-            $geometries = $node['geometries'] ?? null;
-            if (! is_array($geometries)) {
-                throw ValidationException::withMessages([
-                    'geojson' => $this->geoJsonError('A GeometryCollection must contain a geometries array.', 'يجب أن يحتوي GeometryCollection على مصفوفة geometries.'),
-                ]);
-            }
-            foreach ($geometries as $geometry) {
-                if (! is_array($geometry)) {
-                    throw ValidationException::withMessages([
-                        'geojson' => $this->geoJsonError('Each geometry must be a JSON object.', 'كل geometry يجب أن يكون كائن JSON.'),
-                    ]);
-                }
-                $this->collectCoordinates($geometry, $coords, $depth + 1);
-            }
-
-            return;
-        }
-
-        if (is_string($type) && in_array($type, ['Point', 'MultiPoint', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon'], true)) {
-            if (! array_key_exists('coordinates', $node) || ! is_array($node['coordinates'])) {
-                throw ValidationException::withMessages([
-                    'geojson' => $this->geoJsonError('Geometry coordinates are missing or invalid.', 'إحداثيات الشكل الهندسي مفقودة أو غير صالحة.'),
-                ]);
-            }
-            $this->collectCoordinatePairs($node['coordinates'], $coords, $depth + 1);
-        }
-    }
-
-    /**
-     * @param  array<mixed>  $value
-     * @param  list<array{0:float,1:float}>  $coords
-     */
-    private function collectCoordinatePairs(array $value, array &$coords, int $depth): void
-    {
-        if ($depth > 20) {
-            throw ValidationException::withMessages([
-                'geojson' => $this->geoJsonError('GeoJSON coordinates nesting is too deep.', 'تداخل إحداثيات GeoJSON عميق بشكل مفرط.'),
-            ]);
-        }
-
-        if (array_is_list($value) && count($value) >= 2 && is_numeric($value[0]) && is_numeric($value[1])) {
-            $coords[] = [(float) $value[0], (float) $value[1]];
-
-            return;
-        }
-
-        foreach ($value as $child) {
-            if (! is_array($child)) {
-                throw ValidationException::withMessages([
-                    'geojson' => $this->geoJsonError('GeoJSON coordinates contain an invalid value.', 'تحتوي إحداثيات GeoJSON على قيمة غير صالحة.'),
-                ]);
-            }
-            $this->collectCoordinatePairs($child, $coords, $depth + 1);
-        }
     }
 
     /**

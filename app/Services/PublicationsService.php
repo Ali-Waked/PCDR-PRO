@@ -84,8 +84,10 @@ final class PublicationsService
             $structure = app(WebsiteStructureService::class);
             $reportsPage = $structure->publicPage('reports', $locale);
             $infoCenterPage = $structure->publicPage('information_center', $locale);
+            $mapsPage = $structure->publicPage('maps', $locale);
             $reportsEnabled = (bool) ($reportsPage['enabled'] ?? false);
             $infoCenterEnabled = (bool) ($infoCenterPage['enabled'] ?? false);
+            $mapsEnabled = (bool) ($mapsPage['enabled'] ?? false);
 
             $cards = [];
             if ($reportsEnabled) {
@@ -109,10 +111,12 @@ final class PublicationsService
                     'href' => rtrim((string) $infoCenterPage['url'], '/').'#center-indicators',
                     'count' => $indicatorsCount,
                 ];
+            }
+            if ($mapsEnabled) {
                 $cards[] = [
                     'key' => 'maps',
-                    'pageKey' => 'information_center',
-                    'href' => rtrim((string) $infoCenterPage['url'], '/').'#center-maps',
+                    'pageKey' => 'maps',
+                    'href' => $mapsPage['url'],
                     'count' => $mapLayersCount,
                 ];
             }

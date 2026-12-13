@@ -31,6 +31,9 @@ const copy = computed(() => ({
     counter: t('ui.gallery_counter', 'of'),
     hint: t('ui.gallery_hint', 'Use the arrow keys or swipe to browse the album.'),
     eventDate: t('ui.gallery_event_date', 'Event date'),
+    demoWarning: t('ui.gallery_demo_warning', 'Demo data — not verified field data'),
+    category: t('ui.gallery_category', 'Category'),
+    format: t('ui.gallery_media_format', 'Media type'),
 }))
 const title = computed(() => (typeof props.meta?.title === 'string' && props.meta.title.trim())
     ? props.meta.title
@@ -182,7 +185,10 @@ onBeforeUnmount(() => {
                     <p class="album-meta">
                         <span>{{ images.length }} {{ copy.images }}</span>
                         <span v-if="eventDate">· {{ copy.eventDate }}: {{ eventDate }}</span>
+                        <span v-if="props.album.categoryLabel">· {{ copy.category }}: {{ props.album.categoryLabel }}</span>
+                        <span v-if="props.album.formatLabel">· {{ copy.format }}: {{ props.album.formatLabel }}</span>
                     </p>
+                    <p v-if="props.album.isDemo" class="album-demo-badge" role="note">{{ copy.demoWarning }}</p>
                     <Link class="programs-button" :href="localPath('media/albums')">{{ copy.back }}</Link>
                 </template>
             </PageHero>
@@ -272,6 +278,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .album-meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--ink-soft); font-size: .9rem; }
+.album-demo-badge { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 6px 12px; border: 1px dashed var(--line); border-radius: 999px; background: var(--sand); color: var(--ink-soft); font-size: .82rem; font-weight: 700; }
 .album-body { background: var(--bg); }
 .album-body__text { max-width: 76ch; margin-bottom: 22px; line-height: 1.9; }
 .album-body__text :deep(img), .album-body__text :deep(iframe) { max-width: 100%; }

@@ -25,7 +25,11 @@ final class GalleryController extends PublicController
         $this->assertPageVisible('media_albums');
 
         return Inertia::render('Public/Media/Albums', [
-            ...$this->gallery->publicIndex($locale, (int) $request->input('per_page', 12)),
+            ...$this->gallery->publicIndex($locale, (int) $request->input('per_page', 12), [
+                'search' => (string) $request->input('q', ''),
+                'category' => (string) $request->input('category', ''),
+                'format' => (string) $request->input('format', ''),
+            ]),
             'content' => $content->mediaAlbums($locale),
             'meta' => $this->pageSeo(
                 $locale,

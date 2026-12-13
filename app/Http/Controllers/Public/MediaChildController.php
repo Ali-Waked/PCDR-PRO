@@ -29,7 +29,7 @@ final class MediaChildController extends PublicController
             'component' => 'Public/Media/Albums',
             'method' => 'mediaAlbums',
             'title' => ['ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
-            'description' => ['ar' => 'المكتبة الإعلامية المنشورة لجمعية العمل التشاركي: صور وأنشطة ومواد إعلامية مؤسسية.', 'en' => 'PCDR's published media library: photos, activities, and institutional media materials.'],
+            'description' => ['ar' => 'المكتبة الإعلامية المنشورة لجمعية العمل التشاركي: صور وأنشطة ومواد إعلامية مؤسسية.', 'en' => 'PCDR published media library: photos, activities, and institutional media materials.'],
         ],
         'stories' => [
             'page' => 'media_stories',
