@@ -5,6 +5,7 @@ import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
 import ContentFormSection from '../../../Components/Cms/ContentFormSection.vue'
 import ContentMediaField from '../../../Components/Cms/ContentMediaField.vue'
+import PublicUrlField from '../../../Components/Cms/PublicUrlField.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import SelectionControl from '../../../Components/Selection/SelectionControl.vue'
 import StatusSelect from '../../../Components/Selection/StatusSelect.vue'
@@ -26,6 +27,7 @@ const props = defineProps({
     routeBase: { type: String, required: true },
     pageTitle: { type: String, default: '' },
     pageDescription: { type: String, default: '' },
+    publicPath: { type: String, default: '' },
     record: { type: Object, default: null },
     translations: { type: Object, required: true },
     locales: { type: Array, default: () => ['ar', 'en'] },
@@ -148,6 +150,39 @@ const form = useForm(isGoals.value ? {
 const isPublished = computed({
     get: () => form.status === 'published',
     set: (value) => { form.status = value ? 'published' : 'draft' },
+})
+
+const showsPublicUrl = computed(() => props.publicPath !== ''
+    && visibleTranslationFields.value.includes('slug'))
+
+const translationFieldsWithoutSlug = computed(() => visibleTranslationFields.value
+    .filter((field) => field !== 'slug'))
+
+const sharedSlug = computed({
+    get: () => form.translations?.[activeLocale.value]?.slug
+        || form.translations?.en?.slug
+        || form.translations?.ar?.slug
+        || '',
+    set: (value) => {
+        for (const code of availableLocales.value) {
+            if (form.translations?.[code]) {
+                form.translations[code].slug = value
+            }
+        }
+    },
+})
+
+const titlePair = computed(() => ({
+    ar: form.translations?.ar?.title || '',
+    en: form.translations?.en?.title || '',
+}))
+
+const slugErrors = computed(() => {
+    const errors = {}
+    for (const code of availableLocales.value) {
+        errors[code] = form.errors?.[translationErrorKey(code, 'slug')] || ''
+    }
+    return errors
 })
 
 const visibilityDisabled = computed(() => form.processing
@@ -586,6 +621,16 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                                 </button>
                             </div>
 
+                            <PublicUrlField
+                                v-if="showsPublicUrl"
+                                v-model="sharedSlug"
+                                :titles="titlePair"
+                                :path-prefix="publicPath"
+                                :locales="availableLocales"
+                                :active-locale="activeLocale"
+                                :errors="slugErrors"
+                            />
+
                             <div
                                 v-for="code in availableLocales"
                                 v-show="activeLocale === code"
@@ -593,7 +638,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                                 class="pc-translation-pane"
                             >
                                 <div
-                                    v-for="field in visibleTranslationFields"
+                                    v-for="field in translationFieldsWithoutSlug"
                                     :key="`${code}-${field}`"
                                     class="pc-field"
                                 >

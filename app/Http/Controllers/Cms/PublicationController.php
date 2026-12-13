@@ -7,13 +7,15 @@ namespace App\Http\Controllers\Cms;
 use App\Enums\ContentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Publication;
+use App\Models\PublicationTranslation;
 use App\Services\CmsAccess;
 use App\Services\HomepageService;
 use App\Services\PublicContentService;
+use App\Services\SlugHistoryService;
+use App\Services\SlugService;
 use App\Support\MediaUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -110,6 +112,7 @@ final class PublicationController extends Controller
 
         return Inertia::render('Cms/Publications/Form', [
             'publication' => null,
+            'publicPath' => 'reports',
             'types' => $this->typeOptions(),
             'statuses' => $this->statusOptions(),
             'mediaPickerUrl' => route('cms.media.picker', ['locale' => app()->getLocale()]),
@@ -139,6 +142,7 @@ final class PublicationController extends Controller
         $locale = app()->getLocale();
 
         return Inertia::render('Cms/Publications/Form', [
+            'publicPath' => 'reports',
             'publication' => [
                 'id' => $publication->id,
                 'type' => $publication->type,
@@ -190,11 +194,14 @@ final class PublicationController extends Controller
     public function update(Request $request, Publication $publication): RedirectResponse
     {
         $this->authorizeAction('update');
-        $data = $this->validated($request);
+        $data = $this->validated($request, $publication);
         $this->authorizeStatusChange($publication, (string) $data['status']);
+        $oldSlugs = $this->slugSnapshot($publication);
+        $wasPublic = $this->isPubliclyVisible($publication);
         $this->fill($publication, $data, $request);
         $publication->save();
         $this->syncTranslations($publication, $data);
+        $this->rememberSlugChanges($publication, $oldSlugs, $wasPublic);
         $this->flushPublicContent();
 
         return redirect()->route('cms.publications.index', ['locale' => app()->getLocale()])
@@ -332,7 +339,7 @@ final class PublicationController extends Controller
     /**
      * @return array<string,mixed>
      */
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Publication $publication = null): array
     {
         $data = $request->validate([
             'type' => ['required', 'string', Rule::in(Publication::types())],
@@ -371,7 +378,96 @@ final class PublicationController extends Controller
 
         $this->assertPublishSafetyPayload($data);
 
+        $data = $this->assignSlugs($data, $publication);
+
         return $data;
+    }
+
+    /**
+     * @param  array<string,mixed>  $data
+     * @return array<string,mixed>
+     */
+    private function assignSlugs(array $data, ?Publication $publication): array
+    {
+        $translations = [];
+        foreach (['ar', 'en'] as $locale) {
+            if (! isset($data[$locale]) || ! is_array($data[$locale])) {
+                continue;
+            }
+
+            $translations[$locale] = [
+                'title' => (string) ($data[$locale]['title'] ?? ''),
+                'slug' => (string) ($data[$locale]['slug'] ?? ''),
+            ];
+        }
+
+        if ($translations === []) {
+            return $data;
+        }
+
+        $translations = app(SlugService::class)->assignForTranslations(
+            $translations,
+            PublicationTranslation::class,
+            'publication_id',
+            $publication?->getKey(),
+        );
+
+        foreach ($translations as $locale => $values) {
+            $data[$locale]['slug'] = $values['slug'];
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function slugSnapshot(Publication $publication): array
+    {
+        return $publication->translations()
+            ->get(['locale', 'slug'])
+            ->mapWithKeys(fn (PublicationTranslation $translation): array => [
+                (string) $translation->locale => (string) $translation->slug,
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  array<string, string>  $oldSlugs
+     */
+    private function rememberSlugChanges(Publication $publication, array $oldSlugs, bool $wasPublic): void
+    {
+        if ($oldSlugs === [] || ! $wasPublic) {
+            return;
+        }
+
+        $publication->unsetRelation('translations');
+        $publication->load('translations');
+
+        if (! $this->isPubliclyVisible($publication)) {
+            return;
+        }
+
+        $newSlugs = $publication->translations
+            ->mapWithKeys(fn (PublicationTranslation $translation): array => [
+                (string) $translation->locale => (string) $translation->slug,
+            ])
+            ->all();
+
+        app(SlugHistoryService::class)->remember(
+            'reports',
+            (string) $publication->getKey(),
+            'reports',
+            $oldSlugs,
+            $newSlugs,
+        );
+    }
+
+    private function isPubliclyVisible(Publication $publication): bool
+    {
+        return $publication->getAttribute('published_at') !== null
+            && ContentStatus::valueOf($publication->status) === ContentStatus::Published->value
+            && (bool) $publication->is_public;
     }
 
     /**
@@ -440,10 +536,7 @@ final class PublicationController extends Controller
                 }
             }
 
-            $slug = trim((string) ($payload['slug'] ?? ''));
-            if ($slug === '' && $title !== '') {
-                $slug = Str::slug($title);
-            }
+            $slug = app(SlugService::class)->normalize((string) ($payload['slug'] ?? ''));
 
             $publication->translations()->updateOrCreate(
                 ['locale' => $locale],

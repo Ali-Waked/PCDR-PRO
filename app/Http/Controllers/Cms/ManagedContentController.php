@@ -10,11 +10,12 @@ use App\Http\Controllers\Controller;
 use App\Services\CmsAccess;
 use App\Services\HomepageService;
 use App\Services\PublicContentService;
+use App\Services\SlugHistoryService;
+use App\Services\SlugService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -53,6 +54,11 @@ abstract class ManagedContentController extends Controller
     protected array $locales = ['ar', 'en'];
 
     protected string $defaultLocale = 'ar';
+
+    /**
+     * Public route prefix for URL history. Empty when the module is not public.
+     */
+    protected string $publicSlugPath = '';
 
     /**
      * Main (non-translated) fields.
@@ -201,6 +207,7 @@ abstract class ManagedContentController extends Controller
             'fields' => $this->fields(),
             'translationFields' => $this->translationFields(),
             'locales' => $this->locales,
+            'publicSlugPath' => $this->publicSlugPath,
             'options' => $this->formOptions(),
             'can' => $this->abilities(),
         ]);
@@ -238,6 +245,7 @@ abstract class ManagedContentController extends Controller
             'fields' => $this->fields(),
             'translationFields' => $this->translationFields(),
             'locales' => $this->locales,
+            'publicSlugPath' => $this->publicSlugPath,
             'options' => $this->formOptions(),
             'can' => $this->abilities(),
         ]);
@@ -249,10 +257,13 @@ abstract class ManagedContentController extends Controller
 
         $model = $this->resolveRecord($record);
         $data = $this->validatePayload($request, $model);
+        $oldSlugs = $this->slugSnapshot($model);
+        $wasPublished = $this->isPubliclyVisible($model);
 
         $this->fillMain($model, $data, $request);
         $model->save();
         $this->syncTranslations($model, $data);
+        $this->rememberSlugChanges($model, $oldSlugs, $wasPublished);
         $this->flushPublicContent();
 
         return redirect()->route($this->routeName.'.index', ['locale' => app()->getLocale()])
@@ -377,7 +388,7 @@ abstract class ManagedContentController extends Controller
 
         $data = $request->validate($rules);
         $data = $this->afterValidation($request, $data, $record);
-        $this->assertUniqueSlugs($data, $record);
+        $data = $this->assignSlugs($data, $record);
         $this->assertPublishSafetyPayload($data);
 
         return $data;
@@ -501,12 +512,7 @@ abstract class ManagedContentController extends Controller
             $attributes['title'] = $title;
 
             if ($sluggable) {
-                $slug = trim((string) ($attributes['slug'] ?? ''));
-
-                if ($slug === '') {
-                    $slug = Str::slug($title);
-                }
-
+                $slug = app(SlugService::class)->normalize((string) ($attributes['slug'] ?? ''));
                 $attributes['slug'] = $slug !== '' ? $slug : null;
             }
 
@@ -515,43 +521,93 @@ abstract class ManagedContentController extends Controller
     }
 
     /**
-     * Reject duplicate slugs before the database unique index fires.
-     *
      * @param  array<string,mixed>  $data
+     * @return array<string,mixed>
      */
-    private function assertUniqueSlugs(array $data, ?Model $record): void
+    private function assignSlugs(array $data, ?Model $record): array
     {
-        $keys = array_column($this->translationFields(), 'key');
+        $sluggable = in_array('slug', array_column($this->translationFields(), 'key'), true);
+        $translations = $data['translations'] ?? null;
 
-        if (! in_array('slug', $keys, true)) {
-            return;
+        if (! $sluggable || ! is_array($translations) || $translations === []) {
+            return $data;
         }
 
         /** @var class-string<Model> $modelClass */
         $modelClass = $this->modelClass;
         $probe = new $modelClass;
-        $translationClass = $probe->translationModel();
-        $foreignKey = $probe->translationForeignKey();
 
-        foreach ($this->locales as $locale) {
-            $slug = trim((string) ($data['translations'][$locale]['slug'] ?? ''));
+        $data['translations'] = app(SlugService::class)->assignForTranslations(
+            $translations,
+            $probe->translationModel(),
+            $probe->translationForeignKey(),
+            $record?->getKey(),
+            $this->locales,
+        );
 
-            if ($slug === '') {
-                continue;
-            }
+        return $data;
+    }
 
-            $exists = $translationClass::query()
-                ->where('locale', $locale)
-                ->where('slug', $slug)
-                ->when($record !== null, fn ($query) => $query->where($foreignKey, '!=', $record->getKey()))
-                ->exists();
-
-            if ($exists) {
-                throw ValidationException::withMessages([
-                    "translations.{$locale}.slug" => __('website.cms.slug_taken'),
-                ]);
-            }
+    /**
+     * @return array<string, string>
+     */
+    private function slugSnapshot(Model $record): array
+    {
+        if ($this->publicSlugPath === '' || ! in_array('slug', array_column($this->translationFields(), 'key'), true)) {
+            return [];
         }
+
+        return $record->translations()
+            ->get(['locale', 'slug'])
+            ->mapWithKeys(fn (Model $translation): array => [
+                (string) $translation->getAttribute('locale') => (string) $translation->getAttribute('slug'),
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  array<string, string>  $oldSlugs
+     */
+    private function rememberSlugChanges(Model $record, array $oldSlugs, bool $wasPublished): void
+    {
+        if ($this->publicSlugPath === '' || $oldSlugs === [] || ! $wasPublished) {
+            return;
+        }
+
+        $record->unsetRelation('translations');
+        $record->load('translations');
+
+        if (! $this->isPubliclyVisible($record)) {
+            return;
+        }
+
+        $newSlugs = $record->translations
+            ->mapWithKeys(fn (Model $translation): array => [
+                (string) $translation->getAttribute('locale') => (string) $translation->getAttribute('slug'),
+            ])
+            ->all();
+
+        app(SlugHistoryService::class)->remember(
+            $this->publicSlugPath,
+            (string) $record->getKey(),
+            $this->publicSlugPath,
+            $oldSlugs,
+            $newSlugs,
+        );
+    }
+
+    private function isPubliclyVisible(Model $record): bool
+    {
+        if ($record->getAttribute('published_at') === null) {
+            return false;
+        }
+
+        if (ContentStatus::valueOf($record->getAttribute('status')) !== ContentStatus::Published->value) {
+            return false;
+        }
+
+        return ! array_key_exists('is_public', $record->getAttributes())
+            || (bool) $record->getAttribute('is_public');
     }
 
     /**

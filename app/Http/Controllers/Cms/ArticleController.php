@@ -17,6 +17,8 @@ final class ArticleController extends ContentController
 
     protected string $resource = 'news';
 
+    protected string $slugPath = 'news';
+
     protected string $label = 'News and activities';
 
     protected string $routeBase = 'cms.news';

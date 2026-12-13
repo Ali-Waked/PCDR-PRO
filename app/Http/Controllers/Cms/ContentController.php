@@ -13,6 +13,8 @@ use App\Services\AuditService;
 use App\Services\CmsAccess;
 use App\Services\HomepageService;
 use App\Services\PublicContentService;
+use App\Services\SlugHistoryService;
+use App\Services\SlugService;
 use App\Services\TranslationSaver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +23,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -150,6 +151,12 @@ abstract class ContentController extends Controller
      * lifecycle in `status` and therefore override this to `workflow_status`.
      */
     protected string $statusColumn = 'status';
+
+    /**
+     * Public route prefix used to build URL history, for example `news`.
+     * Empty when the module has no public detail URL.
+     */
+    protected string $slugPath = '';
 
     /** Storage columns accepted by the shared translation saver. */
     /** @var list<string> */
@@ -289,8 +296,8 @@ abstract class ContentController extends Controller
         $this->authorizeCms($this->cmsPermission('create'));
         $data = $this->validateContent($request);
         $this->authorizeSaveStatus(ContentStatus::from($data['status']));
-        $this->assertUniqueSlugs($data['translations']);
         $data = $this->prepareData($data, null);
+        $data['translations'] = $this->assignSlugs($data['translations'] ?? []);
 
         /** @var class-string<Model> $class */
         $class = $this->modelClass;
@@ -329,8 +336,10 @@ abstract class ContentController extends Controller
         $record = $class::query()->findOrFail($content);
         $this->authorizeUpdateStatus(ContentStatus::from($data['status']), $record);
         $before = $this->auditSnapshot($record);
-        $this->assertUniqueSlugs($data['translations'], $record);
+        $oldSlugs = $this->slugSnapshot($record);
+        $wasPublished = $record->getAttribute('published_at') !== null;
         $data = $this->prepareData($data, $record);
+        $data['translations'] = $this->assignSlugs($data['translations'] ?? [], $record);
         $attributes = $this->attributes($data);
         if (! $this->savesStatusOnUpdate()) {
             unset($attributes[$this->statusColumn]);
@@ -339,6 +348,7 @@ abstract class ContentController extends Controller
         $record->save();
 
         app(TranslationSaver::class)->sync($record, $data['translations'], $this->translationFields, $this->foreignKey);
+        $this->rememberSlugChanges($record, $oldSlugs, $wasPublished);
         $this->afterSave($record, $data);
         $this->revision($record, $request, 'updated');
         $this->recordAudit('updated', $record, $before, $this->auditSnapshot($record));
@@ -740,45 +750,79 @@ abstract class ContentController extends Controller
     }
 
     /**
-     * Slugs must be unique per locale within each content type. Collision-safe
-     * validation happens before the shared translation saver writes anything.
+     * Normalize submitted slugs and generate automatic values through the
+     * centralized service. The translation saver repeats this defensively.
      *
      * @param  array<string, array<string, mixed>>  $translations
+     * @return array<string, array<string, mixed>>
      */
-    private function assertUniqueSlugs(array $translations, ?Model $record = null): void
+    private function assignSlugs(array $translations, ?Model $record = null): array
     {
+        if (! in_array('slug', $this->translationFields, true) || $translations === []) {
+            return $translations;
+        }
+
         /** @var class-string<Model> $class */
         $class = $this->modelClass;
         $related = (new $class)->translations()->getRelated();
-        $currentIds = [];
 
-        if ($record !== null) {
-            foreach ($record->translations()->get(['id', 'locale']) as $translation) {
-                $currentIds[(string) $translation->locale] = $translation->getKey();
-            }
+        return app(SlugService::class)->assignForTranslations(
+            $translations,
+            $related::class,
+            $this->foreignKey,
+            $record?->getKey(),
+            config('website.locales', ['ar', 'en']),
+        );
+    }
+
+    /**
+     * Current per-locale slugs, captured before an update for URL history.
+     *
+     * @return array<string, string>
+     */
+    private function slugSnapshot(Model $record): array
+    {
+        if ($this->slugPath === '' || ! in_array('slug', $this->translationFields, true)) {
+            return [];
         }
 
-        foreach ($translations as $locale => $values) {
-            $slug = trim((string) ($values['slug'] ?? ''));
+        return $record->translations()
+            ->get(['locale', 'slug'])
+            ->mapWithKeys(fn (Model $translation): array => [
+                (string) $translation->getAttribute('locale') => (string) $translation->getAttribute('slug'),
+            ])
+            ->all();
+    }
 
-            if ($slug === '') {
-                continue;
-            }
-
-            $query = $related->newQuery()
-                ->where('locale', $locale)
-                ->where('slug', $slug);
-
-            if (isset($currentIds[$locale])) {
-                $query->whereKeyNot($currentIds[$locale]);
-            }
-
-            if ($query->exists()) {
-                throw ValidationException::withMessages([
-                    "translations.{$locale}.slug" => __('website.cms.slug_taken'),
-                ]);
-            }
+    /**
+     * @param  array<string, string>  $oldSlugs
+     */
+    private function rememberSlugChanges(Model $record, array $oldSlugs, bool $wasPublished): void
+    {
+        if ($this->slugPath === '' || $oldSlugs === [] || ! $wasPublished) {
+            return;
         }
+
+        $record->unsetRelation('translations');
+        $record->load('translations');
+
+        if ($record->getAttribute('published_at') === null) {
+            return;
+        }
+
+        $newSlugs = $record->translations
+            ->mapWithKeys(fn (Model $translation): array => [
+                (string) $translation->getAttribute('locale') => (string) $translation->getAttribute('slug'),
+            ])
+            ->all();
+
+        app(SlugHistoryService::class)->remember(
+            $this->slugPath,
+            (string) $record->getKey(),
+            $this->slugPath,
+            $oldSlugs,
+            $newSlugs,
+        );
     }
 
     private function editResponse(string $locale, ?Model $record): Response
@@ -833,6 +877,7 @@ abstract class ContentController extends Controller
                 'attributes' => $this->recordAttributes($record),
             ] : null,
             'translations' => $translations,
+            'publicPath' => $this->slugPath,
             'locales' => array_values($locales),
             'activeLocale' => in_array($locale, $locales, true) ? $locale : ($locales[0] ?? 'ar'),
             'statuses' => collect(ContentStatus::cases())->map(fn ($status) => [

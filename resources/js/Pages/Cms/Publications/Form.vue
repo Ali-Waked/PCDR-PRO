@@ -6,11 +6,13 @@ import FormSection from '../../../Components/Dashboard/FormSection.vue'
 import SelectField from '../../../Components/Ui/SelectField.vue'
 import FormToggleRow from '../../../Components/Ui/FormToggleRow.vue'
 import MediaPickerModal from '../../../Components/Cms/MediaPickerModal.vue'
+import PublicUrlField from '../../../Components/Cms/PublicUrlField.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
   publication: { type: Object, default: null },
+  publicPath: { type: String, default: '' },
   types: { type: Array, default: () => [] },
   statuses: { type: Array, default: () => [] },
   mediaPickerUrl: { type: String, default: '' },
@@ -71,6 +73,24 @@ const form = useForm({
 
 const typeOptions = computed(() => (props.types || []).map((opt) => ({ value: opt.value, label: opt.label || opt.value })))
 const statusOptions = computed(() => (props.statuses || []).map((opt) => ({ value: opt.value, label: opt.label || opt.value })))
+
+const sharedSlug = computed({
+  get: () => form[locale.value]?.slug || form.en?.slug || form.ar?.slug || '',
+  set: (value) => {
+    form.ar.slug = value
+    form.en.slug = value
+  },
+})
+
+const titlePair = computed(() => ({
+  ar: form.ar?.title || '',
+  en: form.en?.title || '',
+}))
+
+const slugErrors = computed(() => ({
+  ar: form.errors?.['ar.slug'] || '',
+  en: form.errors?.['en.slug'] || '',
+}))
 
 const breadcrumb = computed(() => [
   { label: t('ui.cms_goals_page.breadcrumb'), href: localPath('cms') },
@@ -258,6 +278,17 @@ function submit() {
           </div>
         </FormSection>
 
+        <FormSection v-if="publicPath" :title="tr('الرابط العام', 'Public URL')" :description="tr('يُستخدم الرابط في صفحة التقارير العامة. يتم إنشاؤه تلقائياً من العنوان ويمكن تخصيصه.', 'Used by the public reports page. It is generated from the title and can be customized.')">
+          <PublicUrlField
+            v-model="sharedSlug"
+            :titles="titlePair"
+            :path-prefix="publicPath"
+            :active-locale="locale"
+            :errors="slugErrors"
+            :disabled="form.processing"
+          />
+        </FormSection>
+
         <FormSection :title="tr('المحتوى العربي', 'Arabic content')">
           <div class="pc-stack">
             <label class="pc-field">
@@ -265,7 +296,6 @@ function submit() {
               <input v-model="form.ar.title" class="pc-input" type="text" required>
               <span v-if="form.errors['ar.title']" class="pc-field__error">{{ form.errors['ar.title'] }}</span>
             </label>
-            <label class="pc-field"><span class="pc-field__label">{{ tr('الرابط اللطيف (Slug)', 'Slug') }}</span><input v-model="form.ar.slug" class="pc-input" type="text" dir="ltr"></label>
             <label class="pc-field"><span class="pc-field__label">{{ tr('الملخص', 'Summary') }}</span><textarea v-model="form.ar.summary" class="pc-textarea" rows="3"></textarea></label>
             <label class="pc-field"><span class="pc-field__label">{{ tr('المحتوى', 'Body') }}</span><textarea v-model="form.ar.body" class="pc-textarea" rows="8"></textarea></label>
             <div class="pc-form-grid pc-form-grid--2">
@@ -278,7 +308,6 @@ function submit() {
         <FormSection :title="tr('المحتوى الإنجليزي', 'English content')">
           <div class="pc-stack">
             <label class="pc-field"><span class="pc-field__label">{{ tr('العنوان (إنجليزي)', 'Title (English)') }}</span><input v-model="form.en.title" class="pc-input" type="text"></label>
-            <label class="pc-field"><span class="pc-field__label">Slug</span><input v-model="form.en.slug" class="pc-input" type="text" dir="ltr"></label>
             <label class="pc-field"><span class="pc-field__label">{{ tr('الملخص', 'Summary') }}</span><textarea v-model="form.en.summary" class="pc-textarea" rows="3"></textarea></label>
             <label class="pc-field"><span class="pc-field__label">{{ tr('المحتوى', 'Body') }}</span><textarea v-model="form.en.body" class="pc-textarea" rows="8"></textarea></label>
             <div class="pc-form-grid pc-form-grid--2">

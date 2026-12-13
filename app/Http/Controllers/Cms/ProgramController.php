@@ -27,6 +27,8 @@ final class ProgramController extends ContentController
 
     protected string $resource = 'programs';
 
+    protected string $slugPath = 'programs';
+
     protected string $label = 'Programs';
 
     protected string $routeBase = 'cms.programs';
@@ -62,14 +64,6 @@ final class ProgramController extends ContentController
         $data['published_at'] = $published
             ? ($record?->published_at?->toDateTimeString() ?? now()->toDateTimeString())
             : null;
-
-        foreach (['ar', 'en'] as $locale) {
-            $title = trim((string) data_get($data, "translations.$locale.title", ''));
-            $slug = trim((string) data_get($data, "translations.$locale.slug", ''));
-            if ($slug === '' && $title !== '') {
-                data_set($data, "translations.$locale.slug", $this->makeSlug($title, $locale, $record?->getKey()));
-            }
-        }
 
         return $data;
     }
@@ -270,6 +264,7 @@ final class ProgramController extends ContentController
             'resource' => $this->resource,
             'label' => $this->label,
             'routeBase' => $this->routeBase,
+            'publicPath' => $this->slugPath,
             'pageTitle' => $locale === 'ar' ? 'برنامج' : 'Program',
             'record' => [
                 'id' => $program->exists ? $program->getKey() : null,
@@ -309,23 +304,5 @@ final class ProgramController extends ContentController
         }
 
         return $payload;
-    }
-
-    private function makeSlug(string $title, string $locale, int|string|null $ignoreId = null): string
-    {
-        $base = Str::slug($title);
-        if ($base === '') {
-            $base = $locale === 'ar' ? 'program' : 'program';
-        }
-        $slug = $base;
-        $n = 2;
-        while (Program::query()
-            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
-            ->whereHas('translations', fn ($q) => $q->where('locale', $locale)->where('slug', $slug))
-            ->exists()) {
-            $slug = $base.'-'.$n++;
-        }
-
-        return $slug;
     }
 }

@@ -19,6 +19,8 @@ final class SuccessStoryController extends ContentController
     /** Success stories use the existing homepage permissions, not a new namespace. */
     protected string $resource = 'homepage';
 
+    protected string $slugPath = 'success-stories';
+
     protected string $uiResource = 'success-stories';
 
     protected string $label = 'Success stories';

@@ -20,6 +20,8 @@ final class FundingOpportunityController extends ManagedContentController
 
     protected array $title = ['ar' => 'فرص التمويل والشراكة', 'en' => 'Funding & Partnership Opportunities'];
 
+    protected string $publicSlugPath = 'funding-opportunities';
+
     protected function fields(): array
     {
         return [

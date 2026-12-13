@@ -18,6 +18,8 @@ final class ProjectController extends ContentController
 
     protected string $resource = 'projects';
 
+    protected string $slugPath = 'projects';
+
     protected string $uiResource = 'projects';
 
     protected string $label = 'Projects';

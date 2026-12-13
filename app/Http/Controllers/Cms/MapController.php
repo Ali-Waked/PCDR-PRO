@@ -26,6 +26,8 @@ final class MapController extends ManagedContentController
 
     protected array $title = ['ar' => 'الخرائط', 'en' => 'Maps'];
 
+    protected string $publicSlugPath = 'maps';
+
     protected function fields(): array
     {
         return [

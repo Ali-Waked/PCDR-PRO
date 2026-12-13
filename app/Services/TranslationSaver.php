@@ -7,10 +7,11 @@ namespace App\Services;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 final class TranslationSaver
 {
+    public function __construct(private readonly SlugService $slugs) {}
+
     /**
      * @param  list<string>  $fillableFields
      * @param  list<string>  $richTextFields
@@ -22,6 +23,17 @@ final class TranslationSaver
         string $foreignKey,
         array $richTextFields = ['body', 'description', 'objectives'],
     ): void {
+        if (in_array('slug', $fillableFields, true)) {
+            $related = $model->translations()->getRelated();
+            $translations = $this->slugs->assignForTranslations(
+                $translations,
+                $related::class,
+                $foreignKey,
+                $model->getKey(),
+                config('website.locales', ['ar', 'en']),
+            );
+        }
+
         DB::transaction(function () use ($model, $translations, $fillableFields, $foreignKey, $richTextFields): void {
             foreach ($translations as $locale => $values) {
                 if (! in_array($locale, config('website.locales', ['ar', 'en']), true) || ! is_array($values)) {
@@ -40,14 +52,8 @@ final class TranslationSaver
                 }
 
                 if (in_array('slug', $fillableFields, true)) {
-                    $slug = trim((string) ($attributes['slug'] ?? ''));
-                    if ($slug === '') {
-                        $slug = Str::slug((string) ($attributes['title'] ?? 'content'));
-                        if ($slug === '') {
-                            $slug = Str::lower(Str::random(8));
-                        }
-                    }
-                    $attributes['slug'] = Str::limit($slug, 180, '');
+                    $slug = $this->slugs->normalize((string) ($attributes['slug'] ?? ''));
+                    $attributes['slug'] = $slug !== '' ? $slug : null;
                 }
 
                 $model->translations()->updateOrCreate(

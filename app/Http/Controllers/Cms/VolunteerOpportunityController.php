@@ -20,6 +20,8 @@ final class VolunteerOpportunityController extends ManagedContentController
 
     protected array $title = ['ar' => 'فرص التطوع', 'en' => 'Volunteer Opportunities'];
 
+    protected string $publicSlugPath = 'participate';
+
     protected function fields(): array
     {
         return [

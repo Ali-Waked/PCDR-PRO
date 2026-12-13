@@ -5,6 +5,7 @@ import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import FormSection from '../../../Components/Dashboard/FormSection.vue'
 import SelectField from '../../../Components/Ui/SelectField.vue'
 import FormToggleRow from '../../../Components/Ui/FormToggleRow.vue'
+import PublicUrlField from '../../../Components/Cms/PublicUrlField.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import GeoJsonMap from '../../../Components/Public/GeoJsonMap.vue'
 import { useI18n } from '../../../composables/useI18n'
@@ -16,6 +17,7 @@ const props = defineProps({
   fields: { type: Array, default: () => [] },
   translationFields: { type: Array, default: () => [] },
   locales: { type: Array, default: () => ['ar', 'en'] },
+  publicSlugPath: { type: String, default: '' },
   options: { type: Object, default: () => ({}) },
   can: { type: Object, default: () => ({}) },
 })
@@ -47,6 +49,36 @@ function initialTranslations() {
 const form = useForm({
   ...Object.fromEntries(props.fields.map((field) => [field.key, initialValue(field)])),
   translations: initialTranslations(),
+})
+
+const hasPublicSlug = computed(() => props.publicSlugPath !== ''
+  && props.translationFields.some((field) => field.key === 'slug'))
+
+const sharedSlug = computed({
+  get: () => form.translations?.[locale.value]?.slug
+    || form.translations?.en?.slug
+    || form.translations?.ar?.slug
+    || '',
+  set: (value) => {
+    for (const code of props.locales) {
+      if (form.translations?.[code]) {
+        form.translations[code].slug = value
+      }
+    }
+  },
+})
+
+const titlePair = computed(() => ({
+  ar: form.translations?.ar?.title || '',
+  en: form.translations?.en?.title || '',
+}))
+
+const slugErrors = computed(() => {
+  const errors = {}
+  for (const code of props.locales) {
+    errors[code] = form.errors?.[`translations.${code}.slug`] || ''
+  }
+  return errors
 })
 
 const isPublished = computed(() => form.status === 'published')
@@ -247,6 +279,22 @@ function submit() {
         </FormSection>
 
         <FormSection
+          v-if="hasPublicSlug"
+          :title="tr('الرابط العام', 'Public URL')"
+          :description="tr('يُستخدم الرابط في صفحات الموقع العامة. يتم إنشاؤه تلقائياً من العنوان ويمكن تخصيصه.', 'Used by the public site pages. It is generated from the title and can be customized.')"
+        >
+          <PublicUrlField
+            v-model="sharedSlug"
+            :titles="titlePair"
+            :path-prefix="publicSlugPath"
+            :locales="locales"
+            :active-locale="locale"
+            :errors="slugErrors"
+            :disabled="form.processing"
+          />
+        </FormSection>
+
+        <FormSection
           v-for="code in locales"
           :key="code"
           :title="code === 'ar' ? tr('المحتوى العربي', 'Arabic content') : tr('المحتوى الإنجليزي', 'English content')"
@@ -263,7 +311,7 @@ function submit() {
             </label>
 
             <label
-              v-for="field in translationFields.filter((item) => item.key !== 'title')"
+              v-for="field in translationFields.filter((item) => item.key !== 'title' && item.key !== 'slug')"
               :key="field.key"
               class="pc-field"
             >

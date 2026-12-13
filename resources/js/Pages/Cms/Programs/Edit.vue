@@ -2,10 +2,12 @@
 import { computed } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
+import PublicUrlField from '../../../Components/Cms/PublicUrlField.vue'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
     pageTitle: { type: String, default: '' },
+    publicPath: { type: String, default: '' },
     record: { type: Object, required: true },
     strategicPillars: { type: Array, default: () => [] },
     media: { type: Array, default: () => [] },
@@ -43,6 +45,30 @@ const form = useForm({
         en: translation('en'),
     },
 })
+
+const sharedSlug = computed({
+    get: () => form.translations?.[locale.value]?.slug
+        || form.translations?.en?.slug
+        || form.translations?.ar?.slug
+        || '',
+    set: (value) => {
+        for (const code of ['ar', 'en']) {
+            if (form.translations?.[code]) {
+                form.translations[code].slug = value
+            }
+        }
+    },
+})
+
+const titlePair = computed(() => ({
+    ar: form.translations?.ar?.title || '',
+    en: form.translations?.en?.title || '',
+}))
+
+const slugErrors = computed(() => ({
+    ar: form.errors?.['translations.ar.slug'] || '',
+    en: form.errors?.['translations.en.slug'] || '',
+}))
 
 function submit() {
     const payload = {
@@ -106,6 +132,17 @@ function submit() {
                         {{ t('سيظهر البرنامج للعامة بعد الحفظ. تأكد من اعتماد المحتوى قبل النشر.', 'The program becomes publicly visible after saving. Confirm the content is approved before publishing.') }}
                     </p>
 
+                    <div v-if="publicPath" style="border:1px solid var(--pcdr-id-form-border,#d8e3ee);border-radius:12px;padding:14px">
+                        <PublicUrlField
+                            v-model="sharedSlug"
+                            :titles="titlePair"
+                            :path-prefix="publicPath"
+                            :active-locale="locale"
+                            :errors="slugErrors"
+                            :disabled="form.processing"
+                        />
+                    </div>
+
                     <div v-for="code in ['ar', 'en']" :key="code" style="display:grid;gap:12px;border:1px solid var(--pcdr-id-form-border,#d8e3ee);border-radius:12px;padding:14px">
                         <h3 style="margin:0;font-weight:700">{{ code === 'ar' ? t('المحتوى العربي','Arabic content') : t('المحتوى الإنجليزي','English content') }}</h3>
                         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
@@ -113,11 +150,6 @@ function submit() {
                                 <span>{{ t('العنوان','Title') }} *</span>
                                 <input v-model="form.translations[code].title" class="pc-input" type="text" :required="code === 'ar'">
                                 <small v-if="form.errors[`translations.${code}.title`]" class="pc-error">{{ form.errors[`translations.${code}.title`] }}</small>
-                            </label>
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('الرابط اللطيف','Slug') }}</span>
-                                <input v-model="form.translations[code].slug" class="pc-input" type="text" dir="ltr">
-                                <small v-if="form.errors[`translations.${code}.slug`]" class="pc-error">{{ form.errors[`translations.${code}.slug`] }}</small>
                             </label>
                         </div>
                         <label class="pc-field" style="display:grid;gap:6px">

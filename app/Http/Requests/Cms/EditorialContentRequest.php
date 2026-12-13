@@ -6,7 +6,6 @@ namespace App\Http\Requests\Cms;
 
 use App\Enums\ContentStatus;
 use App\Support\RichText;
-use Illuminate\Support\Str;
 
 /**
  * Strict boundary for the rebuilt editorial modules.
@@ -44,7 +43,7 @@ abstract class EditorialContentRequest extends ContentRequest
             'translations' => ['required', 'array'],
             'translations.ar' => ['required', 'array'],
             'translations.en' => ['required', 'array'],
-            'translations.*.slug' => ['nullable', 'string', 'max:180', 'regex:/^[^\s\/]+$/u'],
+            'translations.*.slug' => ['nullable', 'string', 'max:180'],
             'translations.ar.title' => ['required', 'string', 'max:255'],
             'translations.ar.short_description' => ['required', 'string', 'max:1000'],
             'translations.ar.content' => ['required', 'string', 'max:100000'],
@@ -137,10 +136,13 @@ abstract class EditorialContentRequest extends ContentRequest
                     $canonical['content'] = RichText::cleanForStorage($content);
                 }
 
+                // Slug generation and normalization live in SlugService on the
+                // server. Keeping the raw value here lets the backend treat an
+                // explicitly provided value as a manual customization.
                 $slug = $this->firstPresent($values, ['slug']);
-                $canonical['slug'] = $slug !== null && trim($slug) !== ''
-                    ? trim($slug)
-                    : $this->slugify($title, (string) $locale);
+                if ($slug !== null && trim($slug) !== '') {
+                    $canonical['slug'] = trim($slug);
+                }
 
                 foreach ($this->extraTranslationFields as $field) {
                     if (array_key_exists($field, $values) && ! array_key_exists($field, $canonical)) {
@@ -181,16 +183,5 @@ abstract class EditorialContentRequest extends ContentRequest
         }
 
         return null;
-    }
-
-    private function slugify(string $title, string $locale): string
-    {
-        $slug = Str::slug($title, '-', in_array($locale, ['ar', 'en'], true) ? $locale : 'en');
-
-        if ($slug === '') {
-            $slug = trim(preg_replace('/[^\p{L}\p{N}]+/u', '-', mb_strtolower($title)) ?? '', '-');
-        }
-
-        return $slug !== '' ? mb_strcut($slug, 0, 180) : 'item';
     }
 }

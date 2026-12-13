@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureCmsPermission;
 use App\Http\Middleware\EnsureDashboardFeatureAvailable;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RedirectChangedContentSlug;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\SetWebsiteLocale;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             TrackAuthenticatedActivity::class,
             AddSecurityHeaders::class,
+            RedirectChangedContentSlug::class,
         ]);
 
         $middleware->alias([
