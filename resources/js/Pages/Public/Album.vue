@@ -6,6 +6,7 @@ import ProPrototypeFooter from '../../Components/RedesignHome/ProPrototypeFooter
 import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../Components/Public/PageHero.vue'
+import ImagePlaceholder from '../../Components/Media/ImagePlaceholder.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -216,7 +217,13 @@ onBeforeUnmount(() => {
                                 loading="lazy"
                                 decoding="async"
                             >
-                            <span v-else class="album-grid__image album-grid__image--empty" aria-hidden="true" />
+                            <ImagePlaceholder
+                                v-else
+                                class="album-grid__image album-grid__image--empty"
+                                :label="imageAlt(image)"
+                                compact
+                                :watermark="false"
+                            />
                             <span class="album-grid__caption">{{ imageCaption(image) || imageAlt(image) }}</span>
                         </button>
                     </div>
@@ -286,7 +293,7 @@ onBeforeUnmount(() => {
 .album-grid__item { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border: 0; padding: 0; cursor: zoom-in; font: inherit; color: #fff; }
 .album-grid__item.big { grid-column: span 2; aspect-ratio: 16 / 10; }
 .album-grid__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.album-grid__image--empty { background: var(--sand); }
+.album-grid__image--empty { border-radius: 0; }
 .album-grid__caption { position: absolute; inset-block-end: 0; inset-inline: 0; z-index: 2; display: block; padding: 24px 14px 14px; background: linear-gradient(transparent, rgba(8, 13, 26, .72)); font-weight: 700; text-align: start; }
 .album-related { background: var(--surface); }
 .album-related__list { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }

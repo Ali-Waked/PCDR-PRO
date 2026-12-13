@@ -361,9 +361,9 @@
 .pcdr-prototype .thumb svg{width:46%;max-width:130px;height:auto;aspect-ratio:1;color:rgba(255,255,255,.5)}
 .pcdr-prototype .g1{--g:linear-gradient(135deg,#1B2B4B,#3F5075)}
 .pcdr-prototype .g2{--g:linear-gradient(135deg,#1B3A4F,#3E8A84)}
-.pcdr-prototype .g3{--g:linear-gradient(135deg,#2A3350,#8A7757)}
+.pcdr-prototype .g3{--g:linear-gradient(135deg,#1B2B4B,#3F6E9E)}
 .pcdr-prototype .g4{--g:linear-gradient(135deg,#2F4A6B,#6FBAB5)}
-.pcdr-prototype .g5{--g:linear-gradient(135deg,#3B3F5C,#B99863)}
+.pcdr-prototype .g5{--g:linear-gradient(135deg,#17294A,#2F5A8A)}
 .pcdr-prototype .g6{--g:linear-gradient(135deg,#1F3A55,#4F7A93)}
 .pcdr-prototype .feat .thumb{aspect-ratio:16/10}
 .pcdr-prototype .feat h3{font:700 clamp(21px,3vw,26px)/1.55 var(--f-head);color:var(--accent);margin-top:16px}

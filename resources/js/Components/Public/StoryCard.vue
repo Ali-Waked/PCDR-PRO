@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
-import UiIcon from '../Dashboard/UiIcon.vue'
+import { computed } from 'vue'
+import SmartImage from '../Media/SmartImage.vue'
 
 const props = defineProps({
     title: { type: String, default: '' },
@@ -19,8 +19,6 @@ const props = defineProps({
     eager: { type: Boolean, default: false },
 })
 
-const imageFailed = ref(false)
-const hasImage = computed(() => Boolean(props.imageUrl) && !imageFailed.value)
 const resolvedAlt = computed(() => {
     if (props.imageAlt) return props.imageAlt
     return props.title || ''
@@ -30,38 +28,24 @@ const resolvedAlt = computed(() => {
 <template>
     <article class="story-card">
         <a v-if="url" :href="url" class="story-card__media" :aria-label="title || undefined" :tabindex="-1">
-            <img
-                v-if="hasImage"
+            <SmartImage
+                class="story-card__image"
                 :src="imageUrl"
                 :alt="resolvedAlt"
-                :width="imageWidth"
-                :height="imageHeight"
-                :loading="eager ? 'eager' : 'lazy'"
-                :fetchpriority="eager ? 'high' : undefined"
-                decoding="async"
-                @error="imageFailed = true"
-            >
-            <span v-else class="story-card__missing" role="img" :aria-label="missingImageLabel || title">
-                <UiIcon name="image" :size="24" />
-                <span v-if="missingImageLabel">{{ missingImageLabel }}</span>
-            </span>
+                ratio="16 / 10"
+                :eager="eager"
+                :label="missingImageLabel || title"
+            />
         </a>
         <div v-else class="story-card__media">
-            <img
-                v-if="hasImage"
+            <SmartImage
+                class="story-card__image"
                 :src="imageUrl"
                 :alt="resolvedAlt"
-                :width="imageWidth"
-                :height="imageHeight"
-                :loading="eager ? 'eager' : 'lazy'"
-                :fetchpriority="eager ? 'high' : undefined"
-                decoding="async"
-                @error="imageFailed = true"
-            >
-            <span v-else class="story-card__missing" role="img" :aria-label="missingImageLabel || title">
-                <UiIcon name="image" :size="24" />
-                <span v-if="missingImageLabel">{{ missingImageLabel }}</span>
-            </span>
+                ratio="16 / 10"
+                :eager="eager"
+                :label="missingImageLabel || title"
+            />
         </div>
 
         <div class="story-card__body">
@@ -107,27 +91,12 @@ const resolvedAlt = computed(() => {
     inline-size: 100%;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    background: var(--sand, #d7c5a1);
 }
 
-.story-card__media img {
+.story-card__image {
     display: block;
     inline-size: 100%;
     block-size: 100%;
-    object-fit: cover;
-}
-
-.story-card__missing {
-    display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 8px;
-    inline-size: 100%;
-    block-size: 100%;
-    min-block-size: 180px;
-    color: var(--ink-soft, #6b7280);
-    font-size: 13px;
-    font-weight: 700;
 }
 
 .story-card__body {

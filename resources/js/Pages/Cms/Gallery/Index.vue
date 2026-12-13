@@ -5,6 +5,7 @@ import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import CmsPagination from '../../../Components/Dashboard/CmsPagination.vue'
 import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
 import MediaPickerModal from '../../../Components/Cms/MediaPickerModal.vue'
+import ImagePlaceholder from '../../../Components/Media/ImagePlaceholder.vue'
 import SelectionControl from '../../../Components/Selection/SelectionControl.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import IconInput from '../../../Components/Ui/IconInput.vue'
@@ -368,7 +369,12 @@ onBeforeUnmount(() => {
                                 :alt="translationFor(album, 'title')"
                                 loading="lazy"
                             >
-                            <span v-else class="gallery-list__cover gallery-list__cover--empty" aria-hidden="true" />
+                            <ImagePlaceholder
+                                v-else
+                                class="gallery-list__cover gallery-list__cover--empty"
+                                compact
+                                :watermark="false"
+                            />
 
                             <div class="gallery-list__body">
                                 <div class="gallery-list__heading">
@@ -556,7 +562,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .gallery-list { display: grid; gap: 12px; }
 .gallery-list__item { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, var(--pcdr-id-form-surface)); }
-.gallery-list__cover { width: 96px; height: 72px; border-radius: 10px; object-fit: cover; background: var(--sand, var(--pcdr-id-form-sand-soft)); }
+.gallery-list__cover { width: 96px; height: 72px; border-radius: 10px; object-fit: cover; background: var(--stage, #16233e); }
 .gallery-list__cover--empty { display: block; }
 .gallery-list__body { min-width: 0; }
 .gallery-list__heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

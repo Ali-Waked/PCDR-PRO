@@ -7,6 +7,7 @@ import ProPrototypeFooter from '../../../Components/RedesignHome/ProPrototypeFoo
 import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../../Components/Public/PageHero.vue'
+import SmartImage from '../../../Components/Media/SmartImage.vue'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -207,12 +208,14 @@ onBeforeUnmount(() => {
                         <article v-for="album in albums" :key="album.id" class="public-gallery__card">
                             <Link v-if="album.url" :href="album.url" class="public-gallery__link">
                                 <span class="public-gallery__media">
-                                    <img
-                                        v-if="album.cover?.url"
-                                        :src="album.cover.url"
-                                        :alt="album.cover.alt || album.title"
-                                        loading="lazy"
-                                    >
+                                    <SmartImage
+                                        class="public-gallery__image"
+                                        :src="album.cover?.url || ''"
+                                        :alt="album.cover?.alt || album.title"
+                                        ratio="4 / 3"
+                                        :label="album.title"
+                                        :watermark="false"
+                                    />
                                     <span v-if="album.categoryLabel" class="public-gallery__badge">{{ album.categoryLabel }}</span>
                                     <span v-if="album.isDemo" class="public-gallery__demo">{{ locale === 'ar' ? 'بيانات تجريبية' : 'Demo data' }}</span>
                                 </span>
@@ -244,8 +247,8 @@ onBeforeUnmount(() => {
 .public-gallery__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 18px; }
 .public-gallery__card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
 .public-gallery__link { display: grid; color: inherit; text-decoration: none; }
-.public-gallery__media { position:relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--sand); }
-.public-gallery__media img { width: 100%; height: 100%; object-fit: cover; }
+.public-gallery__media { position:relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--stage, #16233e); }
+.public-gallery__image { block-size: 100%; }
 .public-gallery__badge { position:absolute; inset-inline-start:10px; inset-block-start:10px; padding:4px 10px; border-radius:999px; background:rgba(15,23,42,.72); color:#fff; font-size:.74rem; font-weight:700; backdrop-filter:blur(4px); }
 .public-gallery__demo { position:absolute; inset-inline-end:10px; inset-block-start:10px; padding:4px 10px; border-radius:999px; background:#b45309; color:#fff; font-size:.72rem; font-weight:800; }
 .public-gallery__card-body { display: grid; gap: 8px; padding: 18px; }
@@ -269,5 +272,4 @@ onBeforeUnmount(() => {
 .public-gallery__chip-count { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:rgba(15,23,42,.1); font-size:.72rem; }
 .public-gallery__chip.is-active .public-gallery__chip-count { background:rgba(255,255,255,.25); }
 .public-gallery__link:focus-visible { outline:3px solid var(--sand, #D7C5A1); outline-offset:3px; border-radius:12px; }
-@media (prefers-reduced-motion: reduce) { .public-gallery__media img { transition:none; } }
 </style>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import UiIcon from '../Dashboard/UiIcon.vue'
+import SmartImage from '../Media/SmartImage.vue'
 import ContentEmptyState from '../Public/ContentEmptyState.vue'
 import { useHomepageContent } from '../../composables/useHomepageContent'
 import { useI18n } from '../../composables/useI18n'
@@ -42,18 +42,6 @@ const heading = computed(() => content.text(section.value, 'title'))
 const tabs = computed(() => TAB_KEYS
     .map((id) => ({ id, label: content.text(section.value?.tabLabels, id) }))
     .filter((tab) => tab.label))
-
-const failedImages = ref(new Set())
-
-function markFailed(key) {
-    if (failedImages.value.has(key)) {
-        return
-    }
-
-    const next = new Set(failedImages.value)
-    next.add(key)
-    failedImages.value = next
-}
 
 function entry(item, index) {
     const url = content.safeUrl(content.text(item, 'url'))
@@ -171,20 +159,13 @@ function onKeydown(event, index) {
                     <div v-if="panels[tab.id].featured || panels[tab.id].list.length" class="news">
                         <article v-if="panels[tab.id].featured" class="feat editorial-feature">
                             <div class="editorial-media editorial-media--featured">
-                                <img
-                                    v-if="panels[tab.id].featured.media && !failedImages.has(panels[tab.id].featured.key)"
-                                    :src="panels[tab.id].featured.media"
+                                <SmartImage
+                                    :src="panels[tab.id].featured.media || ''"
                                     :alt="panels[tab.id].featured.alt"
-                                    :width="panels[tab.id].featured.mediaWidth"
-                                    :height="panels[tab.id].featured.mediaHeight"
-                                    loading="lazy"
-                                    decoding="async"
-                                    @error="markFailed(panels[tab.id].featured.key)"
-                                >
-                                <div v-else class="editorial-media__missing" role="img" :aria-label="chrome.missingImage">
-                                    <UiIcon name="image" :size="24" />
-                                    <span>{{ chrome.missingImage }}</span>
-                                </div>
+                                    ratio="16 / 10"
+                                    :label="chrome.missingImage"
+                                    :watermark="false"
+                                />
                             </div>
                             <h3 v-if="panels[tab.id].featured.title">
                                 <a v-if="panels[tab.id].featured.url" :href="panels[tab.id].featured.url">{{ panels[tab.id].featured.title }}</a>
@@ -207,20 +188,13 @@ function onKeydown(event, index) {
                         <ul v-if="panels[tab.id].list.length" class="list">
                             <li v-for="item in panels[tab.id].list" :key="item.key" class="li">
                                 <div class="editorial-media editorial-media--list">
-                                    <img
-                                        v-if="item.media && !failedImages.has(item.key)"
-                                        :src="item.media"
+                                    <SmartImage
+                                        :src="item.media || ''"
                                         :alt="item.alt"
-                                        :width="item.mediaWidth"
-                                        :height="item.mediaHeight"
-                                        loading="lazy"
-                                        decoding="async"
-                                        @error="markFailed(item.key)"
-                                    >
-                                    <div v-else class="editorial-media__missing" role="img" :aria-label="chrome.missingImage">
-                                        <UiIcon name="image" :size="20" />
-                                        <span>{{ chrome.missingImage }}</span>
-                                    </div>
+                                        ratio="4 / 3"
+                                        :label="chrome.missingImage"
+                                        :watermark="false"
+                                    />
                                 </div>
                                 <div>
                                     <h4 v-if="item.title">
@@ -256,29 +230,14 @@ function onKeydown(event, index) {
     overflow: hidden;
     inline-size: 100%;
     border-radius: 14px;
-    background: var(--sand);
+    background: transparent;
 }
 
 .editorial-media--featured { aspect-ratio: 16 / 10; }
 .editorial-media--list { aspect-ratio: 4 / 3; }
 
-.editorial-media img {
-    display: block;
-    inline-size: 100%;
+.editorial-media :deep(.smart-image) {
     block-size: 100%;
-    object-fit: cover;
-}
-
-.editorial-media__missing {
-    display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 6px;
-    inline-size: 100%;
-    block-size: 100%;
-    color: var(--sand-ink);
-    font-size: 12px;
-    font-weight: 700;
 }
 
 .editorial-feature h3 a { color: inherit; text-decoration: none; }
