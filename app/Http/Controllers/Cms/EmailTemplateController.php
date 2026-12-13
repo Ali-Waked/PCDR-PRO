@@ -15,6 +15,7 @@ use App\Services\CmsAccess;
 use App\Services\EmailHtmlSanitizer;
 use App\Services\EmailMessagePresenter;
 use App\Services\EmailTemplatePreviewService;
+use App\Services\MailHealthService;
 use App\Services\TemplateRenderer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 final class EmailTemplateController extends Controller
 {
@@ -41,6 +43,7 @@ final class EmailTemplateController extends Controller
         private EmailMessagePresenter $presenter,
         private EmailTemplatePreviewService $previews,
         private TemplateRenderer $renderer,
+        private MailHealthService $mailHealth,
     ) {}
 
     private function authorize(string $permission): void
@@ -292,6 +295,20 @@ final class EmailTemplateController extends Controller
         return response()->json($this->previews->build($template, $key, $locale, $subject, $body, $imagesBlocked));
     }
 
+    public function mailStatus(string $locale): JsonResponse
+    {
+        $this->authorize('email_templates.view');
+
+        return response()->json($this->mailHealth->status());
+    }
+
+    public function testMailStatus(string $locale): JsonResponse
+    {
+        $this->authorize('email_templates.view');
+
+        return response()->json($this->mailHealth->connectivity());
+    }
+
     public function sendTest(string $locale, PreviewEmailTemplateRequest $request): JsonResponse
     {
         $this->authorize('email_templates.view');
@@ -307,13 +324,37 @@ final class EmailTemplateController extends Controller
         $preview = $this->previews->build($template, $key, $locale, $subject, $body);
         $recipient = trim(str_replace(["\r", "\n"], '', (string) ($validated['recipient'] ?? auth()->user()?->email ?? '')));
 
-        abort_if(filter_var($recipient, FILTER_VALIDATE_EMAIL) === false, 422, 'A valid test recipient is required.');
+        if ($recipient === '') {
+            return response()->json([
+                'success' => false,
+                'message' => __('email_templates.preview_test_missing_email', [], $locale),
+            ], 422);
+        }
 
-        Mail::to($recipient)->send(new CmsEmailTemplateTestMail(
-            (string) $preview['subject'],
-            (string) $preview['body'],
-            $locale,
-        ));
+        if (filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) {
+            return response()->json([
+                'success' => false,
+                'message' => __('email_templates.preview_test_invalid_recipient', [], $locale),
+            ], 422);
+        }
+
+        try {
+            Mail::to($recipient)->send(new CmsEmailTemplateTestMail(
+                (string) $preview['subject'],
+                (string) $preview['body'],
+                $locale,
+            ));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            $reason = $this->mailHealth->reason($exception);
+
+            return response()->json([
+                'success' => false,
+                'message' => __('email_templates.preview_test_error', ['reason' => $reason], $locale),
+                'reason' => $reason,
+            ], 502);
+        }
 
         return response()->json([
             'success' => true,

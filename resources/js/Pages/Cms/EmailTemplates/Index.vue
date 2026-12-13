@@ -14,6 +14,7 @@ import IconInput from '../../../Components/Ui/IconInput.vue'
 import EmailPreviewDialog from '../../../Components/EmailTemplates/EmailPreviewDialog.vue'
 import TemplateGuideDialog from '../../../Components/EmailTemplates/TemplateGuideDialog.vue'
 import TemplateWizard from '../../../Components/EmailTemplates/TemplateWizard.vue'
+import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
@@ -29,10 +30,13 @@ const props = defineProps({
 })
 
 const { locale, localPath, formatDate } = useI18n()
+const { notify } = useAdminNotifications()
 
 const templatesPath = localPath('cms/email-templates')
 const previewPath = `${templatesPath}/preview`
 const sendTestPath = `${templatesPath}/send-test`
+const mailHealthPath = `${templatesPath}/mail-health`
+const mailTestPath = `${mailHealthPath}/test`
 
 const search = ref(props.filters?.q || '')
 const statusFilter = ref(props.filters?.status || '')
@@ -51,12 +55,16 @@ const previewTemplateId = ref(null)
 const imagesBlocked = ref(false)
 const testBusy = ref(false)
 const testNotice = ref('')
+const mailHealth = ref(null)
+const mailHealthBusy = ref(false)
+const mailHealthError = ref('')
 const deleting = ref(null)
 const busyAction = ref('')
 
 const savedPreviewHttp = useHttp({ template_id: null, locale: '', images_blocked: false })
 const draftPreviewHttp = useHttp({ subject: '', body: '', locale: '', images_blocked: false })
 const testHttp = useHttp({ template_id: null, subject: '', body: '', locale: '' })
+const mailHealthHttp = useHttp({})
 
 function s(key, fallback = '') {
     return props.strings?.[key] ?? fallback
@@ -275,6 +283,7 @@ function openTemplatePreview(template) {
     previewError.value = ''
     testNotice.value = ''
     previewOpen.value = true
+    loadMailHealth()
     loadSavedPreview()
 }
 
@@ -289,10 +298,12 @@ function openWizardPreview(payload) {
     previewError.value = ''
     testNotice.value = ''
     previewOpen.value = true
+    loadMailHealth()
 }
 
 function changePreviewLocale(value) {
     previewLocale.value = value
+    testNotice.value = ''
     refreshPreview()
 }
 
@@ -301,12 +312,68 @@ function toggleImagesBlocked(value) {
     refreshPreview()
 }
 
+function httpErrorMessage(error) {
+    const raw = error?.response?.data
+
+    try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+
+        if (parsed && typeof parsed === 'object') {
+            return String(parsed.message || parsed.reason || '')
+        }
+    } catch {
+        // The response was not JSON; fall back to a generic message.
+    }
+
+    return ''
+}
+
+async function loadMailHealth() {
+    if (mailHealthBusy.value) {
+        return
+    }
+
+    mailHealthBusy.value = true
+    mailHealthError.value = ''
+
+    try {
+        mailHealth.value = await mailHealthHttp.get(mailHealthPath)
+    } catch {
+        mailHealthError.value = s('mail_status_unknown')
+    } finally {
+        mailHealthBusy.value = false
+    }
+}
+
+async function checkMailHealth() {
+    if (mailHealthBusy.value) {
+        return
+    }
+
+    mailHealthBusy.value = true
+    mailHealthError.value = ''
+
+    try {
+        const connectivity = await mailHealthHttp.post(mailTestPath)
+        mailHealth.value = {
+            ...(mailHealth.value || {}),
+            connectivity,
+        }
+    } catch (error) {
+        mailHealthError.value = httpErrorMessage(error) || s('mail_status_unreachable')
+    } finally {
+        mailHealthBusy.value = false
+    }
+}
+
 async function sendTestEmail() {
+    const usesDraft = Boolean(previewDraft.value)
+
     const payload = {
         locale: previewLocale.value || defaultLocale.value,
-        template_id: previewDraft.value ? null : (previewTemplateId.value || null),
-        subject: previewDraft.value?.subject || '',
-        body: previewDraft.value?.body || '',
+        template_id: usesDraft ? null : (previewTemplateId.value || null),
+        subject: usesDraft ? (previewDraft.value?.subject || '') : undefined,
+        body: usesDraft ? (previewDraft.value?.body || '') : undefined,
     }
 
     testBusy.value = true
@@ -315,10 +382,30 @@ async function sendTestEmail() {
     Object.assign(testHttp, payload)
 
     try {
-        await testHttp.post(sendTestPath)
-        testNotice.value = s('preview_test_sent')
-    } catch {
-        testNotice.value = s('preview_test_failed')
+        const response = await testHttp.post(sendTestPath)
+
+        if (! response) {
+            const firstError = Object.values(testHttp.errors || {})[0]
+            const message = (Array.isArray(firstError) ? firstError[0] : firstError)
+                || s('preview_test_invalid_recipient')
+            testNotice.value = message
+            notify.error(message)
+            return
+        }
+
+        const message = (s('preview_test_sent_to') || 'The test email was sent to :email.')
+            .replace(':email', response.recipient || '')
+
+        testNotice.value = message
+        notify.success(message)
+    } catch (error) {
+        const status = error?.response?.status
+        const message = status === 429
+            ? s('preview_test_throttled')
+            : (httpErrorMessage(error) || s('preview_test_failed'))
+
+        testNotice.value = message
+        notify.error(message)
     } finally {
         testBusy.value = false
     }
@@ -538,11 +625,15 @@ async function sendTestEmail() {
             :images-blocked="imagesBlocked"
             :test-busy="testBusy"
             :test-notice="testNotice"
+            :mail-health="mailHealth"
+            :mail-health-busy="mailHealthBusy"
+            :mail-health-error="mailHealthError"
             @close="previewOpen = false"
             @refresh="refreshPreview"
             @change-locale="changePreviewLocale"
             @toggle-images-blocked="toggleImagesBlocked"
             @send-test="sendTestEmail"
+            @check-mail="checkMailHealth"
         />
 
         <TemplateGuideDialog :open="guideOpen" :strings="strings" :example="guideExample" @close="guideOpen = false" />

@@ -146,6 +146,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     inline-size: min(100%, var(--et-width));
+    min-block-size: 0;
     max-block-size: min(92vh, 900px);
     overflow: hidden;
     border: 1px solid var(--pc-border);
@@ -160,6 +161,7 @@ onBeforeUnmount(() => {
 
 .et-head {
     display: flex;
+    flex: 0 0 auto;
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
@@ -190,16 +192,21 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
+    min-inline-size: 0;
 }
 
 .et-body {
+    flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 22px;
     background: var(--pc-surface-2);
 }
 
 .et-foot {
+    flex: 0 0 auto;
     padding: 14px 22px;
     border-block-start: 1px solid var(--pc-border);
     background: var(--pc-surface);
@@ -211,13 +218,36 @@ onBeforeUnmount(() => {
     .et-dialog,
     .et-dialog--wizard {
         inline-size: 100%;
+        block-size: 100dvh;
         max-block-size: 100dvh;
         border: 0;
         border-radius: 0;
     }
 
-    .et-head,
-    .et-foot { padding: 14px 16px; }
+    .et-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding-block-start: calc(14px + env(safe-area-inset-top, 0px));
+        padding-block-end: 12px;
+        padding-inline: 16px;
+    }
+
+    .et-head__actions {
+        inline-size: 100%;
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .et-head__actions > :not(.pc-icon-button) {
+        min-inline-size: 0;
+    }
+
+    .et-foot {
+        padding-block-start: 12px;
+        padding-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+        padding-inline: 16px;
+    }
 
     .et-body { padding: 16px; }
 }

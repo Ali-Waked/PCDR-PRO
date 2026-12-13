@@ -12,9 +12,27 @@ return [
     | the message. All additional mailers can be configured within the
     | "mailers" array. Examples of each type of mailer are provided.
     |
+    | Production delivery needs MAIL_MAILER=smtp together with MAIL_HOST,
+    | MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD and MAIL_SCHEME (for example
+    | "smtp" or "tls"). MAIL_FROM_ADDRESS and MAIL_FROM_NAME must also be set
+    | so messages pass sender checks. The CMS mail health check opens a TCP
+    | connection to MAIL_HOST:MAIL_PORT and does not authenticate or send.
+    |
     */
 
     'default' => env('MAIL_MAILER', 'log'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mail Health Check
+    |--------------------------------------------------------------------------
+    |
+    | Maximum number of seconds the CMS may wait while checking that the
+    | configured SMTP host and port accept connections.
+    |
+    */
+
+    'health_timeout' => (int) env('MAIL_HEALTH_TIMEOUT', 5),
 
     /*
     |--------------------------------------------------------------------------

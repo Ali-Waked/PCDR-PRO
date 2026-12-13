@@ -8,6 +8,7 @@ use App\Models\EmailTemplate;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\CmsEmailTemplateTestMail;
 use App\Notifications\InquiryReplyMail;
 use App\Services\AccessManagementService;
 use App\Services\TemplateRenderer;
@@ -17,7 +18,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Email as SymfonyEmail;
+use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 final class WebsiteCmsEmailTemplateTest extends TestCase
@@ -404,6 +410,158 @@ final class WebsiteCmsEmailTemplateTest extends TestCase
 
         $this->assertStringContainsString('<strong>there</strong>', $htmlBody);
         $this->assertStringNotContainsString('<script', $htmlBody);
+    }
+
+    public function test_send_test_defaults_to_the_authenticated_user_and_is_throttled(): void
+    {
+        Mail::fake();
+        $editor = $this->bootstrapUser();
+        $url = route('cms.email-templates.send-test', ['locale' => self::LOCALE]);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $response = $this->actingAs($editor)->postJson($url, [
+                'locale' => self::LOCALE,
+                'subject' => 'Throttle test',
+                'body' => 'Body',
+            ])->assertOk();
+
+            $this->assertSame($editor->email, $response->json('recipient'));
+        }
+
+        $this->actingAs($editor)->postJson($url, [
+            'locale' => self::LOCALE,
+            'subject' => 'Throttle test',
+            'body' => 'Body',
+        ])->assertStatus(429);
+
+        Mail::assertSent(CmsEmailTemplateTestMail::class, 5);
+    }
+
+    public function test_send_test_for_a_saved_template_uses_the_saved_content(): void
+    {
+        Mail::fake();
+        $editor = $this->bootstrapUser();
+        $template = $this->createTemplate('saved_test_content');
+
+        $this->actingAs($editor)->postJson(
+            route('cms.email-templates.send-test', ['locale' => self::LOCALE]),
+            [
+                'locale' => self::LOCALE,
+                'template_id' => $template->id,
+            ],
+        )->assertOk();
+
+        Mail::assertSent(CmsEmailTemplateTestMail::class, function (CmsEmailTemplateTestMail $mail): bool {
+            return str_contains($mail->subjectLine, 'Subject')
+                && str_contains($mail->renderedBody, 'Body');
+        });
+    }
+
+    public function test_test_email_and_mail_health_require_template_view_permission(): void
+    {
+        Mail::fake();
+        $outsider = $this->userWith(['pillars.view']);
+
+        $this->actingAs($outsider)->postJson(
+            route('cms.email-templates.send-test', ['locale' => self::LOCALE]),
+            ['locale' => self::LOCALE, 'subject' => 'Subject', 'body' => 'Body'],
+        )->assertForbidden();
+
+        $this->actingAs($outsider)
+            ->getJson(route('cms.email-templates.mail-health', ['locale' => self::LOCALE]))
+            ->assertForbidden();
+
+        $this->actingAs($outsider)
+            ->postJson(route('cms.email-templates.mail-health.test', ['locale' => self::LOCALE]))
+            ->assertForbidden();
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_mail_health_reports_the_mailer_and_tests_smtp_connectivity(): void
+    {
+        $viewer = $this->userWith(['email_templates.view']);
+
+        config()->set('mail.default', 'array');
+        config()->set('mail.mailers.array', ['transport' => 'array']);
+
+        $this->actingAs($viewer)
+            ->getJson(route('cms.email-templates.mail-health', ['locale' => self::LOCALE]))
+            ->assertOk()
+            ->assertJsonPath('mailer', 'array')
+            ->assertJsonPath('transport', 'array')
+            ->assertJsonPath('deliverable', false)
+            ->assertJsonPath('configured', true)
+            ->assertJsonPath('problem', 'array_mailer');
+
+        $this->actingAs($viewer)
+            ->postJson(route('cms.email-templates.mail-health.test', ['locale' => self::LOCALE]))
+            ->assertOk()
+            ->assertJsonPath('supported', false)
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('message', 'unsupported_transport');
+
+        config()->set('mail.default', 'smtp');
+        config()->set('mail.health_timeout', 1);
+        config()->set('mail.mailers.smtp', [
+            'transport' => 'smtp',
+            'scheme' => null,
+            'host' => '127.0.0.1',
+            'port' => 1,
+            'username' => null,
+            'password' => null,
+            'timeout' => 1,
+        ]);
+
+        $this->actingAs($viewer)
+            ->getJson(route('cms.email-templates.mail-health', ['locale' => self::LOCALE]))
+            ->assertOk()
+            ->assertJsonPath('transport', 'smtp')
+            ->assertJsonPath('host', '127.0.0.1')
+            ->assertJsonPath('port', 1)
+            ->assertJsonPath('deliverable', true)
+            ->assertJsonPath('configured', true);
+
+        $this->actingAs($viewer)
+            ->postJson(route('cms.email-templates.mail-health.test', ['locale' => self::LOCALE]))
+            ->assertOk()
+            ->assertJsonPath('supported', true)
+            ->assertJsonPath('ok', false)
+            ->assertJsonStructure(['supported', 'ok', 'message', 'latency_ms']);
+    }
+
+    public function test_send_test_returns_the_transport_error_without_exposing_secrets(): void
+    {
+        Mail::extend('failing', static function (): TransportInterface {
+            return new class implements TransportInterface
+            {
+                public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+                {
+                    throw new TransportException('Connection could not be established with host "smtp.example.test:587" using password "super-secret".');
+                }
+
+                public function __toString(): string
+                {
+                    return 'failing';
+                }
+            };
+        });
+        Mail::forgetMailers();
+
+        config()->set('mail.default', 'failing');
+        config()->set('mail.mailers.failing', ['transport' => 'failing']);
+        config()->set('mail.mailers.smtp.password', 'super-secret');
+
+        $editor = $this->bootstrapUser();
+
+        $response = $this->actingAs($editor)->postJson(
+            route('cms.email-templates.send-test', ['locale' => self::LOCALE]),
+            ['locale' => self::LOCALE, 'subject' => 'Failure test', 'body' => 'Body'],
+        )->assertStatus(502);
+
+        $this->assertFalse((bool) $response->json('success'));
+        $this->assertStringContainsString('Connection could not be established', (string) $response->json('message'));
+        $this->assertStringNotContainsString('super-secret', (string) $response->json('reason'));
     }
 
     /** @return array<string, mixed> */

@@ -130,5 +130,11 @@ class AppServiceProvider extends ServiceProvider
                 (string) Auth::id().'|'.$request->ip(),
             ));
         });
+
+        RateLimiter::for('email-test', function (Request $request): Limit {
+            return Limit::perMinute(5)->by(Str::transliterate(
+                (string) ($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip(),
+            ));
+        });
     }
 }
