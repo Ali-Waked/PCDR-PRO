@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\MapLayer;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\AccessManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -168,5 +172,29 @@ final class InformationCenterMapLayerTest extends TestCase
         ];
 
         return array_merge($payload, $overrides);
+    }
+
+    /** @param list<string> $keys */
+    private function userWith(array $keys): User
+    {
+        $user = User::factory()->create();
+        $role = Role::query()->create([
+            'key' => 'map-layer-editor-'.$user->id,
+            'name' => 'Map layer editor',
+        ]);
+
+        foreach ($keys as $key) {
+            $definition = (array) config('permissions.'.$key, []);
+            $permission = Permission::query()->firstOrCreate(['key' => $key], [
+                'name' => $definition['label'] ?? $key,
+                'module' => $definition['module'] ?? 'map_layers',
+                'is_protected' => false,
+            ]);
+            $role->permissions()->attach($permission);
+        }
+
+        app(AccessManagementService::class)->syncRoles($user, [$role->getKey()]);
+
+        return $user;
     }
 }

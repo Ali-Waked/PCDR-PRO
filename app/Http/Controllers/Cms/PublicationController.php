@@ -134,7 +134,7 @@ final class PublicationController extends Controller
             ->with('success', 'Publication saved.');
     }
 
-    public function edit(Publication $publication): Response
+    public function edit(string $locale, Publication $publication): Response
     {
         $this->authorizeAction('view');
         $publication->load(['translations', 'cover', 'file']);
@@ -191,7 +191,7 @@ final class PublicationController extends Controller
         ]);
     }
 
-    public function update(Request $request, Publication $publication): RedirectResponse
+    public function update(Request $request, string $locale, Publication $publication): RedirectResponse
     {
         $this->authorizeAction('update');
         $data = $this->validated($request, $publication);
@@ -208,7 +208,7 @@ final class PublicationController extends Controller
             ->with('success', 'Publication updated.');
     }
 
-    public function destroy(Publication $publication): RedirectResponse
+    public function destroy(string $locale, Publication $publication): RedirectResponse
     {
         $this->authorizeAction('delete');
         $publication->delete();
@@ -218,7 +218,7 @@ final class PublicationController extends Controller
             ->with('success', 'Publication deleted.');
     }
 
-    public function status(Request $request, Publication $publication): RedirectResponse
+    public function status(Request $request, string $locale, Publication $publication): RedirectResponse
     {
         $validated = $request->validate([
             'status' => ['required', Rule::in(ContentStatus::values())],

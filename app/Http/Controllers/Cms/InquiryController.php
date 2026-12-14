@@ -150,7 +150,7 @@ final class InquiryController extends Controller
         }
 
         $canViewVolunteerApplications = $this->has('volunteer_applications.view');
-        $volunteerStatuses = VolunteerApplication::STATUSES;
+        $volunteerStatuses = VolunteerApplication::statuses();
         $volunteerCounts = array_fill_keys(array_merge(['total'], $volunteerStatuses), 0);
         if ($canViewVolunteerApplications) {
             $volunteerBase = VolunteerApplication::query()->with('opportunity.translations');
