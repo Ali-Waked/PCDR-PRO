@@ -12,6 +12,7 @@ use App\Services\HomepageService;
 use App\Services\PublicContentService;
 use App\Services\SlugHistoryService;
 use App\Services\SlugService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,6 +98,57 @@ abstract class ManagedContentController extends Controller
     }
 
     /**
+     * Additional validation rules merged into the generic payload rules.
+     *
+     * @return array<string,mixed>
+     */
+    protected function extraRules(Request $request, ?Model $record): array
+    {
+        return [];
+    }
+
+    /**
+     * Hook executed after the record and its translations were persisted.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    protected function afterSave(Model $record, array $data, Request $request): void
+    {
+        // Default: nothing to persist beyond the declared fields.
+    }
+
+    /**
+     * Hook to add module-specific constraints to the listing query.
+     *
+     * @param  Builder<Model>  $query
+     * @return Builder<Model>
+     */
+    protected function applyIndexFilters(Builder $query, Request $request): Builder
+    {
+        return $query;
+    }
+
+    /**
+     * Extra listing filters returned to the page (merged with search/status).
+     *
+     * @return array<string,mixed>
+     */
+    protected function indexFilters(Request $request): array
+    {
+        return [];
+    }
+
+    /**
+     * Extra props passed to the listing page.
+     *
+     * @return array<string,mixed>
+     */
+    protected function indexProps(Request $request): array
+    {
+        return [];
+    }
+
+    /**
      * Prevent public publication when required review metadata is missing.
      *
      * @param  array<string,mixed>  $data
@@ -169,6 +221,8 @@ abstract class ManagedContentController extends Controller
             ->orderBy('display_order')
             ->orderByDesc('id');
 
+        $query = $this->applyIndexFilters($query, $request);
+
         $items = $query
             ->paginate(15)
             ->withQueryString()
@@ -179,16 +233,17 @@ abstract class ManagedContentController extends Controller
             'path' => $this->path,
             'columns' => $this->columns(),
             'items' => $items,
-            'filters' => [
+            'filters' => array_merge([
                 'search' => $search,
                 'status' => $status,
-            ],
+            ], $this->indexFilters($request)),
             'counts' => $counts,
             'statuses' => collect(ContentStatus::cases())->map(fn (ContentStatus $case): array => [
                 'value' => $case->value,
                 'label' => $case->label($locale),
             ])->values()->all(),
             'can' => $this->abilities(),
+            ...$this->indexProps($request),
         ]);
     }
 
@@ -226,6 +281,7 @@ abstract class ManagedContentController extends Controller
         $this->fillMain($record, $data, $request);
         $record->save();
         $this->syncTranslations($record, $data);
+        $this->afterSave($record, $data, $request);
         $this->flushPublicContent();
 
         return redirect()->route($this->routeName.'.index', ['locale' => app()->getLocale()])
@@ -263,6 +319,7 @@ abstract class ManagedContentController extends Controller
         $this->fillMain($model, $data, $request);
         $model->save();
         $this->syncTranslations($model, $data);
+        $this->afterSave($model, $data, $request);
         $this->rememberSlugChanges($model, $oldSlugs, $wasPublished);
         $this->flushPublicContent();
 
@@ -385,6 +442,8 @@ abstract class ManagedContentController extends Controller
                 $rules["translations.{$locale}.{$field['key']}"] = $this->rulesForField($field, $required);
             }
         }
+
+        $rules = array_merge($rules, $this->extraRules($request, $record));
 
         $data = $request->validate($rules);
         $data = $this->afterValidation($request, $data, $record);

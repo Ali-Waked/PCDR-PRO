@@ -7,6 +7,7 @@ import '../css/app.css'
 import '../css/dashboard.css'
 import '../css/selection.css'
 import '../css/phase5.css'
+import '../css/redesign.css'
 
 const reducedMotion = typeof window !== 'undefined'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches

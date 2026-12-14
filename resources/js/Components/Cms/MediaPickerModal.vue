@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useHttp } from '@inertiajs/vue3'
 import UiIcon from '../Dashboard/UiIcon.vue'
 import MediaVisual from './Media/MediaVisual.vue'
+import ModalShell from '../Dashboard/ModalShell.vue'
 import { useI18n } from '../../composables/useI18n'
 
 const props = defineProps({
@@ -145,18 +146,23 @@ function close() {
 </script>
 
 <template>
-    <div v-if="open" class="pc-media-picker" role="dialog" aria-modal="true" :aria-label="labels.title" data-cms-media-picker>
-        <div class="pc-media-picker__backdrop" @click="close"></div>
-        <div class="pc-media-picker__panel">
-            <header class="pc-media-picker__head">
-                <div>
-                    <h2 class="pc-card__title">{{ labels.title }}</h2>
-                    <p class="pc-hint">{{ meta.total }} {{ labels.selected }}</p>
-                </div>
-                <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="labels.cancel" @click="close">
-                    <UiIcon name="close" :size="16" />
-                </button>
-            </header>
+    <ModalShell
+        :open="open"
+        :aria-label="labels.title"
+        backdrop-class="pc-media-picker"
+        panel-class="pc-media-picker__panel"
+        initial-focus="input[type=search]"
+        @close="close"
+    >
+        <header class="pc-media-picker__head">
+            <div>
+                <h2 class="pc-card__title">{{ labels.title }}</h2>
+                <p class="pc-hint">{{ meta.total }} {{ labels.selected }}</p>
+            </div>
+            <button type="button" class="pc-btn pc-btn--ghost pc-btn--sm" :aria-label="labels.cancel" @click="close">
+                <UiIcon name="close" :size="16" />
+            </button>
+        </header>
 
             <div class="pc-media-picker__filters">
                 <input v-model="pickerHttp.q" type="search" :placeholder="labels.search" :aria-label="labels.search">
@@ -225,13 +231,20 @@ function close() {
                     >{{ labels.insert }}</button>
                 </div>
             </footer>
-        </div>
-    </div>
+    </ModalShell>
 </template>
 
 <style scoped>
-.pc-media-picker { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 1rem; }
-.pc-media-picker__backdrop { position: absolute; inset: 0; background: var(--pcdr-id-surface-scrim); }
+.pc-media-picker {
+    position: fixed;
+    inset: 0;
+    z-index: 1400;
+    display: grid;
+    place-items: center;
+    padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+        max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    background: var(--pcdr-id-surface-scrim);
+}
 .pc-media-picker__panel { position: relative; width: min(960px, 100%); max-height: min(86vh, 760px); overflow: auto; background: var(--pcdr-id-surface-modal); border-radius: 18px; box-shadow: var(--pcdr-id-shadow-lg); }
 .pc-media-picker__head, .pc-media-picker__foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; }
 .pc-media-picker__filters { display: flex; gap: .75rem; padding: 0 1.25rem 1rem; }
@@ -243,4 +256,12 @@ function close() {
 .pc-media-picker__item:disabled { opacity: .5; cursor: not-allowed; }
 .pc-media-picker__name { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-media-picker__pages, .pc-media-picker__actions { display: flex; align-items: center; gap: .5rem; }
+@media (max-width: 640px) {
+    .pc-media-picker { padding: 0; }
+    .pc-media-picker__panel { inline-size: 100%; block-size: 100dvh; max-block-size: 100dvh; border-radius: 0; }
+    .pc-media-picker__filters { flex-wrap: wrap; }
+    .pc-media-picker__foot { flex-wrap: wrap; align-items: stretch; }
+    .pc-media-picker__head { padding-block-start: calc(1rem + env(safe-area-inset-top, 0px)); }
+    .pc-media-picker__foot { padding-block-end: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+}
 </style>

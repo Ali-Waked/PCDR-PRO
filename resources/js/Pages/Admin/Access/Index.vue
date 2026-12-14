@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '../../../Layouts/AppLayout.vue'
 import Card from '../../../Components/Ui/Card.vue'
@@ -12,6 +12,7 @@ import MultiSelect from '../../../Components/Selection/MultiSelect.vue'
 import StatusBadge from '../../../Components/Dashboard/StatusBadge.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
+import ModalShell from '../../../Components/Dashboard/ModalShell.vue'
 import { useLocale } from '../../../Composables/useLocale'
 import { usePermission } from '../../../Composables/usePermission'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
@@ -40,10 +41,8 @@ const activeTab = ref('roles')
 const roleSearch = ref('')
 const permissionSearch = ref('')
 const drawerOpen = ref(false)
-const drawerRef = ref(null)
 const editingRole = ref(null)
 const expandedRoleId = ref(null)
-let previousFocus = null
 
 const details = useForm({
     key: '',
@@ -217,63 +216,8 @@ function openFromQuery() {
     }
 }
 
-function onDrawerKeydown(event) {
-    if (!drawerOpen.value) {
-        return
-    }
-
-    if (event.key === 'Escape') {
-        event.preventDefault()
-        closeDrawer()
-        return
-    }
-
-    if (event.key !== 'Tab' || !drawerRef.value) {
-        return
-    }
-
-    const focusables = [...drawerRef.value.querySelectorAll(
-        'button:not([disabled]),input:not([disabled]),[href],[tabindex]:not([tabindex="-1"])',
-    )]
-
-    if (!focusables.length) {
-        return
-    }
-
-    const first = focusables[0]
-    const last = focusables[focusables.length - 1]
-
-    if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-    }
-}
-
 onMounted(() => {
     openFromQuery()
-})
-
-watch(drawerOpen, (open) => {
-    if (open) {
-        previousFocus = document.activeElement
-        document.addEventListener('keydown', onDrawerKeydown)
-        document.body.style.overflow = 'hidden'
-        nextTick(() => drawerRef.value?.querySelector('input,button')?.focus?.())
-        return
-    }
-
-    document.removeEventListener('keydown', onDrawerKeydown)
-    document.body.style.overflow = ''
-    previousFocus?.focus?.()
-    previousFocus = null
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('keydown', onDrawerKeydown)
-    document.body.style.overflow = ''
 })
 </script>
 
@@ -498,16 +442,15 @@ onBeforeUnmount(() => {
             <EmptyState v-if="!filteredCatalog.length" :title="t('access_page.no_permissions')" icon="lock" />
         </Card>
 
-        <div v-if="drawerOpen" class="pc-modal-backdrop" @click.self="closeDrawer">
-            <div
-                ref="drawerRef"
-                class="pc-modal pc-modal--wide pc-access-drawer"
-                role="dialog"
-                aria-modal="true"
-                :aria-label="editingRole ? t('access_page.edit') : t('access_page.create')"
-                tabindex="-1"
-                data-testid="role-drawer"
-            >
+        <ModalShell
+            :open="drawerOpen"
+            :aria-label="editingRole ? t('access_page.edit') : t('access_page.create')"
+            panel-class="pc-modal pc-modal--wide pc-access-drawer"
+            initial-focus="input:not([type=hidden]),button"
+            :busy="details.processing"
+            data-testid="role-drawer"
+            @close="closeDrawer"
+        >
                 <div class="pc-modal__head">
                     <div>
                         <h2 class="pc-modal__title">{{ editingRole ? t('access_page.edit') : t('access_page.create') }}</h2>
@@ -518,7 +461,7 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
 
-                <form class="pc-access-drawer__form" @submit.prevent="saveRole">
+                <form class="pc-access-drawer__form pc-modal__form" @submit.prevent="saveRole">
                     <div class="pc-modal__body">
                         <div class="pc-form-grid pc-form-grid--2">
                             <TextField
@@ -596,8 +539,7 @@ onBeforeUnmount(() => {
                         </Button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </ModalShell>
     </div>
 </template>
 

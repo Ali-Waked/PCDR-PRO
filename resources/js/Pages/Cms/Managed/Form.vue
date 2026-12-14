@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import FormSection from '../../../Components/Dashboard/FormSection.vue'
@@ -83,6 +83,61 @@ const slugErrors = computed(() => {
 
 const isPublished = computed(() => form.status === 'published')
 const jsonPlaceholder = '{"type":"FeatureCollection","features":[]}'
+const activeLocale = ref(locale.value === 'en' ? 'en' : (props.locales.find((code) => code === 'ar') ?? props.locales[0] ?? 'ar'))
+
+const sectionDefinitions = {
+  details: {
+    label: { ar: 'التصنيف والبيانات الأساسية', en: 'Category and basic details' },
+    hint: { ar: 'اختر التصنيف وأكمل الحقول الأساسية.', en: 'Choose the category and complete the basic fields.' },
+  },
+  logistics: {
+    label: { ar: 'الجدول والموقع', en: 'Schedule and location' },
+    hint: { ar: 'الموقع والالتزام الزمني والموعد النهائي وعدد المقاعد.', en: 'Location, commitment, deadline, and available slots.' },
+  },
+  measurement: {
+    label: { ar: 'قياس المؤشر', en: 'Indicator measurement' },
+    hint: { ar: 'القيمة والوحدة والفترة والنطاق الجغرافي وتاريخ القياس.', en: 'Value, unit, period, geographic scope, and as-of date.' },
+  },
+  source: {
+    label: { ar: 'المصدر والتحقق', en: 'Source and verification' },
+    hint: { ar: 'أضف اسم المصدر ورابطه لدعم موثوقية البيانات.', en: 'Add the source name and link to support data credibility.' },
+  },
+  publishing: {
+    label: { ar: 'النشر والإعدادات', en: 'Publishing and settings' },
+    hint: { ar: 'الحالة والترتيب والظهور العام.', en: 'Status, order, and public visibility.' },
+  },
+  record: {
+    label: { ar: 'بيانات السجل', en: 'Record details' },
+    hint: { ar: 'أكمل الحقول الأساسية ثم احفظ.', en: 'Complete the main fields, then save.' },
+  },
+}
+
+const sectionRank = ['details', 'logistics', 'measurement', 'source', 'publishing', 'record']
+
+const fieldGroups = computed(() => {
+  const groups = new Map()
+  for (const field of props.fields) {
+    const key = field.section || 'record'
+    if (!groups.has(key)) {
+      groups.set(key, [])
+    }
+    groups.get(key).push(field)
+  }
+
+  return [...groups.entries()]
+    .sort((a, b) => sectionRank.indexOf(a[0]) - sectionRank.indexOf(b[0]))
+    .map(([key, fields]) => ({ key, fields }))
+})
+
+function sectionTitle(key) {
+  const definition = sectionDefinitions[key] || sectionDefinitions.record
+  return definition.label[locale.value] || definition.label.ar
+}
+
+function sectionHint(key) {
+  const definition = sectionDefinitions[key] || sectionDefinitions.record
+  return definition.hint[locale.value] || definition.hint.ar
+}
 
 function fieldLabel(field) {
   return field?.label?.[locale.value] || field?.label?.ar || field?.key
@@ -190,16 +245,24 @@ function submit() {
     <div class="pc-stack pcdr-enter">
 
       <form class="pc-stack" @submit.prevent="submit">
-        <div v-if="errorMessages.length" class="pc-alert pc-alert--danger" role="alert" aria-live="assertive">
-          <p class="pc-alert__title">{{ tr('يرجى مراجعة الحقول المطلوبة.', 'Please review the required fields.') }}</p>
-          <ul style="margin: 8px 0 0; padding-inline-start: 18px;">
-            <li v-for="(msg, idx) in errorMessages" :key="idx">{{ msg }}</li>
-          </ul>
+        <div v-if="errorMessages.length" class="pc-info-alert" role="alert" aria-live="assertive">
+          <UiIcon name="alert" :size="17" />
+          <div>
+            <strong>{{ tr('يرجى مراجعة الحقول المطلوبة.', 'Please review the required fields.') }}</strong>
+            <ul style="margin: 8px 0 0; padding-inline-start: 18px;">
+              <li v-for="(msg, idx) in errorMessages" :key="idx">{{ msg }}</li>
+            </ul>
+          </div>
         </div>
 
-        <FormSection :title="tr('بيانات السجل', 'Record details')" :description="tr('أكمل الحقول الأساسية ثم احفظ.', 'Complete the main fields, then save.')">
+        <FormSection
+          v-for="group in fieldGroups"
+          :key="group.key"
+          :title="sectionTitle(group.key)"
+          :hint="sectionHint(group.key)"
+        >
           <div class="pc-form-grid pc-form-grid--2">
-            <template v-for="field in fields" :key="field.key">
+            <template v-for="field in group.fields" :key="field.key">
               <div v-if="field.type === 'checkbox'" class="pc-field">
                 <FormToggleRow
                   :model-value="Boolean(form[field.key])"
@@ -235,7 +298,7 @@ function submit() {
                   :rows="field.type === 'json' ? 10 : 4"
                   :dir="field.type === 'json' ? 'ltr' : undefined"
                   :spellcheck="field.type === 'json' ? 'false' : undefined"
-                  :placeholder="field.type === 'json' ? '{&quot;type&quot;:&quot;FeatureCollection&quot;,&quot;features&quot;:[]}' : ''" 
+                  :placeholder="field.type === 'json' ? '{&quot;type&quot;:&quot;FeatureCollection&quot;,&quot;features&quot;:[]}' : ''"
                 />
                 <div v-if="field.type === 'json' && field.key === 'geojson'" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-top:.5rem;">
                   <label class="pc-btn pc-btn--secondary" style="cursor:pointer;">
@@ -273,7 +336,7 @@ function submit() {
             </template>
           </div>
 
-          <p v-if="isPublished" class="pc-field__hint" style="margin-top: 12px;">
+          <p v-if="group.key === 'publishing' && isPublished" class="pc-field__hint" style="margin-top: 12px;">
             {{ tr('سيظهر هذا السجل للعامة فقط إذا كان محدداً كعام. تأكد من اعتماد المحتوى قبل النشر.', 'This record appears publicly only when marked public. Confirm the content is approved before publishing.') }}
           </p>
         </FormSection>
@@ -281,7 +344,7 @@ function submit() {
         <FormSection
           v-if="hasPublicSlug"
           :title="tr('الرابط العام', 'Public URL')"
-          :description="tr('يُستخدم الرابط في صفحات الموقع العامة. يتم إنشاؤه تلقائياً من العنوان ويمكن تخصيصه.', 'Used by the public site pages. It is generated from the title and can be customized.')"
+          :hint="tr('يُستخدم الرابط في صفحات الموقع العامة. يتم إنشاؤه تلقائياً من العنوان ويمكن تخصيصه.', 'Used by the public site pages. It is generated from the title and can be customized.')"
         >
           <PublicUrlField
             v-model="sharedSlug"
@@ -295,12 +358,32 @@ function submit() {
         </FormSection>
 
         <FormSection
-          v-for="code in locales"
-          :key="code"
-          :title="code === 'ar' ? tr('المحتوى العربي', 'Arabic content') : tr('المحتوى الإنجليزي', 'English content')"
-          :description="code === 'ar' ? tr('أدخل النص العربي.', 'Enter Arabic content.') : tr('أدخل النص الإنجليزي.', 'Enter English content.')"
+          :title="tr('المحتوى', 'Content')"
+          :hint="tr('أكمل المحتوى بكل لغة متاحة. استخدم التبويبات للتنقل بين اللغات.', 'Complete the content for each available locale. Use the tabs to switch languages.')"
         >
-          <div class="pc-stack">
+          <template #actions>
+            <div class="pc-lang-tabs" role="tablist">
+              <button
+                v-for="code in locales"
+                :key="code"
+                type="button"
+                role="tab"
+                class="pc-lang-tab"
+                :class="{ 'is-active': activeLocale === code }"
+                :aria-selected="activeLocale === code"
+                @click="activeLocale = code"
+              >
+                {{ code === 'ar' ? tr('العربية', 'Arabic') : tr('الإنجليزية', 'English') }}
+              </button>
+            </div>
+          </template>
+
+          <div
+            v-for="code in locales"
+            v-show="activeLocale === code"
+            :key="code"
+            class="pc-stack"
+          >
             <label class="pc-field">
               <span class="pc-field__label">
                 {{ fieldLabel(translationFields[0]) }}
@@ -335,7 +418,7 @@ function submit() {
           </div>
         </FormSection>
 
-        <div class="pc-form-actions">
+        <div class="pc-form-actions pc-form-layout__actions">
           <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing">
             {{ form.processing ? tr('جارٍ الحفظ...', 'Saving...') : tr('حفظ', 'Save') }}
           </button>

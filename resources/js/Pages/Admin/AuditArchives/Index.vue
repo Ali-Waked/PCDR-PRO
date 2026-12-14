@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { Head, Link, router, useHttp } from '@inertiajs/vue3'
 import AppLayout from '../../../Layouts/AppLayout.vue'
 import Card from '../../../Components/Ui/Card.vue'
@@ -7,6 +7,7 @@ import Button from '../../../Components/Ui/Button.vue'
 import Pagination from '../../../Components/Ui/Pagination.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
 import MetricCard from '../../../Components/Dashboard/MetricCard.vue'
+import ModalShell from '../../../Components/Dashboard/ModalShell.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import StatusSelect from '../../../Components/Selection/StatusSelect.vue'
 import { statusTone } from '../../../Support/selectionStatuses'
@@ -69,9 +70,6 @@ const detailsError = ref('')
 const details = ref(null)
 const helpOpen = ref(false)
 const selected = ref(null)
-const dialogRef = ref(null)
-const helpDialogRef = ref(null)
-const actionDialogRef = ref(null)
 const detailsHttp = useHttp({})
 
 const sortableColumns = ['period', 'created', 'status', 'records', 'size']
@@ -302,8 +300,6 @@ function openAction(type, archive, toStatus = '') {
     action.reason = ''
     action.toStatus = toStatus
     action.open = true
-
-    nextTick(() => actionDialogRef.value?.focus())
 }
 
 function closeAction() {
@@ -400,8 +396,6 @@ async function openDetails(archive) {
         const payload = await detailsHttp.get(localePath(`/admin/audit-archives/${archive.id}`))
         details.value = payload.archive
         transitions.value = payload.transitions ?? []
-        await nextTick()
-        dialogRef.value?.focus()
     } catch {
         detailsError.value = t('audit_archives_page.no_details')
     } finally {
@@ -419,38 +413,20 @@ function closeDetails() {
 
 function openHelp() {
     helpOpen.value = true
-    nextTick(() => helpDialogRef.value?.focus())
 }
-
-function handleKeydown(event) {
-    if (event.key !== 'Escape') {
-        return
-    }
-
-    if (helpOpen.value) {
-        helpOpen.value = false
-    } else if (action.open) {
-        closeAction()
-    } else if (detailsOpen.value) {
-        closeDetails()
-    }
-}
-
-onMounted(() => window.addEventListener('keydown', handleKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 </script>
 
 <template>
     <div class="pc-stack pc-audit-page pcdr-enter">
         <Head :title="t('audit_archives_page.title')" />
 
-        <header class="pc-page-head">
-            <div class="pc-page-head__copy">
+        <section class="pc-audit-hero">
+            <div>
                 <span class="pc-audit-eyebrow">{{ t('audit_archives_page.append_only_note') }}</span>
-                <h1>{{ t('audit_archives_page.title') }}</h1>
-                <p>{{ t('audit_archives_page.subtitle') }}</p>
+                <h1 class="pc-audit-hero__title">{{ t('audit_archives_page.title') }}</h1>
+                <p class="pc-audit-hero__text">{{ t('audit_archives_page.subtitle') }}</p>
             </div>
-            <div class="pc-page-actions pc-audit-actions">
+            <div class="pc-audit-hero__actions">
                 <Button variant="secondary" @click="openHelp">
                     <UiIcon name="book" :size="16" />
                     {{ t('audit_archives_page.help_button') }}
@@ -460,26 +436,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
                     {{ t('audit_archives_page.refresh') }}
                 </Button>
                 <Link :href="localePath('/admin/audit-logs')" class="pc-btn pc-btn--secondary">
+                    <UiIcon name="history" :size="16" />
                     {{ t('audit_page.title') }}
                 </Link>
             </div>
-        </header>
+        </section>
 
-        <div class="pc-workflow-alert pc-workflow-alert--info" role="note">
-            <div class="pc-workflow-alert__body">
-                <span class="pc-workflow-alert__icon" aria-hidden="true">
-                    <UiIcon name="info" :size="18" />
-                </span>
-                <div class="pc-workflow-alert__copy">
-                    <strong class="pc-workflow-alert__title">{{ t('audit_archives_page.info_title') }}</strong>
-                    <p class="pc-workflow-alert__message">{{ t('audit_archives_page.info_message') }}</p>
-                </div>
+        <div class="pc-info-alert pc-workflow-alert--info" role="note">
+            <UiIcon name="info" :size="18" />
+            <div>
+                <strong>{{ t('audit_archives_page.info_title') }}</strong>
+                <p>{{ t('audit_archives_page.info_message') }}</p>
             </div>
-            <div class="pc-workflow-alert__actions">
-                <Button variant="secondary" @click="openHelp">
-                    {{ t('audit_archives_page.help_button') }}
-                </Button>
-            </div>
+            <Button variant="secondary" @click="openHelp">
+                {{ t('audit_archives_page.help_button') }}
+            </Button>
         </div>
 
         <Card v-if="can.manage">
@@ -839,161 +810,193 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
             </Card>
         </div>
 
-        <div v-if="detailsOpen" class="pc-modal-backdrop" @click.self="closeDetails">
-            <div ref="dialogRef" class="pc-modal pc-audit-dialog" role="dialog" aria-modal="true" tabindex="-1" :aria-label="t('audit_archives_page.view_details')">
-                <header class="pc-modal__head">
-                    <div>
-                        <h2 class="pc-modal__title">{{ details?.period_key ?? selected?.period_key }}</h2>
-                        <p class="pc-audit-secondary">{{ details?.name ?? selected?.name }}</p>
-                    </div>
-                    <button type="button" class="pc-btn pc-btn--ghost" @click="closeDetails">{{ t('audit_archives_page.close') }}</button>
-                </header>
+        <ModalShell
+            :open="detailsOpen"
+            :aria-label="t('audit_archives_page.view_details')"
+            panel-class="pc-modal pc-audit-dialog"
+            initial-focus=".pc-modal__head .pc-icon-button"
+            @close="closeDetails"
+        >
+            <header class="pc-modal__head">
+                <div>
+                    <h2 class="pc-modal__title">{{ details?.period_key ?? selected?.period_key }}</h2>
+                    <p class="pc-audit-secondary">{{ details?.name ?? selected?.name }}</p>
+                </div>
+                <button
+                    type="button"
+                    class="pc-icon-button"
+                    :aria-label="t('audit_archives_page.close')"
+                    @click="closeDetails"
+                >
+                    <UiIcon name="close" :size="16" />
+                </button>
+            </header>
 
+            <div class="pc-modal__body pc-audit-detail">
+                <p v-if="detailsLoading" class="pc-audit-note">{{ t('audit_page.loading') }}</p>
+                <p v-else-if="detailsError" class="pc-audit-note pc-audit-note--error">{{ detailsError }}</p>
+
+                <template v-if="details">
+                    <dl class="pc-audit-detail-grid">
+                        <div>
+                            <dt>{{ t('audit_archives_page.status') }}</dt>
+                            <dd>{{ statusLabel(details.status) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.source') }}</dt>
+                            <dd>{{ sourceLabel(details.source) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.records') }}</dt>
+                            <dd>{{ details.record_count }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.size') }}</dt>
+                            <dd>{{ formatBytes(details.file_size) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.attempts') }}</dt>
+                            <dd>{{ details.attempts }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.period_start') }}</dt>
+                            <dd>{{ formatDate(details.period_start) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.period_end_inclusive') }}</dt>
+                            <dd>{{ formatDate(details.period_end_inclusive) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.cutoff_at') }}</dt>
+                            <dd>{{ formatDate(details.cutoff_at) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.queued_at') }}</dt>
+                            <dd>{{ formatDate(details.queued_at) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.started_at') }}</dt>
+                            <dd>{{ formatDate(details.started_at) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.finished_at') }}</dt>
+                            <dd>{{ formatDate(details.finished_at) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.failed_at') }}</dt>
+                            <dd>{{ formatDate(details.failed_at) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.initiated_by') }}</dt>
+                            <dd>{{ details.initiated_by ?? '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('audit_archives_page.schema_version') }}</dt>
+                            <dd>{{ details.manifest?.schema_version ?? details.schema_version ?? '—' }}</dd>
+                        </div>
+                    </dl>
+
+                    <p v-if="details.error" class="pc-audit-note pc-audit-note--error">{{ details.error }}</p>
+
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.transitions') }}</h3>
+                    <ul v-if="transitions.length" class="pc-audit-transition-list">
+                        <li v-for="transition in transitions" :key="transition.id">
+                            <span>{{ formatDate(transition.created_at) }}</span>
+                            <span class="pc-badge pc-badge--small">{{ statusLabel(transition.from_status) }} → {{ statusLabel(transition.to_status) }}</span>
+                            <span>{{ transition.actor }}</span>
+                            <span v-if="transition.reason" dir="auto">{{ transition.reason }}</span>
+                        </li>
+                    </ul>
+                    <p v-else class="pc-audit-note">{{ t('audit_archives_page.no_transitions') }}</p>
+
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.checksums') }}</h3>
+                    <pre class="pc-audit-pre" dir="auto">{{ pretty(details.checksums) }}</pre>
+
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.manifest') }}</h3>
+                    <pre class="pc-audit-pre" dir="auto">{{ pretty(details.manifest) }}</pre>
+                </template>
+            </div>
+        </ModalShell>
+
+        <ModalShell
+            :open="action.open"
+            :aria-label="actionTitle"
+            panel-class="pc-modal pc-audit-dialog"
+            initial-focus="input:not([type=hidden]),textarea"
+            @close="closeAction"
+        >
+            <form class="pc-modal__form" @submit.prevent="submitAction">
+                <header class="pc-modal__head">
+                    <h2 class="pc-modal__title">{{ actionTitle }}</h2>
+                    <button
+                        type="button"
+                        class="pc-icon-button"
+                        :aria-label="t('audit_archives_page.cancel')"
+                        @click="closeAction"
+                    >
+                        <UiIcon name="close" :size="16" />
+                    </button>
+                </header>
                 <div class="pc-modal__body">
-                    <p v-if="detailsLoading" class="pc-audit-note">{{ t('audit_page.loading') }}</p>
-                    <p v-else-if="detailsError" class="pc-audit-note pc-audit-note--error">{{ detailsError }}</p>
+                    <p class="pc-audit-note">{{ actionMessage }}</p>
+                    <p class="pc-audit-secondary">{{ action.archive?.period_key }} · {{ action.archive?.name }}</p>
 
-                    <template v-if="details">
-                        <dl class="pc-audit-detail-grid">
-                            <div>
-                                <dt>{{ t('audit_archives_page.status') }}</dt>
-                                <dd>{{ statusLabel(details.status) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.source') }}</dt>
-                                <dd>{{ sourceLabel(details.source) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.records') }}</dt>
-                                <dd>{{ details.record_count }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.size') }}</dt>
-                                <dd>{{ formatBytes(details.file_size) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.attempts') }}</dt>
-                                <dd>{{ details.attempts }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.period_start') }}</dt>
-                                <dd>{{ formatDate(details.period_start) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.period_end_inclusive') }}</dt>
-                                <dd>{{ formatDate(details.period_end_inclusive) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.cutoff_at') }}</dt>
-                                <dd>{{ formatDate(details.cutoff_at) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.queued_at') }}</dt>
-                                <dd>{{ formatDate(details.queued_at) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.started_at') }}</dt>
-                                <dd>{{ formatDate(details.started_at) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.finished_at') }}</dt>
-                                <dd>{{ formatDate(details.finished_at) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.failed_at') }}</dt>
-                                <dd>{{ formatDate(details.failed_at) }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.initiated_by') }}</dt>
-                                <dd>{{ details.initiated_by ?? '—' }}</dd>
-                            </div>
-                            <div>
-                                <dt>{{ t('audit_archives_page.schema_version') }}</dt>
-                                <dd>{{ details.manifest?.schema_version ?? details.schema_version ?? '—' }}</dd>
-                            </div>
-                        </dl>
-
-                        <p v-if="details.error" class="pc-audit-note pc-audit-note--error">{{ details.error }}</p>
-
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.transitions') }}</h3>
-                        <ul v-if="transitions.length" class="pc-audit-transition-list">
-                            <li v-for="transition in transitions" :key="transition.id">
-                                <span>{{ formatDate(transition.created_at) }}</span>
-                                <span class="pc-badge pc-badge--small">{{ statusLabel(transition.from_status) }} → {{ statusLabel(transition.to_status) }}</span>
-                                <span>{{ transition.actor }}</span>
-                                <span v-if="transition.reason" dir="auto">{{ transition.reason }}</span>
-                            </li>
-                        </ul>
-                        <p v-else class="pc-audit-note">{{ t('audit_archives_page.no_transitions') }}</p>
-
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.checksums') }}</h3>
-                        <pre class="pc-audit-pre" dir="auto">{{ pretty(details.checksums) }}</pre>
-
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.manifest') }}</h3>
-                        <pre class="pc-audit-pre" dir="auto">{{ pretty(details.manifest) }}</pre>
-                    </template>
+                    <label v-if="action.type === 'edit'" class="pc-field">
+                        <span class="pcdr-label">{{ t('audit_archives_page.name') }}</span>
+                        <input v-model="action.name" class="pcdr-input" type="text" maxlength="120" required>
+                    </label>
+                    <label v-if="actionRequiresReason" class="pc-field">
+                        <span class="pcdr-label">{{ t('audit_archives_page.reason') }}</span>
+                        <input v-model="action.reason" class="pcdr-input" type="text" maxlength="500" required>
+                    </label>
                 </div>
-            </div>
-        </div>
+                <footer class="pc-modal__foot pc-audit-filter-actions">
+                    <Button type="button" variant="ghost" @click="closeAction">{{ t('audit_archives_page.cancel') }}</Button>
+                    <Button type="submit" variant="primary">{{ t('audit_archives_page.confirm_action') }}</Button>
+                </footer>
+            </form>
+        </ModalShell>
 
-        <div v-if="action.open" class="pc-modal-backdrop" @click.self="closeAction">
-            <div ref="actionDialogRef" class="pc-modal pc-audit-dialog" role="dialog" aria-modal="true" tabindex="-1" :aria-label="actionTitle">
-                <form @submit.prevent="submitAction">
-                    <header class="pc-modal__head">
-                        <h2 class="pc-modal__title">{{ actionTitle }}</h2>
-                        <button type="button" class="pc-btn pc-btn--ghost" @click="closeAction">{{ t('audit_archives_page.cancel') }}</button>
-                    </header>
-                    <div class="pc-modal__body">
-                        <p class="pc-audit-note">{{ actionMessage }}</p>
-                        <p class="pc-audit-secondary">{{ action.archive?.period_key }} · {{ action.archive?.name }}</p>
-
-                        <label v-if="action.type === 'edit'" class="pc-field">
-                            <span class="pcdr-label">{{ t('audit_archives_page.name') }}</span>
-                            <input v-model="action.name" class="pcdr-input" type="text" maxlength="120" required>
-                        </label>
-                        <label v-if="actionRequiresReason" class="pc-field">
-                            <span class="pcdr-label">{{ t('audit_archives_page.reason') }}</span>
-                            <input v-model="action.reason" class="pcdr-input" type="text" maxlength="500" required>
-                        </label>
-                    </div>
-                    <footer class="pc-modal__foot pc-audit-filter-actions">
-                        <Button type="button" variant="ghost" @click="closeAction">{{ t('audit_archives_page.cancel') }}</Button>
-                        <Button type="submit" variant="primary">{{ t('audit_archives_page.confirm_action') }}</Button>
-                    </footer>
-                </form>
+        <ModalShell
+            :open="helpOpen"
+            :aria-label="t('audit_archives_page.help_title')"
+            panel-class="pc-modal pc-audit-dialog"
+            @close="helpOpen = false"
+        >
+            <header class="pc-modal__head">
+                <h2 class="pc-modal__title">{{ t('audit_archives_page.help_title') }}</h2>
+                <button
+                    type="button"
+                    class="pc-icon-button"
+                    :aria-label="t('audit_archives_page.help_close')"
+                    @click="helpOpen = false"
+                >
+                    <UiIcon name="close" :size="16" />
+                </button>
+            </header>
+            <div class="pc-modal__body pc-audit-help">
+                <p>{{ t('audit_archives_page.help_intro') }}</p>
+                <section>
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.info_title') }}</h3>
+                    <p>{{ t('audit_archives_page.info_message') }}</p>
+                </section>
+                <section>
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.status') }}</h3>
+                    <p>{{ t('audit_archives_page.help_lifecycle') }}</p>
+                </section>
+                <section>
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.filters') }}</h3>
+                    <p>{{ t('audit_archives_page.help_filters') }}</p>
+                </section>
+                <section>
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.queued_at') }}</h3>
+                    <p>{{ t('audit_archives_page.help_queue') }}</p>
+                </section>
+                <section>
+                    <h3 class="pc-audit-section-title">{{ t('audit_archives_page.download') }}</h3>
+                    <p>{{ t('audit_archives_page.help_download') }}</p>
+                </section>
             </div>
-        </div>
-
-        <div v-if="helpOpen" class="pc-modal-backdrop" @click.self="helpOpen = false">
-            <div ref="helpDialogRef" class="pc-modal pc-audit-dialog" role="dialog" aria-modal="true" tabindex="-1" :aria-label="t('audit_archives_page.help_title')">
-                <header class="pc-modal__head">
-                    <h2 class="pc-modal__title">{{ t('audit_archives_page.help_title') }}</h2>
-                    <button type="button" class="pc-btn pc-btn--ghost" @click="helpOpen = false">{{ t('audit_archives_page.help_close') }}</button>
-                </header>
-                <div class="pc-modal__body pc-audit-help">
-                    <p>{{ t('audit_archives_page.help_intro') }}</p>
-                    <section>
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.info_title') }}</h3>
-                        <p>{{ t('audit_archives_page.info_message') }}</p>
-                    </section>
-                    <section>
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.status') }}</h3>
-                        <p>{{ t('audit_archives_page.help_lifecycle') }}</p>
-                    </section>
-                    <section>
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.filters') }}</h3>
-                        <p>{{ t('audit_archives_page.help_filters') }}</p>
-                    </section>
-                    <section>
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.queued_at') }}</h3>
-                        <p>{{ t('audit_archives_page.help_queue') }}</p>
-                    </section>
-                    <section>
-                        <h3 class="pc-audit-section-title">{{ t('audit_archives_page.download') }}</h3>
-                        <p>{{ t('audit_archives_page.help_download') }}</p>
-                    </section>
-                </div>
-            </div>
-        </div>
+        </ModalShell>
     </div>
 </template>

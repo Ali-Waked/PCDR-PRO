@@ -1,11 +1,12 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import CmsPagination from '../../../Components/Dashboard/CmsPagination.vue'
 import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
 import DataTable from '../../../Components/Dashboard/DataTable.vue'
 import EmptyState from '../../../Components/Dashboard/EmptyState.vue'
+import ModalShell from '../../../Components/Dashboard/ModalShell.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import IconInput from '../../../Components/Ui/IconInput.vue'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
@@ -180,15 +181,6 @@ watch(() => props.editing, (value) => {
     formOpen.value = value !== null
 }, { immediate: true })
 
-watch(formOpen, (open) => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    if (open) {
-        window.requestAnimationFrame(() => {
-            document.querySelector('[data-partner-dialog] input, [data-partner-dialog] select, [data-partner-dialog] textarea, [data-partner-dialog] button')?.focus?.()
-        })
-    }
-})
-
 watch(() => props.filters, (filters) => {
     searchTerm.value = filters?.search ?? ''
     statusFilter.value = filters?.status ?? 'all'
@@ -356,13 +348,6 @@ function openCategoryCreate() {
     formOpen.value = true
 }
 
-function onFormKeydown(event) {
-    if (event.key === 'Escape' && formOpen.value) {
-        event.preventDefault()
-        closeForm()
-    }
-}
-
 function submitForm() {
     const url = isCategories.value
         ? (isEditing.value
@@ -484,15 +469,9 @@ function requestDelete(row) {
     })
 }
 
-onMounted(() => {
-    window.addEventListener('keydown', onFormKeydown)
-})
-
 onBeforeUnmount(() => {
     window.clearTimeout(debounceTimer)
     releaseLogoPreview()
-    window.removeEventListener('keydown', onFormKeydown)
-    document.body.style.overflow = ''
 })
 </script>
 
@@ -874,10 +853,15 @@ onBeforeUnmount(() => {
                 />
             </section>
 
-            <div v-if="formOpen" class="pc-dialog" role="dialog" aria-modal="true" :aria-labelledby="isCategories ? 'pdd-category-form-title' : 'pdd-partner-form-title'" data-partner-dialog>
-                <div class="pc-dialog__backdrop" @click="closeForm()" />
-            <section class="pc-card pdd-form pc-dialog__panel" :aria-label="isCategories ? t('ui.partner_directory.edit_category') : t('ui.partner_directory.edit_partner')">
-                <div class="pc-card__head">
+            <ModalShell
+                :open="formOpen"
+                :labelledby="isCategories ? 'pdd-category-form-title' : 'pdd-partner-form-title'"
+                panel-class="pc-modal pc-modal--wide pdd-form"
+                initial-focus="input:not([type=hidden]),select,textarea,button"
+                data-partner-dialog
+                @close="closeForm()"
+            >
+                <div class="pc-modal__head">
                     <div>
                         <h2 :id="isCategories ? 'pdd-category-form-title' : 'pdd-partner-form-title'" class="pc-card__title">
                             {{ isCategories ? t('ui.partner_directory.edit_category') : t('ui.partner_directory.edit_partner') }}
@@ -890,7 +874,8 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
 
-                <form class="pdd-form__body" @submit.prevent="submitForm">
+                <form class="pc-modal__form" @submit.prevent="submitForm">
+                    <div class="pc-modal__body pdd-form__body">
                     <template v-if="!isCategories">
                         <div class="pdd-form__grid">
                             <label class="pc-field">
@@ -1042,7 +1027,9 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <div class="pdd-form__footer">
+                    </div>
+
+                    <div class="pc-modal__foot pdd-form__footer">
                         <button class="pc-btn pc-btn--primary pc-btn--sm" type="submit" :disabled="form.processing">
                             <span v-if="form.processing" class="pc-btn__spinner" aria-hidden="true" />
                             {{ form.processing ? t('ui.partner_directory.saving') : t('cms_save') }}
@@ -1052,18 +1039,13 @@ onBeforeUnmount(() => {
                         </button>
                     </div>
                 </form>
-            </section>
-            </div>
+            </ModalShell>
         </div>
     </CmsDashboardLayout>
 </template>
 
 <style scoped>
-.pc-dialog { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; }
-.pc-dialog__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
-.pc-dialog__panel { position: relative; width: min(100%, 980px); max-height: calc(100dvh - 32px); overflow: auto; margin: 0; }
-@media (max-width: 760px) {
-    .pc-dialog { padding: 8px; }
-    .pc-dialog__panel { max-height: calc(100dvh - 16px); }
+.pdd-form__footer .pc-btn__spinner {
+    margin-inline-end: 6px;
 }
 </style>

@@ -1,8 +1,10 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
+import FormSection from '../../../Components/Dashboard/FormSection.vue'
 import PublicUrlField from '../../../Components/Cms/PublicUrlField.vue'
+import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
@@ -19,6 +21,7 @@ const isAr = computed(() => locale.value === 'ar')
 const t = (ar, en) => (isAr.value ? ar : en)
 const isEdit = computed(() => !!props.record?.id)
 const isPublished = computed(() => form.status === 'published')
+const activeLocale = ref(locale.value === 'en' ? 'en' : 'ar')
 
 function translation(code) {
     return {
@@ -85,54 +88,66 @@ function submit() {
 </script>
 
 <template>
-    <CmsDashboardLayout :title="pageTitle || t('برنامج','Program')">
+    <CmsDashboardLayout :title="pageTitle || t('برنامج', 'Program')">
         <div class="pc-stack">
-            <section class="pc-card">
-                <header class="pc-card__head">
-                    <h2 class="pc-card__title">{{ isEdit ? t('تعديل برنامج','Edit program') : t('إضافة برنامج','Add program') }}</h2>
-                    <Link class="pc-btn pc-btn--secondary" :href="localPath('cms/programs')">{{ t('رجوع','Back') }}</Link>
-                </header>
+            <header class="pc-page-head">
+                <div class="pc-page-head__copy">
+                    <span class="pc-eyebrow">{{ t('البرامج', 'Programs') }}</span>
+                    <h1>{{ isEdit ? t('تعديل برنامج', 'Edit program') : t('إضافة برنامج', 'Add program') }}</h1>
+                    <p>{{ t('حرّر بيانات البرنامج بالعربية والإنجليزية ثم احفظ النشر.', 'Edit the program details in Arabic and English, then save the publication.') }}</p>
+                </div>
+                <div class="pc-page-actions">
+                    <Link class="pc-btn pc-btn--secondary" :href="localPath('cms/programs')">
+                        <UiIcon name="arrowBack" :size="16" />
+                        {{ t('رجوع', 'Back') }}
+                    </Link>
+                </div>
+            </header>
 
-                <form class="pc-form" style="padding:1rem 1.25rem;display:grid;gap:16px" @submit.prevent="submit">
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-                        <label class="pc-field">
-                            <span>{{ t('الحالة','Status') }}</span>
-                            <select v-model="form.status" class="pc-input">
-                                <option value="draft">{{ t('مسودة','Draft') }}</option>
-                                <option value="published">{{ t('منشور','Published') }}</option>
-                            </select>
-                        </label>
-                        <label class="pc-field">
-                            <span>{{ t('الترتيب','Display order') }}</span>
-                            <input v-model.number="form.display_order" class="pc-input" type="number" min="0">
-                        </label>
-                        <label class="pc-field">
-                            <span>{{ t('المحور الاستراتيجي (اختياري)','Strategic axis (optional)') }}</span>
-                            <select v-model="form.strategic_pillar_id" class="pc-input">
-                                <option value="">{{ t('بدون','None') }}</option>
-                                <option v-for="pillar in strategicPillars" :key="pillar.id" :value="pillar.id">{{ pillar.title }}</option>
-                            </select>
-                        </label>
-                        <label class="pc-field">
-                            <span>{{ t('صورة الغلاف','Cover image') }}</span>
-                            <select v-model="form.cover_media_id" class="pc-input">
-                                <option value="">{{ t('بدون صورة','No image') }}</option>
-                                <option v-for="asset in media" :key="asset.id" :value="asset.id">{{ asset.name }}</option>
-                            </select>
-                        </label>
-                        <label class="pc-field" style="align-self:end">
-                            <span style="display:flex;align-items:center;gap:.5rem">
+            <form class="pc-form-layout" @submit.prevent="submit">
+                <div class="pc-form-layout__main">
+                    <FormSection
+                        :title="t('بيانات البرنامج', 'Program details')"
+                        :hint="t('الحالة والترتيب والمحور الاستراتيجي وصورة الغلاف.', 'Status, order, strategic axis, and cover image.')"
+                    >
+                        <div class="pc-form-grid pc-form-grid--2">
+                            <label class="pc-field">
+                                <span>{{ t('الحالة', 'Status') }}</span>
+                                <select v-model="form.status" class="pc-input">
+                                    <option value="draft">{{ t('مسودة', 'Draft') }}</option>
+                                    <option value="published">{{ t('منشور', 'Published') }}</option>
+                                </select>
+                            </label>
+                            <label class="pc-field">
+                                <span>{{ t('الترتيب', 'Display order') }}</span>
+                                <input v-model.number="form.display_order" class="pc-input" type="number" min="0">
+                            </label>
+                            <label class="pc-field">
+                                <span>{{ t('المحور الاستراتيجي (اختياري)', 'Strategic axis (optional)') }}</span>
+                                <select v-model="form.strategic_pillar_id" class="pc-input">
+                                    <option value="">{{ t('بدون', 'None') }}</option>
+                                    <option v-for="pillar in strategicPillars" :key="pillar.id" :value="pillar.id">{{ pillar.title }}</option>
+                                </select>
+                            </label>
+                            <label class="pc-field">
+                                <span>{{ t('صورة الغلاف', 'Cover image') }}</span>
+                                <select v-model="form.cover_media_id" class="pc-input">
+                                    <option value="">{{ t('بدون صورة', 'No image') }}</option>
+                                    <option v-for="asset in media" :key="asset.id" :value="asset.id">{{ asset.name }}</option>
+                                </select>
+                            </label>
+                            <label class="pc-checkbox pc-field--full">
                                 <input v-model="form.is_featured" type="checkbox">
-                                {{ t('برنامج مميز','Featured program') }}
-                            </span>
-                        </label>
-                    </div>
+                                <span>{{ t('برنامج مميز', 'Featured program') }}</span>
+                            </label>
+                        </div>
+                    </FormSection>
 
-                    <p v-if="isPublished" class="pc-hint" style="margin:0;color:#6b7280;font-size:.85rem">
-                        {{ t('سيظهر البرنامج للعامة بعد الحفظ. تأكد من اعتماد المحتوى قبل النشر.', 'The program becomes publicly visible after saving. Confirm the content is approved before publishing.') }}
-                    </p>
-
-                    <div v-if="publicPath" style="border:1px solid var(--pcdr-id-form-border,#d8e3ee);border-radius:12px;padding:14px">
+                    <FormSection
+                        v-if="publicPath"
+                        :title="t('الرابط العام', 'Public URL')"
+                        :hint="t('يُستخدم الرابط في صفحة البرنامج العامة.', 'The slug is used on the public program page.')"
+                    >
                         <PublicUrlField
                             v-model="sharedSlug"
                             :titles="titlePair"
@@ -141,58 +156,115 @@ function submit() {
                             :errors="slugErrors"
                             :disabled="form.processing"
                         />
-                    </div>
+                    </FormSection>
 
-                    <div v-for="code in ['ar', 'en']" :key="code" style="display:grid;gap:12px;border:1px solid var(--pcdr-id-form-border,#d8e3ee);border-radius:12px;padding:14px">
-                        <h3 style="margin:0;font-weight:700">{{ code === 'ar' ? t('المحتوى العربي','Arabic content') : t('المحتوى الإنجليزي','English content') }}</h3>
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('العنوان','Title') }} *</span>
+                    <FormSection
+                        :title="t('المحتوى', 'Content')"
+                        :hint="t('أكمل المحتوى العربي والإنجليزي. الحقول العربية إلزامية.', 'Complete the Arabic and English content. Arabic fields are required.')"
+                    >
+                        <template #actions>
+                            <div class="pc-lang-tabs" role="tablist">
+                                <button
+                                    v-for="code in ['ar', 'en']"
+                                    :key="code"
+                                    type="button"
+                                    role="tab"
+                                    class="pc-lang-tab"
+                                    :class="{ 'is-active': activeLocale === code }"
+                                    :aria-selected="activeLocale === code"
+                                    @click="activeLocale = code"
+                                >
+                                    {{ code === 'ar' ? t('العربية', 'Arabic') : t('الإنجليزية', 'English') }}
+                                </button>
+                            </div>
+                        </template>
+
+                        <div
+                            v-for="code in ['ar', 'en']"
+                            v-show="activeLocale === code"
+                            :key="code"
+                            class="pc-stack"
+                        >
+                            <label class="pc-field">
+                                <span>{{ t('العنوان', 'Title') }} <template v-if="code === 'ar'">*</template></span>
                                 <input v-model="form.translations[code].title" class="pc-input" type="text" :required="code === 'ar'">
                                 <small v-if="form.errors[`translations.${code}.title`]" class="pc-error">{{ form.errors[`translations.${code}.title`] }}</small>
                             </label>
+                            <label class="pc-field">
+                                <span>{{ t('الوصف المختصر', 'Short description') }}</span>
+                                <textarea v-model="form.translations[code].summary" class="pc-input" rows="3" maxlength="1000" />
+                            </label>
+                            <div class="pc-form-grid pc-form-grid--2">
+                                <label class="pc-field">
+                                    <span>{{ t('الأهداف', 'Objectives') }}</span>
+                                    <textarea v-model="form.translations[code].objectives" class="pc-input" rows="4" />
+                                </label>
+                                <label class="pc-field">
+                                    <span>{{ t('الفئات المستهدفة', 'Target groups') }}</span>
+                                    <textarea v-model="form.translations[code].target_groups" class="pc-input" rows="4" />
+                                </label>
+                                <label class="pc-field">
+                                    <span>{{ t('الأنشطة', 'Activities') }}</span>
+                                    <textarea v-model="form.translations[code].activities" class="pc-input" rows="4" />
+                                </label>
+                                <label class="pc-field">
+                                    <span>{{ t('النتائج المتوقعة', 'Expected results') }}</span>
+                                    <textarea v-model="form.translations[code].expected_results" class="pc-input" rows="4" />
+                                </label>
+                            </div>
+                            <div class="pc-form-grid pc-form-grid--2">
+                                <label class="pc-field">
+                                    <span>{{ t('عنوان SEO', 'SEO title') }}</span>
+                                    <input v-model="form.translations[code].seo_title" class="pc-input" type="text" maxlength="255">
+                                </label>
+                                <label class="pc-field">
+                                    <span>{{ t('وصف SEO', 'SEO description') }}</span>
+                                    <input v-model="form.translations[code].seo_description" class="pc-input" type="text" maxlength="500">
+                                </label>
+                            </div>
                         </div>
-                        <label class="pc-field" style="display:grid;gap:6px">
-                            <span>{{ t('الوصف المختصر','Short description') }}</span>
-                            <textarea v-model="form.translations[code].summary" class="pc-input" rows="3" maxlength="1000"></textarea>
-                        </label>
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('الأهداف','Objectives') }}</span>
-                                <textarea v-model="form.translations[code].objectives" class="pc-input" rows="4"></textarea>
-                            </label>
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('الفئات المستهدفة','Target groups') }}</span>
-                                <textarea v-model="form.translations[code].target_groups" class="pc-input" rows="4"></textarea>
-                            </label>
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('الأنشطة','Activities') }}</span>
-                                <textarea v-model="form.translations[code].activities" class="pc-input" rows="4"></textarea>
-                            </label>
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('النتائج المتوقعة','Expected results') }}</span>
-                                <textarea v-model="form.translations[code].expected_results" class="pc-input" rows="4"></textarea>
-                            </label>
-                        </div>
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('عنوان SEO','SEO title') }}</span>
-                                <input v-model="form.translations[code].seo_title" class="pc-input" type="text" maxlength="255">
-                            </label>
-                            <label class="pc-field" style="display:grid;gap:6px">
-                                <span>{{ t('وصف SEO','SEO description') }}</span>
-                                <input v-model="form.translations[code].seo_description" class="pc-input" type="text" maxlength="500">
-                            </label>
-                        </div>
+                    </FormSection>
+                </div>
+
+                <aside class="pc-form-layout__aside">
+                    <FormSection :title="t('ملخص النشر', 'Publication summary')">
+                        <dl class="pc-form-summary">
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('الحالة', 'Status') }}</dt>
+                                <dd>{{ isPublished ? t('منشور', 'Published') : t('مسودة', 'Draft') }}</dd>
+                            </div>
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('الترتيب', 'Order') }}</dt>
+                                <dd>{{ form.display_order }}</dd>
+                            </div>
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('مميز', 'Featured') }}</dt>
+                                <dd>{{ form.is_featured ? t('نعم', 'Yes') : t('لا', 'No') }}</dd>
+                            </div>
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('الرابط', 'Slug') }}</dt>
+                                <dd dir="ltr">{{ sharedSlug || '—' }}</dd>
+                            </div>
+                        </dl>
+                    </FormSection>
+
+                    <p v-if="isPublished" class="pc-info-alert" role="note">
+                        <UiIcon name="info" :size="17" />
+                        <span>{{ t('سيظهر البرنامج للعامة بعد الحفظ. تأكد من اعتماد المحتوى قبل النشر.', 'The program becomes publicly visible after saving. Confirm the content is approved before publishing.') }}</span>
+                    </p>
+
+                    <div class="pc-form-layout__actions">
+                        <Link class="pc-btn pc-btn--secondary" :href="localPath('cms/programs')">{{ t('إلغاء', 'Cancel') }}</Link>
+                        <button class="pc-btn pc-btn--primary" type="submit" :disabled="form.processing">
+                            {{ t('حفظ', 'Save') }}
+                        </button>
                     </div>
 
-                    <div style="display:flex;gap:10px;flex-wrap:wrap">
-                        <button class="pc-btn pc-btn--primary" type="submit" :disabled="form.processing">{{ t('حفظ','Save') }}</button>
-                        <Link class="pc-btn pc-btn--secondary" :href="localPath('cms/programs')">{{ t('إلغاء','Cancel') }}</Link>
-                    </div>
-                    <div v-if="form.hasErrors" class="pc-error">{{ t('يرجى مراجعة الحقول المطلوبة.', 'Please review required fields.') }}</div>
-                </form>
-            </section>
+                    <p v-if="form.hasErrors" class="pc-error" role="alert">
+                        {{ t('يرجى مراجعة الحقول المطلوبة.', 'Please review required fields.') }}
+                    </p>
+                </aside>
+            </form>
         </div>
     </CmsDashboardLayout>
 </template>

@@ -201,9 +201,10 @@ const keepEditingLabel = computed(() => t('ui.keep_editing', locale.value === 'a
             </template>
         </PageHeader>
 
-        <p class="pc-advisory" role="note">
-            <span>{{ t('ui.board_page.sample_notice') }}</span>
-        </p>
+        <div class="pc-info-alert" role="note">
+            <UiIcon name="info" :size="18" />
+            <p>{{ t('ui.board_page.terms_info_notice') }}</p>
+        </div>
 
         <div class="pc-metric-grid">
             <MetricCard

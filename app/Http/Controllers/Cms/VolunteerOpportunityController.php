@@ -25,36 +25,41 @@ final class VolunteerOpportunityController extends ManagedContentController
     protected function fields(): array
     {
         return [
-            $this->statusField(),
+            array_merge($this->statusField(), ['section' => 'publishing']),
             [
                 'key' => 'location',
                 'type' => 'text',
                 'label' => ['ar' => 'الموقع', 'en' => 'Location'],
+                'section' => 'logistics',
             ],
             [
                 'key' => 'commitment',
                 'type' => 'text',
                 'label' => ['ar' => 'الالتزام الزمني', 'en' => 'Commitment'],
+                'section' => 'logistics',
             ],
             [
                 'key' => 'deadline',
                 'type' => 'date',
                 'label' => ['ar' => 'آخر موعد للتقديم', 'en' => 'Application deadline'],
+                'section' => 'logistics',
             ],
             [
                 'key' => 'slots',
                 'type' => 'number',
                 'label' => ['ar' => 'عدد المقاعد', 'en' => 'Available slots'],
                 'max' => 1000,
+                'section' => 'logistics',
             ],
             [
                 'key' => 'is_remote',
                 'type' => 'checkbox',
                 'label' => ['ar' => 'تطوع عن بُعد', 'en' => 'Remote volunteering'],
                 'default' => false,
+                'section' => 'logistics',
             ],
-            $this->displayOrderField(),
-            $this->publicField('فرصة تطوع معتمدة للنشر العام', 'Approved for public display'),
+            array_merge($this->displayOrderField(), ['section' => 'publishing']),
+            array_merge($this->publicField('فرصة تطوع معتمدة للنشر العام', 'Approved for public display'), ['section' => 'publishing']),
         ];
     }
 

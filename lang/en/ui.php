@@ -284,6 +284,7 @@ return [
         'archive' => 'Archive',
         'chair' => 'Chair',
         'sample_notice' => 'Sample records are clearly marked for demonstration only. They do not represent real people.',
+        'terms_info_notice' => 'Board terms and members are managed from this page. Published changes appear on the public site once approved, while drafts remain visible to editors only.',
         'sample_marker' => 'Sample data',
         'no_terms' => 'No board terms yet',
         'no_terms_hint' => 'Create the first term to start managing board membership.',

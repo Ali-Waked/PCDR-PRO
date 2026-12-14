@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Cms;
 
 use App\Models\Map;
+use App\Models\MapAttachment;
 use App\Models\Media;
 use App\Services\MapsService;
+use App\Support\MediaUrl;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,7 +27,7 @@ final class MapController extends ManagedContentController
 
     protected string $path = 'cms/maps';
 
-    protected string $viewDirectory = 'Cms/Managed';
+    protected string $viewDirectory = 'Cms/Maps';
 
     protected array $title = ['ar' => 'الخرائط', 'en' => 'Maps'];
 
@@ -135,6 +140,209 @@ final class MapController extends ManagedContentController
                 'label' => ['ar' => 'تعليق مختصر', 'en' => 'Short caption'],
             ],
         ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    protected function formOptions(): array
+    {
+        return [
+            'mapTypes' => $this->optionsFromLabels(Map::types()),
+            'publicationModes' => $this->optionsFromLabels(Map::publicationModes()),
+            'verificationStatuses' => $this->optionsFromLabels(Map::verificationStatuses()),
+            'mediaPickerUrl' => route('cms.media.picker', ['locale' => app()->getLocale()]),
+            'attachmentKinds' => [
+                ['value' => MapAttachment::KIND_IMAGE, 'label' => ['ar' => 'صورة', 'en' => 'Image']],
+                ['value' => MapAttachment::KIND_PDF, 'label' => ['ar' => 'ملف PDF', 'en' => 'PDF']],
+                ['value' => MapAttachment::KIND_DOCUMENT, 'label' => ['ar' => 'مستند', 'en' => 'Document']],
+            ],
+        ];
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @return Builder<Model>
+     */
+    protected function applyIndexFilters(Builder $query, Request $request): Builder
+    {
+        $type = (string) $request->query('type', 'all');
+        if ($type !== 'all' && in_array($type, Map::typeValues(), true)) {
+            $query->where('map_type', $type);
+        }
+
+        $mode = (string) $request->query('mode', 'all');
+        if ($mode !== 'all' && array_key_exists($mode, Map::publicationModes())) {
+            $query->where('publication_mode', $mode);
+        }
+
+        $verification = (string) $request->query('verification', 'all');
+        if ($verification !== 'all' && array_key_exists($verification, Map::verificationStatuses())) {
+            $query->where('verification_status', $verification);
+        }
+
+        $visibility = (string) $request->query('visibility', 'all');
+        if ($visibility === 'public') {
+            $query->where('is_public', true);
+        } elseif ($visibility === 'private') {
+            $query->where('is_public', false);
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    protected function indexFilters(Request $request): array
+    {
+        $mode = (string) $request->query('mode', 'all');
+        $verification = (string) $request->query('verification', 'all');
+        $visibility = (string) $request->query('visibility', 'all');
+        $type = (string) $request->query('type', 'all');
+
+        return [
+            'type' => array_key_exists($type, Map::types()) ? $type : 'all',
+            'mode' => array_key_exists($mode, Map::publicationModes()) ? $mode : 'all',
+            'verification' => array_key_exists($verification, Map::verificationStatuses()) ? $verification : 'all',
+            'visibility' => in_array($visibility, ['all', 'public', 'private'], true) ? $visibility : 'all',
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    protected function indexProps(Request $request): array
+    {
+        return [
+            'mapTypes' => $this->optionsFromLabels(Map::types()),
+            'publicationModes' => $this->optionsFromLabels(Map::publicationModes()),
+            'verificationStatuses' => $this->optionsFromLabels(Map::verificationStatuses()),
+        ];
+    }
+
+    /**
+     * @return list<array{key:string,label:array{ar:string,en:string}}>
+     */
+    protected function columns(): array
+    {
+        return [
+            ['key' => 'title', 'label' => ['ar' => 'الخريطة', 'en' => 'Map']],
+            ['key' => 'statusLabel', 'label' => ['ar' => 'الحالة', 'en' => 'Status']],
+            ['key' => 'mapTypeLabel', 'label' => ['ar' => 'النوع', 'en' => 'Type']],
+            ['key' => 'modeLabel', 'label' => ['ar' => 'طريقة العرض', 'en' => 'Mode']],
+            ['key' => 'verificationLabel', 'label' => ['ar' => 'التحقق', 'en' => 'Verification']],
+            ['key' => 'visibility', 'label' => ['ar' => 'الظهور', 'en' => 'Visibility']],
+            ['key' => 'layerCount', 'label' => ['ar' => 'الطبقات', 'en' => 'Layers']],
+            ['key' => 'updatedAt', 'label' => ['ar' => 'آخر تحديث', 'en' => 'Updated']],
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    protected function listRow(Model $record, string $locale): array
+    {
+        $row = parent::listRow($record, $locale);
+
+        if (! $record instanceof Map) {
+            return $row;
+        }
+
+        return [
+            ...$row,
+            'mapType' => (string) $record->map_type,
+            'mapTypeLabel' => $record->typeLabel($locale),
+            'mode' => (string) $record->publication_mode,
+            'modeLabel' => $record->modeLabel($locale),
+            'verification' => (string) $record->verification_status,
+            'verificationLabel' => $record->verificationLabel($locale),
+            'isDemo' => (bool) $record->is_demo || $record->verification_status === Map::VERIFICATION_DEMO,
+            'isPublic' => (bool) $record->is_public,
+            'safetyReviewed' => (bool) $record->safety_reviewed,
+            'layerCount' => (int) $record->layers()->count(),
+            'attachmentCount' => (int) $record->attachments()->count(),
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    protected function recordPayload(Model $record, string $locale): array
+    {
+        $payload = parent::recordPayload($record, $locale);
+
+        if (! $record instanceof Map) {
+            return $payload;
+        }
+
+        $record->loadMissing(['attachments.media.translations', 'layers']);
+
+        $payload['attachments'] = $record->exists
+            ? $record->attachments
+                ->map(fn (MapAttachment $attachment): array => [
+                    'id' => (int) $attachment->id,
+                    'media_id' => (int) $attachment->media_id,
+                    'kind' => (string) $attachment->kind,
+                    'display_order' => (int) $attachment->display_order,
+                    'name' => (string) ($attachment->media?->original_name ?? '#'.$attachment->media_id),
+                    'url' => $attachment->media instanceof Media
+                        ? MediaUrl::for($attachment->media, $locale)
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+        $payload['layerCount'] = $record->exists ? $record->layers->count() : 0;
+        $payload['exists'] = $record->exists;
+
+        return $payload;
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    protected function extraRules(Request $request, ?Model $record): array
+    {
+        return [
+            'attachments' => ['nullable', 'array', 'max:40'],
+            'attachments.*.media_id' => ['required', 'integer', 'exists:media,id'],
+            'attachments.*.kind' => ['required', Rule::in([
+                MapAttachment::KIND_IMAGE,
+                MapAttachment::KIND_PDF,
+                MapAttachment::KIND_DOCUMENT,
+            ])],
+            'attachments.*.display_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
+        ];
+    }
+
+    /**
+     * @param  array<string,mixed>  $data
+     */
+    protected function afterSave(Model $record, array $data, Request $request): void
+    {
+        if (! $record instanceof Map || ! array_key_exists('attachments', $data)) {
+            return;
+        }
+
+        $record->attachments()->delete();
+
+        foreach (array_values((array) ($data['attachments'] ?? [])) as $index => $attachment) {
+            if (! is_array($attachment)) {
+                continue;
+            }
+
+            $mediaId = (int) ($attachment['media_id'] ?? 0);
+            if ($mediaId <= 0) {
+                continue;
+            }
+
+            $record->attachments()->create([
+                'media_id' => $mediaId,
+                'kind' => (string) ($attachment['kind'] ?? MapAttachment::KIND_IMAGE),
+                'display_order' => (int) ($attachment['display_order'] ?? $index),
+            ]);
+        }
     }
 
     public function preview(string $locale, string $record, MapsService $maps): Response

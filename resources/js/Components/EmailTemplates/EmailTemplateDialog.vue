@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import ModalShell from '../Dashboard/ModalShell.vue'
 import UiIcon from '../Dashboard/UiIcon.vue'
 
 const props = defineProps({
@@ -11,131 +11,49 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
-const dialog = ref(null)
-let previousFocus = null
-
-function focusables() {
-    const root = dialog.value
-    if (!root) {
-        return []
-    }
-
-    return [...root.querySelectorAll(
-        'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[contenteditable="true"],[tabindex]:not([tabindex="-1"])',
-    )]
-}
-
-function onKeydown(event) {
-    if (!props.open) {
-        return
-    }
-
-    if (event.key === 'Escape') {
-        event.preventDefault()
-        emit('close')
-
-        return
-    }
-
-    if (event.key !== 'Tab') {
-        return
-    }
-
-    const items = focusables()
-    if (!items.length) {
-        event.preventDefault()
-
-        return
-    }
-
-    const first = items[0]
-    const last = items[items.length - 1]
-
-    if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-    }
-}
-
-function activate() {
-    previousFocus = document.activeElement
-    document.addEventListener('keydown', onKeydown)
-    requestAnimationFrame(() => (focusables()[0] || dialog.value)?.focus?.())
-}
-
-function deactivate() {
-    document.removeEventListener('keydown', onKeydown)
-    previousFocus?.focus?.()
-    previousFocus = null
-}
-
-watch(() => props.open, (open) => {
-    if (open) {
-        activate()
-    } else {
-        deactivate()
-    }
-})
-
-onMounted(() => {
-    if (props.open) {
-        activate()
-    }
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('keydown', onKeydown)
-    previousFocus?.focus?.()
-})
 </script>
 
 <template>
-    <div v-if="open" class="et-backdrop" @click.self="emit('close')">
-        <div
-            ref="dialog"
-            class="et-dialog"
-            :class="`et-dialog--${size}`"
-            role="dialog"
-            aria-modal="true"
-            :aria-label="title"
-            tabindex="-1"
-        >
-            <header class="et-head">
-                <div class="et-head__text">
-                    <h2 class="et-head__title">{{ title }}</h2>
-                    <p v-if="subtitle" class="et-head__subtitle">{{ subtitle }}</p>
-                </div>
-                <div class="et-head__actions">
-                    <slot name="toolbar" />
-                    <button type="button" class="pc-icon-button" :aria-label="closeLabel" @click="emit('close')">
-                        <UiIcon name="close" :size="16" />
-                    </button>
-                </div>
-            </header>
-
-            <div class="et-body">
-                <slot />
+    <ModalShell
+        :open="open"
+        :aria-label="title"
+        backdrop-class="et-backdrop"
+        :panel-class="['et-dialog', `et-dialog--${size}`]"
+        @close="emit('close')"
+    >
+        <header class="et-head">
+            <div class="et-head__text">
+                <h2 class="et-head__title">{{ title }}</h2>
+                <p v-if="subtitle" class="et-head__subtitle">{{ subtitle }}</p>
             </div>
+            <div class="et-head__actions">
+                <slot name="toolbar" />
+                <button type="button" class="pc-icon-button" :aria-label="closeLabel" @click="emit('close')">
+                    <UiIcon name="close" :size="16" />
+                </button>
+            </div>
+        </header>
 
-            <footer v-if="$slots.footer" class="et-foot">
-                <slot name="footer" />
-            </footer>
+        <div class="et-body">
+            <slot />
         </div>
-    </div>
+
+        <footer v-if="$slots.footer" class="et-foot">
+            <slot name="footer" />
+        </footer>
+    </ModalShell>
 </template>
 
 <style scoped>
 .et-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 140;
+    z-index: 1400;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+        max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
     background: var(--pc-overlay);
     backdrop-filter: blur(3px);
 }

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import DashboardFormDialog from '../../../Components/Dashboard/DashboardFormDialog.vue'
+import FormSection from '../../../Components/Dashboard/FormSection.vue'
 import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import { useAdminNotifications } from '../../../composables/useAdminNotifications'
 import { useDashboardCrudDialog } from '../../../composables/useDashboardCrudDialog'
@@ -17,6 +18,7 @@ const props = defineProps({
 const { t, localPath, locale } = useI18n()
 const notify = useAdminNotifications()
 const submitError = ref('')
+const activeLocale = ref(locale.value === 'en' ? 'en' : 'ar')
 
 const form = useForm({
     translations: JSON.parse(JSON.stringify(props.translations)),
@@ -186,131 +188,141 @@ const dialogTitle = computed(() => editor.editing.value ? principleCopy.value.ed
         </template>
 
         <div class="pc-stack pcdr-enter pcdr-vision-mission">
-            <form class="pc-stack" data-testid="cms-vision-mission-form" @submit.prevent="submit">
-                <div v-if="submitError" class="pc-callout pc-callout--warning" role="alert" data-testid="cms-vision-mission-submit-error">
-                    <UiIcon name="alert" :size="17" />
-                    <span>{{ submitError }}</span>
-                </div>
-
-                <section class="pc-card" aria-labelledby="vision-mission-editor-title">
-                    <div class="pc-card__head">
-                        <div>
-                            <h2 id="vision-mission-editor-title" class="pc-card__title">{{ t('cms_vision_mission_editor_title') }}</h2>
-                            <p class="pc-card__subtitle">{{ t('cms_vision_mission_intro') }}</p>
-                        </div>
-                        <UiIcon name="eye" :size="18" />
+            <form class="pc-form-layout" data-testid="cms-vision-mission-form" @submit.prevent="submit">
+                <div class="pc-form-layout__main">
+                    <div v-if="submitError" class="pc-info-alert" role="alert" data-testid="cms-vision-mission-submit-error">
+                        <UiIcon name="alert" :size="17" />
+                        <span>{{ submitError }}</span>
                     </div>
 
-                    <div class="pc-card__body pc-form-grid">
-                        <label class="pc-field pc-field--full">
-                            <span class="pc-label">{{ t('cms_vision_mission_vision_ar') }}</span>
-                            <textarea
-                                v-model="form.translations.ar.vision"
-                                class="pc-textarea"
-                                dir="rtl"
-                                lang="ar"
-                                rows="6"
-                                maxlength="10000"
-                                required
-                                :aria-invalid="fieldError('ar', 'vision') ? 'true' : 'false'"
-                                data-testid="cms-vision-mission-vision-ar"
-                            />
-                            <span class="pc-hint">{{ t('cms_vision_mission_ar_hint') }}</span>
-                            <span v-if="fieldError('ar', 'vision')" class="pc-error" role="alert">{{ fieldError('ar', 'vision') }}</span>
-                        </label>
+                    <FormSection
+                        :title="t('cms_vision_mission_editor_title')"
+                        :hint="t('cms_vision_mission_intro')"
+                    >
+                        <template #actions>
+                            <div class="pc-lang-tabs" role="tablist">
+                                <button
+                                    v-for="code in previewLocales"
+                                    :key="code"
+                                    type="button"
+                                    role="tab"
+                                    class="pc-lang-tab"
+                                    :class="{ 'is-active': activeLocale === code }"
+                                    :aria-selected="activeLocale === code"
+                                    @click="activeLocale = code"
+                                >
+                                    {{ code === 'ar' ? 'العربية' : 'English' }}
+                                </button>
+                            </div>
+                        </template>
 
-                        <label class="pc-field pc-field--full">
-                            <span class="pc-label">{{ t('cms_vision_mission_mission_ar') }}</span>
-                            <textarea
-                                v-model="form.translations.ar.mission"
-                                class="pc-textarea"
-                                dir="rtl"
-                                lang="ar"
-                                rows="8"
-                                maxlength="10000"
-                                required
-                                :aria-invalid="fieldError('ar', 'mission') ? 'true' : 'false'"
-                                data-testid="cms-vision-mission-mission-ar"
-                            />
-                            <span class="pc-hint">{{ t('cms_vision_mission_ar_hint') }}</span>
-                            <span v-if="fieldError('ar', 'mission')" class="pc-error" role="alert">{{ fieldError('ar', 'mission') }}</span>
-                        </label>
-
-                        <label class="pc-field pc-field--full">
-                            <span class="pc-label">{{ t('cms_vision_mission_vision_en') }}</span>
-                            <textarea
-                                v-model="form.translations.en.vision"
-                                class="pc-textarea"
-                                dir="ltr"
-                                lang="en"
-                                rows="6"
-                                maxlength="10000"
-                                required
-                                :aria-invalid="fieldError('en', 'vision') ? 'true' : 'false'"
-                                data-testid="cms-vision-mission-vision-en"
-                            />
-                            <span class="pc-hint">{{ t('cms_vision_mission_en_hint') }}</span>
-                            <span v-if="fieldError('en', 'vision')" class="pc-error" role="alert">{{ fieldError('en', 'vision') }}</span>
-                        </label>
-
-                        <label class="pc-field pc-field--full">
-                            <span class="pc-label">{{ t('cms_vision_mission_mission_en') }}</span>
-                            <textarea
-                                v-model="form.translations.en.mission"
-                                class="pc-textarea"
-                                dir="ltr"
-                                lang="en"
-                                rows="8"
-                                maxlength="10000"
-                                required
-                                :aria-invalid="fieldError('en', 'mission') ? 'true' : 'false'"
-                                data-testid="cms-vision-mission-mission-en"
-                            />
-                            <span class="pc-hint">{{ t('cms_vision_mission_en_hint') }}</span>
-                            <span v-if="fieldError('en', 'mission')" class="pc-error" role="alert">{{ fieldError('en', 'mission') }}</span>
-                        </label>
-                    </div>
-                </section>
-
-                <section class="pc-card" aria-labelledby="vision-mission-preview-title">
-                    <div class="pc-card__head">
-                        <div>
-                            <h2 id="vision-mission-preview-title" class="pc-card__title">{{ t('cms_vision_mission_preview_title') }}</h2>
-                            <p class="pc-card__subtitle">{{ t('cms_vision_mission_preview_hint') }}</p>
-                        </div>
-                    </div>
-                    <div class="pc-card__body pc-grid pc-grid--2">
                         <div
                             v-for="code in previewLocales"
+                            v-show="activeLocale === code"
                             :key="code"
-                            class="pcdr-vision-mission__preview"
-                            :dir="code === 'ar' ? 'rtl' : 'ltr'"
-                            :lang="code"
+                            class="pc-stack"
+                            :aria-labelledby="`vision-mission-editor-title-${code}`"
                         >
-                            <article class="panel">
-                                <h3>{{ previewCopy[code].vision }}</h3>
-                                <p>{{ fieldValue(code, 'vision') }}</p>
-                            </article>
-                            <article class="panel">
-                                <h3>{{ previewCopy[code].mission }}</h3>
-                                <p>{{ fieldValue(code, 'mission') }}</p>
-                            </article>
-                        </div>
-                    </div>
-                </section>
+                            <h3 :id="`vision-mission-editor-title-${code}`" class="pc-form-section__title">
+                                {{ code === 'ar' ? t('cms_vision_mission_editor_title') : 'English content' }}
+                            </h3>
 
-                <div class="pc-form-actions">
-                    <span v-if="form.recentlySuccessful" class="pc-hint" role="status" data-testid="cms-vision-mission-saved">
-                        {{ t('cms_vision_mission_saved') }}
-                    </span>
-                    <span v-else-if="form.isDirty" class="pc-hint" data-testid="cms-vision-mission-dirty">
-                        {{ t('cms_vision_mission_unsaved') }}
-                    </span>
-                    <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing" data-testid="cms-vision-mission-save">
-                        <span v-if="form.processing" class="pc-btn__spinner" aria-hidden="true" />
-                        {{ form.processing ? t('cms_vision_mission_saving') : t('cms_save') }}
-                    </button>
+                            <label class="pc-field pc-field--full">
+                                <span class="pc-label">{{ code === 'ar' ? t('cms_vision_mission_vision_ar') : t('cms_vision_mission_vision_en') }}</span>
+                                <textarea
+                                    v-model="form.translations[code].vision"
+                                    class="pc-textarea"
+                                    :dir="code === 'ar' ? 'rtl' : 'ltr'"
+                                    :lang="code"
+                                    rows="6"
+                                    maxlength="10000"
+                                    required
+                                    :aria-invalid="fieldError(code, 'vision') ? 'true' : 'false'"
+                                    :data-testid="`cms-vision-mission-vision-${code}`"
+                                />
+                                <span class="pc-hint">{{ code === 'ar' ? t('cms_vision_mission_ar_hint') : t('cms_vision_mission_en_hint') }}</span>
+                                <span v-if="fieldError(code, 'vision')" class="pc-error" role="alert">{{ fieldError(code, 'vision') }}</span>
+                            </label>
+
+                            <label class="pc-field pc-field--full">
+                                <span class="pc-label">{{ code === 'ar' ? t('cms_vision_mission_mission_ar') : t('cms_vision_mission_mission_en') }}</span>
+                                <textarea
+                                    v-model="form.translations[code].mission"
+                                    class="pc-textarea"
+                                    :dir="code === 'ar' ? 'rtl' : 'ltr'"
+                                    :lang="code"
+                                    rows="8"
+                                    maxlength="10000"
+                                    required
+                                    :aria-invalid="fieldError(code, 'mission') ? 'true' : 'false'"
+                                    :data-testid="`cms-vision-mission-mission-${code}`"
+                                />
+                                <span class="pc-hint">{{ code === 'ar' ? t('cms_vision_mission_ar_hint') : t('cms_vision_mission_en_hint') }}</span>
+                                <span v-if="fieldError(code, 'mission')" class="pc-error" role="alert">{{ fieldError(code, 'mission') }}</span>
+                            </label>
+                        </div>
+                    </FormSection>
+
+                    <FormSection
+                        :title="t('cms_vision_mission_preview_title')"
+                        :hint="t('cms_vision_mission_preview_hint')"
+                    >
+                        <div class="pc-grid pc-grid--2">
+                            <div
+                                v-for="code in previewLocales"
+                                :key="code"
+                                class="pcdr-vision-mission__preview"
+                                :dir="code === 'ar' ? 'rtl' : 'ltr'"
+                                :lang="code"
+                            >
+                                <article class="panel">
+                                    <h3>{{ previewCopy[code].vision }}</h3>
+                                    <p>{{ fieldValue(code, 'vision') }}</p>
+                                </article>
+                                <article class="panel">
+                                    <h3>{{ previewCopy[code].mission }}</h3>
+                                    <p>{{ fieldValue(code, 'mission') }}</p>
+                                </article>
+                            </div>
+                        </div>
+                    </FormSection>
                 </div>
+
+                <aside class="pc-form-layout__aside">
+                    <FormSection :title="t('cms_vision_mission_preview_title')" :hint="t('cms_vision_mission_intro')">
+                        <dl class="pc-form-summary">
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('cms_vision_mission_vision_ar') }}</dt>
+                                <dd>{{ form.translations.ar.vision ? '✓' : '—' }}</dd>
+                            </div>
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('cms_vision_mission_mission_ar') }}</dt>
+                                <dd>{{ form.translations.ar.mission ? '✓' : '—' }}</dd>
+                            </div>
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('cms_vision_mission_vision_en') }}</dt>
+                                <dd>{{ form.translations.en.vision ? '✓' : '—' }}</dd>
+                            </div>
+                            <div class="pc-form-summary__row">
+                                <dt>{{ t('cms_vision_mission_mission_en') }}</dt>
+                                <dd>{{ form.translations.en.mission ? '✓' : '—' }}</dd>
+                            </div>
+                        </dl>
+                    </FormSection>
+
+                    <div class="pc-form-layout__actions">
+                        <span v-if="form.recentlySuccessful" class="pc-hint" role="status" data-testid="cms-vision-mission-saved">
+                            {{ t('cms_vision_mission_saved') }}
+                        </span>
+                        <span v-else-if="form.isDirty" class="pc-hint" data-testid="cms-vision-mission-dirty">
+                            {{ t('cms_vision_mission_unsaved') }}
+                        </span>
+                        <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing" data-testid="cms-vision-mission-save">
+                            <span v-if="form.processing" class="pc-btn__spinner" aria-hidden="true" />
+                            {{ form.processing ? t('cms_vision_mission_saving') : t('cms_save') }}
+                        </button>
+                    </div>
+                </aside>
             </form>
 
             <section class="pc-card" aria-labelledby="mission-principles-title">

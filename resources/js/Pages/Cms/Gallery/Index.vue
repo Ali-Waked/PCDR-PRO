@@ -4,6 +4,7 @@ import { router, useForm } from '@inertiajs/vue3'
 import CmsDashboardLayout from '../../../Layouts/CmsDashboardLayout.vue'
 import CmsPagination from '../../../Components/Dashboard/CmsPagination.vue'
 import CmsStatusBadge from '../../../Components/Dashboard/CmsStatusBadge.vue'
+import ModalShell from '../../../Components/Dashboard/ModalShell.vue'
 import MediaPickerModal from '../../../Components/Cms/MediaPickerModal.vue'
 import ImagePlaceholder from '../../../Components/Media/ImagePlaceholder.vue'
 import SelectionControl from '../../../Components/Selection/SelectionControl.vue'
@@ -155,13 +156,6 @@ function closeEditor(force = false) {
     clearForm()
 }
 
-function onEditorKeydown(event) {
-    if (event.key === 'Escape' && editorOpen.value && !pickerOpen.value) {
-        event.preventDefault()
-        closeEditor()
-    }
-}
-
 function submit() {
     const options = {
         preserveScroll: true,
@@ -280,31 +274,15 @@ watch(() => props.filters?.search, (value) => {
     searchTerm.value = value ?? ''
 })
 
-function focusEditor() {
-    window.requestAnimationFrame(() => {
-        document.querySelector('[data-gallery-dialog] input, [data-gallery-dialog] textarea, [data-gallery-dialog] button')?.focus?.()
-    })
-}
-
-watch(editorOpen, (open) => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    if (open) {
-        focusEditor()
-    }
-})
-
 onMounted(() => {
     stopStart = router.on('start', () => { navigating.value = true })
     stopFinish = router.on('finish', () => { navigating.value = false })
-    window.addEventListener('keydown', onEditorKeydown)
 })
 
 onBeforeUnmount(() => {
     window.clearTimeout(searchTimer)
     stopStart?.()
     stopFinish?.()
-    window.removeEventListener('keydown', onEditorKeydown)
-    document.body.style.overflow = ''
 })
 </script>
 
@@ -419,10 +397,16 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <div v-if="editorOpen" class="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="gallery-editor-title" data-gallery-dialog>
-                <div class="pc-dialog__backdrop" @click="closeEditor()" />
-                <section class="pc-card gallery-editor pc-dialog__panel">
-                    <div class="pc-card__head">
+            <ModalShell
+                :open="editorOpen"
+                labelledby="gallery-editor-title"
+                panel-class="pc-modal pc-modal--wide gallery-editor"
+                initial-focus="input:not([type=hidden]),textarea,button"
+                :busy="form.processing"
+                data-gallery-dialog
+                @close="closeEditor()"
+            >
+                    <div class="pc-modal__head">
                         <div>
                             <h2 id="gallery-editor-title" class="pc-card__title">{{ editorTitle }}</h2>
                             <p class="pc-card__subtitle">{{ t('ui.gallery_public_images_hint') }}</p>
@@ -433,7 +417,8 @@ onBeforeUnmount(() => {
                         </button>
                     </div>
 
-                    <form class="pc-card__body pc-stack" @submit.prevent="submit">
+                    <form class="pc-modal__form" @submit.prevent="submit">
+                        <div class="pc-modal__body pc-stack">
                         <p v-if="Object.keys(form.errors).length" class="pc-error" role="alert">
                             {{ t('ui.gallery_validation_error') }}
                         </p>
@@ -533,15 +518,16 @@ onBeforeUnmount(() => {
                             <small v-if="form.errors.cover_media_id" class="pc-error">{{ form.errors.cover_media_id }}</small>
                         </div>
 
-                        <div class="gallery-editor__actions">
+                        </div>
+
+                        <div class="pc-modal__foot gallery-editor__actions">
                             <button type="button" class="pc-btn pc-btn--ghost" @click="closeEditor()">{{ t('ui.gallery_cancel') }}</button>
                             <button type="submit" class="pc-btn pc-btn--primary" :disabled="form.processing">
                                 {{ form.processing ? (editingId ? t('ui.gallery_updating') : t('ui.gallery_creating')) : t('ui.gallery_save') }}
                             </button>
                         </div>
                     </form>
-                </section>
-            </div>
+            </ModalShell>
         </div>
 
         <MediaPickerModal
@@ -579,15 +565,10 @@ onBeforeUnmount(() => {
 .gallery-editor__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gallery-editor__image-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .gallery-editor__actions { display: flex; justify-content: flex-end; gap: 8px; }
-.pc-dialog { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; }
-.pc-dialog__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
-.pc-dialog__panel { position: relative; width: min(100%, 960px); max-height: calc(100dvh - 32px); overflow: auto; margin: 0; }
 
 @media (max-width: 760px) {
     .gallery-list__item { grid-template-columns: 64px minmax(0, 1fr); }
     .gallery-list__cover { width: 64px; height: 56px; }
     .gallery-list__actions { grid-column: 1 / -1; justify-content: flex-start; }
-    .pc-dialog { padding: 8px; }
-    .pc-dialog__panel { max-height: calc(100dvh - 16px); }
 }
 </style>
