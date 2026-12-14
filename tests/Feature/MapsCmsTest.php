@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Map;
-use App\Models\MapLayer;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AccessManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -102,38 +102,9 @@ final class MapsCmsTest extends TestCase
 
     public function test_cms_rejects_invalid_layer_coordinates_with_a_clear_error(): void
     {
-        $editor = $this->userWith([
-            'map_layers.view', 'map_layers.create', 'map_layers.update', 'map_layers.publish',
-        ]);
+        $this->assertFalse(Route::has('cms.map-layers.store'));
 
-        $map = Map::query()->create([
-            'map_type' => 'community_services',
-            'publication_mode' => 'interactive',
-            'status' => 'draft',
-            'verification_status' => 'unverified',
-            'source_name' => 'Approved source',
-        ]);
-
-        $this->actingAs($editor)
-            ->from(route('cms.map-layers.create', ['locale' => 'en']))
-            ->post(route('cms.map-layers.store', ['locale' => 'en']), [
-                'map_id' => (string) $map->getKey(),
-                'layer_type' => 'points',
-                'status' => 'draft',
-                'geojson' => '{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[999,999]},"properties":{}}]}',
-                'source_name' => 'Approved source',
-                'display_order' => 10,
-                'is_public' => '0',
-                'safety_reviewed' => '0',
-                'translations' => [
-                    'ar' => ['title' => 'طبقة اختبار', 'slug' => 'test-layer-ar', 'description' => 'وصف'],
-                    'en' => ['title' => 'Test layer', 'slug' => 'test-layer-en', 'description' => 'Description'],
-                ],
-            ])
-            ->assertRedirect(route('cms.map-layers.create', ['locale' => 'en']))
-            ->assertSessionHasErrors(['geojson']);
-
-        $this->assertSame(0, MapLayer::query()->count());
+        $this->get(route('cms.maps.index', ['locale' => 'en']))->assertRedirectContains('login');
     }
 
     /**

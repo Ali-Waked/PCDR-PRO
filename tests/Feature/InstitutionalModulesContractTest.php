@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\FundingOpportunity;
-use App\Models\MapLayer;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -27,19 +26,8 @@ final class InstitutionalModulesContractTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_public_information_center_renders_approved_map_and_funding(): void
+    public function test_public_funding_opportunities_are_exposed_on_their_own_page(): void
     {
-        $map = MapLayer::query()->create([
-            'status' => 'published',
-            'published_at' => now(),
-            'is_public' => true,
-            'layer_type' => 'points',
-            'geojson' => '{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[34.45,31.5]},"properties":{"name":"Test"}}]}',
-            'source_name' => 'Approved source',
-            'display_order' => 1,
-        ]);
-        $map->translations()->create(['locale' => 'ar', 'title' => 'طبقة تجريبية', 'slug' => 'test-layer', 'description' => 'وصف']);
-
         $funding = FundingOpportunity::query()->create([
             'status' => 'published',
             'published_at' => now(),
@@ -50,14 +38,6 @@ final class InstitutionalModulesContractTest extends TestCase
             'display_order' => 1,
         ]);
         $funding->translations()->create(['locale' => 'ar', 'title' => 'فرصة شراكة', 'slug' => 'partnership-1', 'summary' => 'ملخص']);
-
-        $this->get('/ar/information-center')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('Public/InformationCenter/Index')
-                ->where('mapItems.0.title', 'طبقة تجريبية')
-                ->where('fundingOpportunities.0.title', 'فرصة شراكة')
-            );
 
         $this->get('/ar/funding-opportunities')
             ->assertOk()
@@ -232,14 +212,14 @@ final class InstitutionalModulesContractTest extends TestCase
         $this->get('/_run/migrate')->assertNotFound();
     }
 
-    public function test_information_center_page_renders_safe_empty_state(): void
+    public function test_indicators_page_renders_a_safe_empty_state(): void
     {
-        $this->get('/ar/information-center')
+        $this->get('/ar/indicators')
             ->assertOk()
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('Public/InformationCenter/Index')
-                ->where('mapItems', [])
-                ->where('fundingOpportunities', [])
+                ->component('Public/Indicators/Index')
+                ->where('categories', [])
+                ->where('total', 0)
             );
     }
 

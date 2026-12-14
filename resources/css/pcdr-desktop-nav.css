@@ -1,108 +1,170 @@
 @import './public-header-mobile.css';
 
 /*
- * Desktop/laptop public header overlay.
+ * Public header (versioned). Loaded by Components/Public/SiteHeader.vue.
  *
- * Loaded by Components/Public/SiteHeader.vue. Every rule is scoped to the
- * versioned header and only applies from 1024px, so the existing mobile header
- * below 1024px keeps its original markup, styling and behaviour. The extra
- * `.head[data-nav-version]` selector intentionally outranks the older rules in
- * pcdr-prototype.css regardless of Vite's CSS ordering.
+ * Below 1024px the pill keeps its single row: brand + hamburger, with the
+ * navigation and controls living in the mobile drawer (MainMenu.vue).
+ * From 1024px the pill becomes a two-row capsule:
+ *   row 1: brand (logo/name/subtitle) + theme/language controls
+ *   row 2: the shared primary navigation (Home stays in the mobile drawer)
  */
 
+/* Shared row scaffolding. */
+.pcdr-prototype .head[data-nav-version="full"] .pill {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .head-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .head-row--top {
+  gap: 12px;
+  width: 100%;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .head-controls {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .head-row--bottom {
+  display: none;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-decoration: none;
+  color: #fff;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .brand-t {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .brand-t b,
+.pcdr-prototype .head[data-nav-version="full"] .brand-t small {
+  display: block;
+  min-width: 0;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .brand-t b {
+  font: 800 clamp(15px, 1.8vw, 20px)/1.3 var(--f-head);
+  color: #fff;
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .brand-t small {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--on-dark-muted, rgba(255, 255, 255, .72));
+}
+
+.pcdr-prototype .head[data-nav-version="full"] .burger {
+  display: grid;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* Menu panel (mobile drawer): dropdown anchored under the pill. */
+.pcdr-prototype .head[data-nav-version="full"] .menu {
+  position: absolute;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  top: calc(100% + 10px);
+  width: min(100%, 460px);
+  max-height: calc(100svh - var(--header-offset, 120px) - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 95;
+}
+
 @media (min-width: 1024px) {
-  .pcdr-prototype .head[data-nav-version="full"] {
-    z-index: 90;
-    padding-block: 10px;
-    background: linear-gradient(to bottom, rgba(17, 27, 49, .82), rgba(17, 27, 49, .12));
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .head-in {
-    min-width: 0;
-  }
-
+  /* Two-row capsule. */
   .pcdr-prototype .head[data-nav-version="full"] .pill {
-    --pill-h: 76px;
+    --pill-h: 0px;
     display: flex;
-    align-items: center;
-    gap: clamp(6px, .9vw, 16px);
-    width: 100%;
-    min-width: 0;
-    min-height: var(--pill-h);
-    padding: 8px 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-height: 0;
+    padding: 10px clamp(12px, 1.3vw, 20px) 12px;
     border-radius: 22px;
-    background: rgba(17, 27, 49, .78);
+    background: rgba(17, 27, 49, .82);
     -webkit-backdrop-filter: blur(16px) saturate(1.2);
     backdrop-filter: blur(16px) saturate(1.2);
     border: 1px solid rgba(255, 255, 255, .18);
-    color: #fff;
     box-shadow: 0 10px 32px rgba(0, 0, 0, .26);
   }
 
-  .pcdr-prototype .head[data-nav-version="full"] .brand {
+  .pcdr-prototype .head[data-nav-version="full"] .head-row--top {
+    padding-block-end: 9px;
+    border-block-end: 1px solid rgba(255, 255, 255, .12);
+  }
+
+  .pcdr-prototype .head[data-nav-version="full"] .head-row--bottom {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    flex: 0 0 auto;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    text-decoration: none;
-    color: #fff;
+    padding-block-start: 9px;
+  }
+
+  .pcdr-prototype .head[data-nav-version="full"] .head-controls {
+    display: flex;
   }
 
   .pcdr-prototype .head[data-nav-version="full"] .logo {
-    flex: none;
-    inline-size: 52px;
-    block-size: 52px;
-    margin: 0;
-    border-radius: 50%;
-    background: #fff;
-    padding: 3px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .logo img {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .brand-t {
-    display: grid;
-    min-width: 0;
-    min-inline-size: 0;
-    line-height: 1.3;
-    gap: 2px;
+    inline-size: clamp(42px, 4vw, 50px);
+    block-size: clamp(42px, 4vw, 50px);
   }
 
   .pcdr-prototype .head[data-nav-version="full"] .brand-t b {
-    display: block;
-    max-inline-size: 250px;
-    overflow: visible;
+    max-inline-size: min(46vw, 420px);
+    font-size: clamp(15px, 1.25vw, 18px);
+    line-height: 1.28;
     white-space: normal;
     text-wrap: balance;
     overflow-wrap: anywhere;
-    font: 800 16px/1.3 var(--f-head);
-    color: #fff;
   }
 
   .pcdr-prototype .head[data-nav-version="full"] .brand-t small {
-    display: block;
-    font-size: 13px;
-    line-height: 1.3;
-    color: var(--on-dark-muted, rgba(255, 255, 255, .72));
-    white-space: normal;
-    text-wrap: balance;
-    overflow: visible;
-    text-overflow: clip;
+    font-size: clamp(12px, .95vw, 13px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
+  /* Theme + language controls sit on the dark pill. */
+  .pcdr-prototype .head[data-nav-version="full"] .lang-switcher {
+    --ls-border: rgba(255, 255, 255, .38);
+    --ls-text: #fff;
+    --ls-thumb: rgba(255, 255, 255, .2);
+    --ls-active-text: #fff;
+    --ls-focus: var(--sand, #D7C5A1);
+  }
+
+  .pcdr-prototype .head[data-nav-version="full"] .theme-toggle--desktop {
+    display: inline-flex;
+  }
+
+  /* Desktop navigation row. */
   .pcdr-prototype .head[data-nav-version="full"] .desktop-nav {
     display: block;
-    flex: 1 1 auto;
+    width: 100%;
     min-width: 0;
   }
 
@@ -110,7 +172,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(6px, .9vw, 16px);
+    flex-wrap: nowrap;
+    gap: clamp(2px, .55vw, 12px);
     min-width: 0;
     list-style: none;
   }
@@ -128,13 +191,13 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 32px;
-    padding: 0 clamp(5px, .65vw, 12px);
+    height: clamp(30px, 2.6vw, 36px);
+    padding-inline: clamp(5px, .7vw, 12px);
     border: 0;
     border-radius: 10px;
     background: transparent;
     color: #fff;
-    font: 700 13px/1 var(--f-head);
+    font: 700 clamp(12px, .95vw, 15px)/1 var(--f-head);
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
@@ -233,28 +296,18 @@
     color: #fff;
   }
 
+  /* The desktop pill owns navigation; keep the hamburger for small screens. */
   .pcdr-prototype .head[data-nav-version="full"] .burger {
-    display: grid;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(255, 255, 255, .7);
-    background: transparent;
-    color: #fff;
-    place-items: center;
-    cursor: pointer;
+    display: none;
   }
 
-  .pcdr-prototype .head[data-nav-version="full"] .burger svg {
-    width: 21px;
-    height: 21px;
+  .pcdr-prototype .head[data-nav-version="full"] .menu[hidden] {
+    display: none !important;
   }
 
-  .pcdr-prototype .head[data-nav-version="full"] .burger .x { display: none; }
-  .pcdr-prototype .head[data-nav-version="full"] .burger[aria-expanded="true"] { background: #fff; color: var(--deep); }
-  .pcdr-prototype .head[data-nav-version="full"] .burger[aria-expanded="true"] .x { display: block; }
-  .pcdr-prototype .head[data-nav-version="full"] .burger[aria-expanded="true"] .m { display: none; }
+  .pcdr-prototype .head[data-nav-version="full"] .menu:not([hidden]) {
+    display: none !important;
+  }
 
   .pcdr-prototype .head[data-nav-version="full"] .nav-drop {
     position: absolute;
@@ -318,174 +371,63 @@
   }
 
   .pcdr-prototype .head[data-nav-version="full"] .desktop-nav :focus-visible,
-  .pcdr-prototype .head[data-nav-version="full"] .nav-actions :focus-visible,
+  .pcdr-prototype .head[data-nav-version="full"] .head-controls :focus-visible,
   .pcdr-prototype .head[data-nav-version="full"] .burger:focus-visible {
     outline: 3px solid var(--sand);
     outline-offset: 3px;
   }
 }
 
-/* Compact laptop range: desktop links remain, CTAs move into the drawer. */
+/* Compact laptop: keep every navigation row visible, shrink type/padding. */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .pcdr-prototype .head[data-nav-version="full"] .pill {
-    gap: clamp(6px, .8vw, 12px);
-  }
-
   .pcdr-prototype .head[data-nav-version="full"] .brand-t b {
-    max-inline-size: 250px;
+    max-inline-size: min(38vw, 330px);
+    font-size: 15px;
   }
 
   .pcdr-prototype .head[data-nav-version="full"] .nav-list {
-    gap: clamp(4px, .6vw, 10px);
+    gap: clamp(1px, .4vw, 8px);
   }
 
   .pcdr-prototype .head[data-nav-version="full"] .nav-link,
   .pcdr-prototype .head[data-nav-version="full"] .nav-trigger {
-    height: 32px;
-    padding-inline: clamp(4px, .55vw, 8px);
-    font-size: 15px;
-    line-height: 1;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .header-ctas {
-    display: none;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .burger {
-    display: grid;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .menu:not([hidden]) {
-    display: block !important;
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-    z-index: 95;
-    width: min(100%, 420px);
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .menu-ctas {
-    display: grid;
-    gap: 8px;
-    padding: 12px 18px;
-    border-top: 1px solid var(--line);
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .menu-cta {
-    justify-content: center;
-    border-radius: 999px;
-    padding: 10px 14px;
-    font: 700 15px/1 var(--f-head);
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .menu-cta--sand {
-    background: var(--sand);
-    color: #1B2B4B;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .menu-cta--outline {
-    border: 1px solid var(--accent);
-    color: var(--accent);
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .menu-cta--teal {
-    background: var(--accent);
-    color: var(--accent-ink);
+    height: 30px;
+    padding-inline: clamp(4px, .5vw, 8px);
+    font-size: clamp(11px, .95vw, 13px);
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1179px) {
-  .pcdr-prototype .head[data-nav-version="full"] .logo {
-    inline-size: 48px;
-    block-size: 48px;
-  }
-}
-
-@media (min-width: 1366px) {
+@media (min-width: 1440px) {
   .pcdr-prototype .head[data-nav-version="full"] .brand-t b {
-    max-inline-size: 280px;
-  }
-}
-
-/* Full desktop pill: brand, subtitle, links and all three CTAs. */
-@media (min-width: 1280px) {
-  .pcdr-prototype .head[data-nav-version="full"] .pill {
-    gap: clamp(8px, 1vw, 18px);
-    min-height: 80px;
-    padding: 10px 16px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .logo {
-    inline-size: 54px;
-    block-size: 54px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .brand-t b {
-    max-inline-size: 250px;
-    font-size: 16px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .brand-t small {
-    font-size: 13px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .nav-list {
-    gap: clamp(6px, .8vw, 14px);
+    max-inline-size: 520px;
+    font-size: 18px;
   }
 
   .pcdr-prototype .head[data-nav-version="full"] .nav-link,
   .pcdr-prototype .head[data-nav-version="full"] .nav-trigger {
-    height: 34px;
-    padding-inline: clamp(6px, .7vw, 12px);
     font-size: 15px;
   }
-
-  .pcdr-prototype .head[data-nav-version="full"] .header-ctas {
-    display: flex;
-    gap: 8px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .cta {
-    min-height: 36px;
-    padding-inline: 12px;
-    font-size: 13px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .lang-switch {
-    padding: 3px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .lang-switch a {
-    min-width: 28px;
-    height: 28px;
-    padding-inline: 6px;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .burger {
-    display: none;
-  }
-
-  .pcdr-prototype .head[data-nav-version="full"] .menu:not([hidden]) {
-    display: none !important;
-  }
 }
 
-@media (prefers-color-scheme: dark) {
-  .pcdr-prototype:not([data-theme="light"]) .head[data-nav-version="full"] .nav-drop {
-    background: var(--surface);
-    color: var(--ink);
-    border-color: var(--line);
-  }
+/* Open/close transition (used by <Transition name="menu-panel">). */
+.menu-panel-enter-active,
+.menu-panel-leave-active {
+  transition: opacity .18s ease, transform .18s ease;
+  transform-origin: top;
 }
 
-.pcdr-prototype[data-theme="dark"] .head[data-nav-version="full"] .nav-drop {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--line);
+.menu-panel-enter-from,
+.menu-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .menu-panel-enter-active,
+  .menu-panel-leave-active {
+    transition: none;
+  }
+
   .pcdr-prototype .head[data-nav-version="full"] .nav-drop {
     animation: none !important;
   }

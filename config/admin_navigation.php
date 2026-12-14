@@ -57,7 +57,6 @@ return [
                 ['key' => 'publications', 'label' => 'publications', 'path' => '/cms/publications', 'permission' => 'publications.view'],
                 ['key' => 'indicators', 'label' => 'indicators', 'path' => '/cms/indicators', 'permission' => 'indicators.view'],
                 ['key' => 'maps', 'label' => 'maps', 'path' => '/cms/maps', 'permission' => 'map_layers.view'],
-                ['key' => 'map_layers', 'label' => 'map_layers', 'path' => '/cms/map-layers', 'permission' => 'map_layers.view'],
                 ['key' => 'volunteer_opportunities', 'label' => 'volunteer_opportunities', 'path' => '/cms/volunteer-opportunities', 'permission' => 'volunteer_opportunities.view'],
                 ['key' => 'success_stories', 'label' => 'success_stories', 'path' => '/cms/success-stories', 'permission' => 'homepage.view'],
                 ['key' => 'partner_directory', 'label' => 'partner_directory', 'path' => '/cms/partner-directory', 'permission' => 'directory_partners.view'],

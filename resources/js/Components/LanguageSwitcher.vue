@@ -48,11 +48,11 @@ function switchTo(code) {
 
 <style scoped>
 .lang-switcher {
-    --ls-border: rgba(62, 81, 114, 0.35);
-    --ls-text: #25334B;
-    --ls-thumb: #3E5172;
+    --ls-border: rgba(42, 58, 85, 0.55);
+    --ls-text: #1f2f46;
+    --ls-thumb: #2f5f74;
     --ls-active-text: #fff;
-    --ls-focus: #397F7B;
+    --ls-focus: #237E7A;
     position: relative;
     display: inline-flex;
     inline-size: fit-content;

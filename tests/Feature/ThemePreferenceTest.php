@@ -29,32 +29,31 @@ final class ThemePreferenceTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('theme', 'system'));
     }
 
-    public function test_shell_remains_pinned_and_runtime_applies_the_theme(): void
+    public function test_shell_seeds_the_theme_from_the_cookie_and_runtime_keeps_the_local_choice(): void
     {
         $shell = (string) file_get_contents(resource_path('views/app.blade.php'));
 
-        $this->assertSame(
-            '2a7affa19d09acda482e3d3dbce2ef97d374c259eaaa677848145c24ba871765',
-            hash('sha256', $shell),
-        );
-        $this->assertStringContainsString('<meta name="color-scheme" content="light">', $shell);
-        $this->assertStringNotContainsString('pcdr-theme-preference', $shell);
+        $this->assertStringContainsString("request()->cookie('theme')", $shell);
+        $this->assertStringContainsString('data-theme=', $shell);
+        $this->assertStringContainsString("localStorage.getItem('theme')", $shell);
+        $this->assertStringContainsString('document.cookie.match', $shell);
+        $this->assertStringNotContainsString('@viteReactRefresh', $shell);
 
         $app = (string) file_get_contents(resource_path('js/app.js'));
-        $this->assertStringContainsString('applyThemePreference(preference, { persist: false, transition: false })', $app);
+        $this->assertStringContainsString('applyThemePreference(readStoredPreference(), { persist: false, transition: false })', $app);
         $this->assertStringContainsString('readStoredPreference()', $app);
     }
 
-    public function test_runtime_leaves_system_theme_to_the_css_media_query(): void
+    public function test_runtime_applies_the_resolved_theme_and_syncs_across_tabs(): void
     {
         $composable = (string) file_get_contents(resource_path('js/composables/useTheme.js'));
 
-        $this->assertStringContainsString("if (preference === 'system') {", $composable);
-        $this->assertStringContainsString('delete root.dataset.theme', $composable);
-        $this->assertStringContainsString('root.dataset.theme = preference', $composable);
+        $this->assertStringContainsString('root.dataset.theme = resolved', $composable);
         $this->assertStringContainsString('root.dataset.themePreference = preference', $composable);
-        $this->assertStringContainsString("preference === 'system' ? 'light dark' : preference", $composable);
+        $this->assertStringContainsString("themePreference.value === 'system'", $composable);
         $this->assertStringContainsString('prefers-color-scheme: dark', $composable);
+        $this->assertStringContainsString("window.addEventListener('storage'", $composable);
+        $this->assertStringContainsString('readStoredPreference()', $composable);
     }
 
     public function test_selector_reads_translations_from_the_shared_locale_helper(): void

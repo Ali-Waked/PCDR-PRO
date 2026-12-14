@@ -25,10 +25,11 @@ function syncDocument(props) {
     document.documentElement.dir = direction
     document.documentElement.dataset.locale = locale
 
-    // Authenticated preferences come from the server; guests keep the local
-    // choice already applied by the synchronous boot script.
-    const preference = isAuthenticated ? props?.theme : readStoredPreference()
-    applyThemePreference(preference, { persist: false, transition: false })
+    // The visitor's persisted choice (localStorage → cookie) is authoritative
+    // on every navigation, for guests and authenticated users alike. Reading a
+    // user prop here would override a fresh toggle after each Inertia visit and
+    // reset the theme; the server merely seeds the first paint from the cookie.
+    applyThemePreference(readStoredPreference(), { persist: false, transition: false })
 }
 
 let revealObserver = null

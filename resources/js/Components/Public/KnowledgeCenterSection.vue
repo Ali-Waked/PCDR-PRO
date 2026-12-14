@@ -39,13 +39,13 @@ const categoryMeta = {
         title: () => t('ui.knowledge_center.indicators_title', isAr.value ? 'المؤشرات الإنسانية' : 'Humanitarian Indicators'),
         description: () => t('ui.knowledge_center.indicators_desc', ''),
         icon: 'chart',
-        defaultHref: () => localPath('information-center') + '#center-indicators',
+        defaultHref: () => localPath('indicators'),
     },
     maps: {
         title: () => t('ui.knowledge_center.maps_title', isAr.value ? 'الخرائط التفاعلية' : 'Interactive Maps'),
         description: () => t('ui.knowledge_center.maps_desc', ''),
         icon: 'map',
-        defaultHref: () => localPath('information-center') + '#center-maps',
+        defaultHref: () => localPath('maps'),
     },
 }
 
@@ -55,9 +55,8 @@ const categories = computed(() => {
         ? backendCards
         : [
             { key: 'reports', href: localPath('reports'), count: Number(counts.value.reports || 0) },
-            { key: 'publications', href: localPath('reports'), count: Number(counts.value.publications || 0) },
-            { key: 'indicators', href: localPath('information-center') + '#center-indicators', count: Number(counts.value.indicators || 0) },
-            { key: 'maps', href: localPath('information-center') + '#center-maps', count: Number(counts.value.maps || 0) },
+            { key: 'indicators', href: localPath('indicators'), count: Number(counts.value.indicators || 0) },
+            { key: 'maps', href: localPath('maps'), count: Number(counts.value.maps || 0) },
         ]
 
     return source
@@ -196,8 +195,8 @@ const arrowPath = computed(() => direction.value === 'rtl' ? 'M15 6l-6 6 6 6' : 
                     </p>
                 </div>
                 <div class="kc-home__cta">
-                    <Link class="btn btn-gold kc-home__explore" :href="localPath('information-center')">
-                        <span>{{ t('ui.knowledge_center.explore', isAr ? 'استكشف مركز المعلومات' : 'Explore the Information Center') }}</span>
+                    <Link class="btn btn-gold kc-home__explore" :href="localPath('indicators')">
+                        <span>{{ t('ui.knowledge_center.explore', isAr ? 'استكشف المؤشرات الإنسانية' : 'Explore humanitarian indicators') }}</span>
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="kc-home__arrow">
                             <path :d="arrowPath" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>

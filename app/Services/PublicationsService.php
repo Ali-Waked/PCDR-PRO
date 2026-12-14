@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\FundingOpportunity;
 use App\Models\HumanitarianIndicator;
+use App\Models\Map;
 use App\Models\MapLayer;
 use App\Models\Publication;
 use App\Support\RichText;
@@ -50,14 +51,12 @@ final class PublicationsService
 
             $counts = $this->typeCounts($locale, $types, null);
             $indicators = $this->indicators($locale, null, 4);
-            $mapLayersCount = MapLayer::query()
-                ->with('translations')
+            $mapsCount = Map::query()
                 ->publiclyVisible()
-                ->get()
-                ->filter(function (MapLayer $layer) use ($locale): bool {
-                    $title = (string) ($layer->translate($locale)?->title ?? '');
-
-                    return $title !== '' && ! $this->isPlaceholderTitle($title);
+                ->whereHas('translations', function (Builder $query) use ($locale): void {
+                    $query->where('locale', $locale)
+                        ->whereNotNull('title')
+                        ->where('title', '<>', '');
                 })
                 ->count();
             $indicatorsCount = HumanitarianIndicator::query()
@@ -83,10 +82,10 @@ final class PublicationsService
 
             $structure = app(WebsiteStructureService::class);
             $reportsPage = $structure->publicPage('reports', $locale);
-            $infoCenterPage = $structure->publicPage('information_center', $locale);
+            $indicatorsPage = $structure->publicPage('indicators', $locale);
             $mapsPage = $structure->publicPage('maps', $locale);
             $reportsEnabled = (bool) ($reportsPage['enabled'] ?? false);
-            $infoCenterEnabled = (bool) ($infoCenterPage['enabled'] ?? false);
+            $indicatorsEnabled = (bool) ($indicatorsPage['enabled'] ?? false);
             $mapsEnabled = (bool) ($mapsPage['enabled'] ?? false);
 
             $cards = [];
@@ -97,18 +96,12 @@ final class PublicationsService
                     'href' => $reportsPage['url'],
                     'count' => $reportsCount > 0 ? $reportsCount : $totalPublications,
                 ];
-                $cards[] = [
-                    'key' => 'publications',
-                    'pageKey' => 'reports',
-                    'href' => $reportsPage['url'],
-                    'count' => $publicationsCount > 0 ? $publicationsCount : $totalPublications,
-                ];
             }
-            if ($infoCenterEnabled) {
+            if ($indicatorsEnabled) {
                 $cards[] = [
                     'key' => 'indicators',
-                    'pageKey' => 'information_center',
-                    'href' => rtrim((string) $infoCenterPage['url'], '/').'#center-indicators',
+                    'pageKey' => 'indicators',
+                    'href' => $indicatorsPage['url'],
                     'count' => $indicatorsCount,
                 ];
             }
@@ -117,7 +110,7 @@ final class PublicationsService
                     'key' => 'maps',
                     'pageKey' => 'maps',
                     'href' => $mapsPage['url'],
-                    'count' => $mapLayersCount,
+                    'count' => $mapsCount,
                 ];
             }
 
@@ -126,10 +119,10 @@ final class PublicationsService
                 'latest' => $reportsEnabled ? $latest : [],
                 'counts' => [
                     'reports' => $reportsCount > 0 ? $reportsCount : $totalPublications,
-                    'publications' => $publicationsCount > 0 ? $publicationsCount : $totalPublications,
+                    'publications' => $publicationsCount,
                     'total' => $totalPublications,
                     'indicators' => $indicatorsCount,
-                    'maps' => $mapLayersCount,
+                    'maps' => $mapsCount,
                     'by_type' => $counts,
                 ],
                 'indicators' => $indicators,

@@ -32,10 +32,12 @@ final class PublicationsModuleRemovalTest extends TestCase
 
         $this->assertTrue(Route::has('public.reports.index'));
         $this->assertTrue(Route::has('public.reports.show'));
-        $this->assertTrue(Route::has('public.information-center'));
+        $this->assertTrue(Route::has('public.indicators'));
+        $this->assertFalse(Route::has('public.information-center'));
 
         $this->get('/ar/reports')->assertOk()->assertInertia(fn (Assert $page): Assert => $page->component('Public/Reports/Index'));
-        $this->get('/ar/information-center')->assertOk()->assertInertia(fn (Assert $page): Assert => $page->component('Public/InformationCenter/Index'));
+        $this->get('/ar/indicators')->assertOk()->assertInertia(fn (Assert $page): Assert => $page->component('Public/Indicators/Index'));
+        $this->get('/ar/information-center')->assertNotFound();
     }
 
     public function test_publication_permissions_and_navigation_are_registered(): void

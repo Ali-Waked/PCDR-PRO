@@ -244,8 +244,10 @@ final class LocalizedUrlFallbackTest extends TestCase
 
         $expected = [
             '/', '/about', '/about/achievements', '/about/board', '/about/objectives', '/about/vision',
-            '/complaints', '/contact', '/media', '/media/albums', '/media/news', '/media/stories',
-            '/news', '/partners', '/projects', '/success-stories',
+            '/complaints', '/contact', '/funding-opportunities', '/indicators', '/maps',
+            '/media', '/media/albums', '/media/news', '/media/stories',
+            '/news', '/participate', '/partners', '/programs', '/projects', '/reports',
+            '/success-stories', '/work-areas',
         ];
 
         $this->assertSame($expected, $paths);

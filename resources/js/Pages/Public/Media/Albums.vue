@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
 .public-gallery__chip { display:inline-flex; gap:6px; align-items:center; min-height:36px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; }
 .public-gallery__chip:hover { border-color:var(--sand-ink); }
 .public-gallery__chip.is-active { border-color:var(--sand-ink); background:var(--sand-ink); color:#fff; }
-.public-gallery__chip-count { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:rgba(15,23,42,.1); font-size:.72rem; }
+.public-gallery__chip-count { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:color-mix(in srgb,var(--ink) 12%,transparent); font-size:.72rem; }
 .public-gallery__chip.is-active .public-gallery__chip-count { background:rgba(255,255,255,.25); }
 .public-gallery__link:focus-visible { outline:3px solid var(--sand, #D7C5A1); outline-offset:3px; border-radius:12px; }
 </style>

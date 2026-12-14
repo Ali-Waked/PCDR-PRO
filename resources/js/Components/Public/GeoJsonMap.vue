@@ -237,7 +237,7 @@ function resetZoom() { zoom.value = 1 }
 .gj-map__caption{padding:1rem 1.1rem .5rem}
 .gj-map__caption-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
 .gj-map__title{margin:0;color:var(--ink,#3E5172);font-size:1rem;line-height:1.6}
-.gj-map__badge{flex:none;padding:.15rem .5rem;border-radius:999px;background:color-mix(in srgb,var(--accent,#237E7A) 12%,#fff);color:var(--accent,#237E7A);font-size:.75rem;font-weight:700}
+.gj-map__badge{flex:none;padding:.15rem .5rem;border-radius:999px;background:color-mix(in srgb,var(--accent,#237E7A) 12%,var(--surface,#fff));color:var(--accent,#237E7A);font-size:.75rem;font-weight:700}
 .gj-map__desc{margin:.35rem 0 0;color:var(--ink-soft,#4b5563);line-height:1.7;font-size:.9rem}
 .gj-map__viewport{padding:0 1rem;position:relative}
 .gj-map__controls{display:flex;gap:.35rem;justify-content:flex-end;margin-bottom:.5rem}
@@ -247,11 +247,11 @@ function resetZoom() { zoom.value = 1 }
 .gj-map__btn--text{font-size:.75rem}
 .gj-map__svg{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line,#e6e2da)}
 .gj-map__bg{fill:var(--bg,#f8f6f2)}
-:global(.dark) .gj-map__bg{fill:#1a2438}
+:global(.dark) .gj-map__bg{fill:var(--bg,#1a2438)}
 :global(.dark) .gj-map{background:var(--surface,#182235);border-color:var(--line,#2a3650)}
 :global(.dark) .gj-map__svg{border-color:var(--line,#2a3650)}
 :global(.dark) .gj-map__btn{background:var(--surface,#182235);color:var(--ink,#e8edf5);border-color:var(--line,#2a3650)}
-:global(.dark) .gj-map__badge{background:rgba(35,126,122,.2);color:#9fd7d2}
+:global(.dark) .gj-map__badge{background:color-mix(in srgb,var(--accent,#5CB8B2) 22%,var(--surface,#182235));color:var(--accent,#9fd7d2)}
 .gj-map__empty{margin:0 1rem;padding:1rem;background:var(--bg,#f8f6f2);border-radius:12px;color:var(--ink-soft,#6b7280);line-height:1.7}
 .gj-map__meta{margin:0;padding:.75rem 1.1rem 1rem;display:flex;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:var(--ink-soft,#6b7280)}
 .gj-map__meta-item{display:flex;gap:.3rem}

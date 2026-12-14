@@ -53,8 +53,8 @@ const sections = computed(() => [
 
       <section class="sec">
         <div class="wrap" style="display:grid;gap:1.5rem;">
-          <nav :aria-label="ar ? 'مسار التنقل' : 'Breadcrumb'" style="font-size:.9rem;color:#6b7280;">
-            <Link :href="localPath('programs')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'البرامج' : 'Programs' }}</Link>
+          <nav :aria-label="ar ? 'مسار التنقل' : 'Breadcrumb'" style="font-size:.9rem;color:var(--ink-soft,#6b7280);">
+            <Link :href="localPath('programs')" style="color:var(--ink,#3E5172);font-weight:700;text-decoration:none;">{{ ar ? 'البرامج' : 'Programs' }}</Link>
             <span aria-hidden="true"> / </span>
             <span>{{ record.title }}</span>
           </nav>
@@ -64,19 +64,19 @@ const sections = computed(() => [
           <p v-if="record.summary" style="margin:0;color:#374151;line-height:1.9;font-size:1.05rem;">{{ record.summary }}</p>
 
           <div v-if="sections.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
-            <article v-for="section in sections" :key="section.key" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1.25rem;">
-              <h2 style="margin:0 0 .6rem;color:#3E5172;font-size:1.05rem;">{{ section.label }}</h2>
-              <p style="margin:0;color:#4b5563;line-height:1.85;white-space:pre-line;">{{ section.value }}</p>
+            <article v-for="section in sections" :key="section.key" style="background:var(--surface,#fff);border:1px solid var(--line,#e6e2da);border-radius:16px;padding:1.25rem;">
+              <h2 style="margin:0 0 .6rem;color:var(--ink,#3E5172);font-size:1.05rem;">{{ section.label }}</h2>
+              <p style="margin:0;color:var(--ink-soft,#4b5563);line-height:1.85;white-space:pre-line;">{{ section.value }}</p>
             </article>
           </div>
 
-          <p v-if="!sections.length" style="color:#6b7280;background:#fff;border:1px dashed #d8d2c8;border-radius:12px;padding:1rem;">
+          <p v-if="!sections.length" style="color:var(--ink-soft,#6b7280);background:var(--surface,#fff);border:1px dashed var(--line,#d8d2c8);border-radius:12px;padding:1rem;">
             {{ ar ? 'سيتم نشر تفاصيل هذا البرنامج عند اعتمادها.' : 'Detailed information for this program will be published once approved.' }}
           </p>
 
           <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-            <Link :href="localPath('programs')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'كل البرامج' : 'All programs' }}</Link>
-            <Link :href="localPath('contact')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'تواصل معنا' : 'Contact us' }}</Link>
+            <Link :href="localPath('programs')" style="color:var(--ink,#3E5172);font-weight:700;text-decoration:none;">{{ ar ? 'كل البرامج' : 'All programs' }}</Link>
+            <Link :href="localPath('contact')" style="color:var(--ink,#3E5172);font-weight:700;text-decoration:none;">{{ ar ? 'تواصل معنا' : 'Contact us' }}</Link>
           </div>
         </div>
       </section>

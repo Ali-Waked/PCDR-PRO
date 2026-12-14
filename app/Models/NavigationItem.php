@@ -82,7 +82,7 @@ class NavigationItem extends Model
         // independent pages instead of aggregate-page fragments.
         $aliases = [
             'areas_of_work' => 'projects',
-            'media' => 'media_center',
+            'media' => 'media_news',
             'vision' => 'about_vision',
             'objectives' => 'about_objectives',
             'achievements' => 'about_achievements',

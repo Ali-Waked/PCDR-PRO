@@ -86,23 +86,17 @@ return [
             'label' => ['ar' => 'الدراسات والتقارير', 'en' => 'Studies & Reports'],
             'order' => 10,
         ],
-        'information_center' => [
-            'path' => '/information-center',
-            'route' => 'public.information-center',
-            'label' => ['ar' => 'مركز المعلومات والتنسيق الإنساني', 'en' => 'Humanitarian Information Center'],
+        'indicators' => [
+            'path' => '/indicators',
+            'route' => 'public.indicators',
+            'label' => ['ar' => 'المؤشرات الإنسانية', 'en' => 'Humanitarian Indicators'],
             'order' => 11,
         ],
         'maps' => [
             'path' => '/maps',
             'route' => 'public.maps.index',
-            'label' => ['ar' => 'الخرائط والبيانات المكانية', 'en' => 'Maps & Spatial Data'],
+            'label' => ['ar' => 'الخرائط والبدائل المكانية', 'en' => 'Maps & Spatial Alternatives'],
             'order' => 12,
-        ],
-        'media_center' => [
-            'path' => '/media',
-            'route' => 'public.media.center',
-            'label' => ['ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
-            'order' => 13,
         ],
         'media_news' => [
             'path' => '/media/news',
@@ -270,14 +264,14 @@ return [
             'source' => 'partner',
         ],
         'media_news' => [
-            'page' => 'media_center',
+            'page' => 'media_news',
             'order' => 17,
             'label' => ['ar' => 'الأخبار', 'en' => 'News'],
             'content' => 'links',
             'source' => 'article',
         ],
         'media_albums' => [
-            'page' => 'media_center',
+            'page' => 'media_albums',
             'order' => 18,
             'label' => ['ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
             'content' => 'albums',

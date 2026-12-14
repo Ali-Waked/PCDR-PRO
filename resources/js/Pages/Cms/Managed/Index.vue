@@ -31,7 +31,6 @@ const addLabel = computed(() => {
   const byPath = {
     'cms/volunteer-opportunities': 'ui.cms_add_volunteer_opportunity',
     'cms/indicators': 'ui.cms_add_indicator',
-    'cms/map-layers': 'ui.cms_add_map_layer',
     'cms/funding-opportunities': 'ui.cms_add_funding_opportunity',
   }
   return t(byPath[props.path] || 'ui.cms_add_item')
@@ -84,7 +83,6 @@ const emptyCopy = computed(() => {
   const byPath = {
     'cms/volunteer-opportunities': { title: 'ui.cms_empty_volunteer_opportunities_title', message: 'ui.cms_empty_volunteer_opportunities_message' },
     'cms/indicators': { title: 'ui.cms_empty_indicators_title', message: 'ui.cms_empty_indicators_message' },
-    'cms/map-layers': { title: 'ui.cms_empty_map_layers_title', message: 'ui.cms_empty_map_layers_message' },
     'cms/funding-opportunities': { title: 'ui.cms_empty_funding_opportunities_title', message: 'ui.cms_empty_funding_opportunities_message' },
   }
   return byPath[props.path] || { title: 'ui.no_results', message: '' }

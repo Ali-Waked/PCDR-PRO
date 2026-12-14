@@ -41,6 +41,7 @@ final class WebsiteSeeder extends Seeder
         // only the structural key changes so old children resolve to the new
         // independent pages rather than aggregate-page fragments.
         $this->migrateLegacyChildLinks();
+        $this->reorganizeInformationCenter();
         // NOTE: legacy programs->projects migration intentionally not run.
         // The approved sitemap includes both /programs and /projects.
 
@@ -62,24 +63,21 @@ final class WebsiteSeeder extends Seeder
                 'key' => 'work_areas', 'ar' => 'مجالات العمل', 'en' => 'Work Areas', 'children' => [],
             ],
             [
-                'key' => 'programs', 'ar' => 'برامجنا', 'en' => 'Programs', 'children' => [],
+                'key' => 'information_center', 'ar' => 'مركز المعلومات الإنساني', 'en' => 'Humanitarian Information Center',
+                'children' => [
+                    ['key' => 'maps', 'ar' => 'الخرائط والبدائل المكانية', 'en' => 'Maps & Spatial Alternatives'],
+                    ['key' => 'reports', 'ar' => 'الدراسات والتقارير', 'en' => 'Studies & Reports'],
+                    ['key' => 'projects', 'ar' => 'مشروعاتنا', 'en' => 'Our Projects'],
+                    ['key' => 'programs', 'ar' => 'برامجنا', 'en' => 'Our Programs'],
+                    ['key' => 'indicators', 'ar' => 'المؤشرات الإنسانية', 'en' => 'Humanitarian Indicators'],
+                ],
             ],
             [
-                'key' => 'projects', 'ar' => 'مشروعاتنا', 'en' => 'Projects', 'children' => [],
-            ],
-            [
-                'key' => 'media', 'ar' => 'المركز الإعلامي', 'en' => 'Media & Knowledge',
+                'key' => 'media', 'ar' => 'المركز الإعلامي', 'en' => 'Media Center',
                 'children' => [
                     ['key' => 'media_news', 'ar' => 'الأخبار والأنشطة', 'en' => 'News & Activities'],
                     ['key' => 'media_stories', 'ar' => 'قصص النجاح والأثر', 'en' => 'Success Stories & Impact'],
                     ['key' => 'media_albums', 'ar' => 'المكتبة الإعلامية', 'en' => 'Media Library'],
-                    ['key' => 'reports', 'ar' => 'الدراسات والتقارير', 'en' => 'Studies & Reports'],
-                ],
-            ],
-            [
-                'key' => 'information_center', 'ar' => 'مركز المعلومات الإنساني', 'en' => 'Humanitarian Information Center',
-                'children' => [
-                    ['key' => 'maps', 'ar' => 'الخرائط والبيانات المكانية', 'en' => 'Maps & Spatial Data'],
                 ],
             ],
             [
@@ -168,6 +166,83 @@ final class WebsiteSeeder extends Seeder
                         ? ['is_enabled' => false]
                         : ['link_value' => $newKey, 'is_enabled' => true]);
                 });
+        }
+    }
+
+    /**
+     * Move the four knowledge destinations under the Humanitarian Information
+     * Center and drop the Media Center copy of Studies & Reports. The operation
+     * is idempotent and preserves administrator-authored labels.
+     */
+    private function reorganizeInformationCenter(): void
+    {
+        $desired = ['maps', 'reports', 'projects', 'programs', 'indicators'];
+
+        foreach (['primary', 'footer'] as $menuKey) {
+            $menu = NavigationMenu::query()->where('key', $menuKey)->first();
+
+            if ($menu === null) {
+                continue;
+            }
+
+            $parent = NavigationItem::query()
+                ->where('navigation_menu_id', $menu->id)
+                ->whereNull('parent_id')
+                ->where('link_type', 'internal')
+                ->where('link_value', 'information_center')
+                ->first();
+
+            if ($parent === null) {
+                continue;
+            }
+
+            foreach ($desired as $order => $key) {
+                $candidates = NavigationItem::query()
+                    ->where('navigation_menu_id', $menu->id)
+                    ->where('link_type', 'internal')
+                    ->where('link_value', $key)
+                    ->orderByRaw('CASE WHEN parent_id = ? THEN 0 ELSE 1 END', [$parent->id])
+                    ->orderBy('id')
+                    ->get();
+
+                if ($candidates->isEmpty()) {
+                    continue;
+                }
+
+                /** @var NavigationItem $canonical */
+                $canonical = $candidates->first();
+
+                $canonical->update([
+                    'parent_id' => $parent->id,
+                    'is_enabled' => true,
+                    'is_active' => true,
+                    'sort_order' => $order,
+                    'display_order' => $order,
+                ]);
+
+                NavigationItem::query()
+                    ->whereKeyNot($canonical->getKey())
+                    ->whereIn('id', $candidates->skip(1)->pluck('id')->all())
+                    ->update(['is_enabled' => false, 'is_active' => false]);
+            }
+        }
+
+        // Rename only the known legacy maps labels to the approved wording.
+        $mapsIds = NavigationItem::query()
+            ->where('link_type', 'internal')
+            ->where('link_value', 'maps')
+            ->pluck('id')
+            ->all();
+
+        if ($mapsIds !== []) {
+            DB::table('navigation_item_translations')
+                ->whereIn('navigation_item_id', $mapsIds)
+                ->where('label', 'الخرائط والبيانات المكانية')
+                ->update(['label' => 'الخرائط والبدائل المكانية']);
+            DB::table('navigation_item_translations')
+                ->whereIn('navigation_item_id', $mapsIds)
+                ->where('label', 'Maps & Spatial Data')
+                ->update(['label' => 'Maps & Spatial Alternatives']);
         }
     }
 

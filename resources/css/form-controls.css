@@ -639,7 +639,7 @@ html :is(.pc-app, .pc-auth, .pc-modal, .pc-confirm) :is(
     display: block;
     margin-block-end: 7px;
     color: var(--pcdr-form-text);
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     font-weight: 700;
     line-height: 1.35;
 }

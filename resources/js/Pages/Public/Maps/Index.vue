@@ -212,7 +212,7 @@ const filtered = computed(() => {
 .maps-title { margin: 0; font: 800 clamp(1.35rem, 2.4vw, 2rem)/1.35 var(--f-head); }
 .maps-lead { max-width: 72ch; margin: 8px 0 0; color: var(--ink-soft); line-height: 1.85; }
 .maps-count { margin: 0; color: var(--ink-soft); font-weight: 800; white-space: nowrap; }
-.maps-demo { margin: 0 0 16px; padding: 12px 16px; border: 1px solid #d97706; border-radius: 12px; background: #fffbeb; color: #92400e; font-weight: 800; }
+.maps-demo { margin: 0 0 16px; padding: 12px 16px; border: 1px solid color-mix(in srgb, #d97706 55%, var(--line)); border-radius: 12px; background: color-mix(in srgb, #d97706 14%, var(--surface)); color: color-mix(in srgb, #d97706 60%, var(--ink)); font-weight: 800; }
 .maps-toolbar { margin-block-end: 12px; }
 .maps-search { display: block; max-width: 520px; }
 .maps-search__input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
@@ -221,17 +221,17 @@ const filtered = computed(() => {
 .maps-chip { display: inline-flex; gap: 6px; align-items: center; min-height: 38px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; }
 .maps-chip:hover { border-color: var(--sand-ink); }
 .maps-chip.is-active { border-color: var(--sand-ink); background: var(--sand-ink); color: #fff; }
-.maps-chip__count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: rgba(15, 23, 42, .1); font-size: .72rem; }
+.maps-chip__count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 12%, transparent); font-size: .72rem; }
 .maps-chip.is-active .maps-chip__count { background: rgba(255, 255, 255, .25); }
 .maps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
 .maps-card { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 .maps-card__link { display: grid; height: 100%; color: inherit; text-decoration: none; }
 .maps-card__link:focus-visible { outline: 3px solid var(--sand, #d7c5a1); outline-offset: 3px; border-radius: 18px; }
-.maps-card__visual { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #dbe6ea; }
+.maps-card__visual { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--stage, #dbe6ea); }
 .maps-card__visual img { width: 100%; height: 100%; object-fit: cover; }
-.maps-card__visual-fallback { position: absolute; inset: 0; background: linear-gradient(135deg, #dbe6ea, #eef4f6); }
-.maps-card__grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(62, 81, 114, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(62, 81, 114, .12) 1px, transparent 1px); background-size: 26px 26px; transform: rotate(-6deg) scale(1.15); }
-.maps-card__pin { position: absolute; inset-inline-start: 50%; inset-block-start: 48%; width: 20px; height: 20px; margin: -10px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; background: #237e7a; transform: rotate(-45deg); box-shadow: 0 6px 16px rgba(15, 23, 42, .28); }
+.maps-card__visual-fallback { position: absolute; inset: 0; background: linear-gradient(135deg, var(--stage, #dbe6ea), var(--surface-soft, #eef4f6)); }
+.maps-card__grid { position: absolute; inset: 0; background-image: linear-gradient(color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 1px); background-size: 26px 26px; transform: rotate(-6deg) scale(1.15); }
+.maps-card__pin { position: absolute; inset-inline-start: 50%; inset-block-start: 48%; width: 20px; height: 20px; margin: -10px; border: 3px solid var(--surface, #fff); border-radius: 50% 50% 50% 0; background: var(--accent, #237e7a); transform: rotate(-45deg); box-shadow: 0 6px 16px rgba(15, 23, 42, .28); }
 .maps-card__type { position: absolute; inset-inline-start: 10px; inset-block-start: 10px; padding: 5px 10px; border-radius: 999px; background: rgba(15, 23, 42, .72); color: #fff; font-size: .74rem; font-weight: 800; backdrop-filter: blur(4px); }
 .maps-card__demo { position: absolute; inset-inline-end: 10px; inset-block-start: 10px; padding: 5px 10px; border-radius: 999px; background: #b45309; color: #fff; font-size: .72rem; font-weight: 800; }
 .maps-card__body { display: grid; gap: 8px; padding: 18px; }

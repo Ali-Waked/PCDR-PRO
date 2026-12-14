@@ -77,7 +77,7 @@ final class PublicFooterIntegrationTest extends TestCase
         $children = collect($props['navigation']['primary'])
             ->firstWhere('key', 'about')['children'] ?? [];
 
-        $this->assertCount(4, $children);
+        $this->assertCount(5, $children);
         $this->assertSame(
             ['Updated board link'],
             collect($children)->where('key', 'about_board')->pluck('label')->values()->all(),
@@ -220,25 +220,29 @@ final class PublicFooterIntegrationTest extends TestCase
     private function primaryNavigationIsValid(array $items, string $locale): bool
     {
         $keys = collect($items)->pluck('key');
-        $expected = ['home', 'about', 'projects', 'media', 'partners', 'contact', 'complaints'];
+        $expected = ['home', 'about', 'work_areas', 'information_center', 'media', 'partners', 'participate', 'contact'];
         if (count($items) !== count($expected) || ! collect($expected)->diff($keys)->isEmpty()) {
             return false;
         }
 
-        $about = collect($items)->firstWhere('key', 'about');
-        $aboutChildren = collect($about['children'] ?? []);
-        $expectedChildren = ['about_vision', 'about_objectives', 'about_achievements', 'about_board'];
+        $aboutChildren = collect(collect($items)->firstWhere('key', 'about')['children'] ?? []);
+        $expectedAbout = ['about', 'about_vision', 'about_objectives', 'about_achievements', 'about_board'];
 
-        $media = collect($items)->firstWhere('key', 'media');
-        $mediaChildren = collect($media['children'] ?? []);
+        $informationCenter = collect($items)->firstWhere('key', 'information_center');
+        $informationCenterChildren = collect($informationCenter['children'] ?? []);
+        $expectedInformationCenter = ['maps', 'reports', 'projects', 'programs', 'indicators'];
 
-        return $aboutChildren->count() === count($expectedChildren)
-            && collect($expectedChildren)->diff($aboutChildren->pluck('key'))->isEmpty()
+        $mediaChildren = collect(collect($items)->firstWhere('key', 'media')['children'] ?? []);
+
+        return $aboutChildren->count() === count($expectedAbout)
+            && collect($expectedAbout)->diff($aboutChildren->pluck('key'))->isEmpty()
             && $aboutChildren->pluck('url')->every(fn (string $url): bool => ! str_contains($url, '#'))
-            && $mediaChildren->pluck('key')->all() === ['media_news', 'media_albums', 'media_stories']
+            && $informationCenterChildren->pluck('key')->all() === $expectedInformationCenter
+            && $informationCenterChildren->pluck('url')->every(fn (string $url): bool => ! str_contains($url, '#'))
+            && $mediaChildren->pluck('key')->all() === ['media_news', 'media_stories', 'media_albums']
             && $mediaChildren->pluck('url')->every(fn (string $url): bool => ! str_contains($url, '#'))
-            && collect($items)->pluck('url')->contains(url("/{$locale}/media"))
-            && collect($items)->pluck('url')->contains(url("/{$locale}/projects"));
+            && collect($items)->firstWhere('key', 'media')['url'] === url("/{$locale}/media/news")
+            && $informationCenterChildren->firstWhere('key', 'projects')['url'] === url("/{$locale}/projects");
     }
 
     /** @return array<string, mixed> */

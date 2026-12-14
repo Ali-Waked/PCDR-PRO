@@ -1,15 +1,13 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { LANGUAGE_OPTIONS } from '../../Support/languageSwitcher'
-import { CTA_STYLES } from '../../Support/headerConstants'
 import ThemeToggle from './ThemeToggle.vue'
 
 const props = defineProps({
     open: { type: Boolean, default: false },
+    id: { type: String, default: 'site-main-menu' },
     primary: { type: Array, default: () => [] },
-    ctaItems: { type: Array, default: () => [] },
-    showCompactCtas: { type: Boolean, default: false },
     locale: { type: String, default: 'ar' },
     alternateUrl: { type: Function, required: true },
     copy: { type: Object, required: true },
@@ -47,24 +45,59 @@ function toggleGroup(key) {
     openGroups.value = next
 }
 
-function compactStyle(item) {
-    return CTA_STYLES.includes(item?.style) ? item.style : 'default'
+function focusables() {
+    if (!root.value) return []
+    return Array.from(
+        root.value.querySelectorAll(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+    ).filter((el) => !el.hasAttribute('hidden') && el.offsetParent !== null)
+}
+
+function focusFirst() {
+    nextTick(() => {
+        const items = focusables()
+        if (items.length > 0) items[0].focus()
+    })
+}
+
+function onKeydown(event) {
+    if (!props.open || event.key !== 'Tab') return
+    const items = focusables()
+    if (items.length === 0) return
+    const first = items[0]
+    const last = items[items.length - 1]
+    const active = document.activeElement
+
+    if (event.shiftKey) {
+        if (active === first || !root.value?.contains(active)) {
+            event.preventDefault()
+            last.focus()
+        }
+    } else if (active === last) {
+        event.preventDefault()
+        first.focus()
+    }
 }
 
 defineExpose({
     contains(target) {
         return root.value?.contains(target) ?? false
     },
+    focusFirst,
+    el: root,
 })
 </script>
 
 <template>
     <nav
         ref="root"
+        :id="id"
         class="menu"
-        id="menu"
+        :class="{ 'is-open': open }"
         :hidden="!open"
         :aria-label="copy.menu"
+        @keydown="onKeydown"
     >
         <div
             v-for="(item, index) in primary"
@@ -78,7 +111,7 @@ defineExpose({
                 class="mi-h"
                 type="button"
                 :aria-expanded="isGroupOpen(item.key) ? 'true' : 'false'"
-                :aria-controls="`mobile-sub-${item.key}`"
+                :aria-controls="`main-sub-${item.key}`"
                 :aria-current="item.exactActive ? 'page' : item.active ? 'true' : undefined"
                 @click="toggleGroup(item.key)"
             >
@@ -102,7 +135,7 @@ defineExpose({
                 @click="closeMenu"
             >{{ item.label }}</Link>
 
-            <ul v-if="hasChildren(item)" class="sub" :id="`mobile-sub-${item.key}`">
+            <ul v-if="hasChildren(item)" class="sub" :id="`main-sub-${item.key}`">
                 <li v-for="(child, childIndex) in item.children" :key="child.key || childIndex">
                     <a
                         v-if="child.external"
@@ -121,22 +154,6 @@ defineExpose({
                     >{{ child.label }}</Link>
                 </li>
             </ul>
-        </div>
-
-        <div v-if="showCompactCtas && ctaItems.length > 0" class="menu-ctas" data-testid="compact-header-ctas">
-            <component
-                :is="item.external ? 'a' : Link"
-                v-for="item in ctaItems"
-                :key="item.key"
-                class="mi-h menu-cta"
-                :class="`menu-cta--${compactStyle(item)}`"
-                :href="item.url"
-                :target="item.external || item.openInNewTab ? '_blank' : undefined"
-                :rel="item.external || item.openInNewTab ? 'noopener noreferrer' : undefined"
-                :data-nav-key="item.key"
-                :data-cta-style="compactStyle(item)"
-                @click="closeMenu"
-            >{{ item.label }}</component>
         </div>
 
         <div class="menu-foot">

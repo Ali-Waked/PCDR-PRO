@@ -12,7 +12,7 @@ import { useLocale } from '../../Composables/useLocale'
 
 defineOptions({ layout: AuthLayout })
 
-const props = defineProps({
+defineProps({
     bootstrapHint: { type: Boolean, default: false },
 })
 
@@ -28,8 +28,19 @@ const form = useForm({
 
 function submit() {
     form.post(localPath('cms/login'), {
-        onFinish: () => form.reset('password'),
+        preserveScroll: true,
+        onError: () => form.reset('password'),
     })
+}
+
+function handleFocusIn(event) {
+    const target = event.target
+    if (!(target instanceof HTMLElement)) return
+    if (!target.matches('input, textarea, select')) return
+
+    window.setTimeout(() => {
+        target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
+    }, 250)
 }
 </script>
 
@@ -39,7 +50,7 @@ function submit() {
         <AuthHeader :title="t('cms_login')" :subtitle="t('cms_auth_note')" />
         <AuthAlert :message="flash.error" tone="error" />
 
-        <form class="pc-stack" novalidate @submit.prevent="submit">
+        <form class="pc-stack" novalidate @submit.prevent="submit" @focusin="handleFocusIn">
             <TextField
                 v-model="form.email"
                 name="email"
@@ -62,11 +73,20 @@ function submit() {
                 :error="form.errors.password"
             />
 
-            <p v-if="bootstrapHint" class="pc-hint">{{ t('cms_login_hint') }}</p>
+            <p v-if="bootstrapHint" class="pc-hint pc-auth__hint">{{ t('cms_login_hint') }}</p>
 
-            <div class="pc-auth__links">
-                <Link :href="localPath()" class="pc-link">{{ t('back_home') }}</Link>
-                <Button type="submit" :processing="form.processing">{{ t('cms_login') }}</Button>
+            <div class="pc-auth__actions">
+                <Button type="submit" variant="accent" class="pc-auth__submit" :processing="form.processing">
+                    {{ t('cms_login') }}
+                </Button>
+
+                <Link :href="localPath()" class="pc-auth__back-link">
+                    <svg class="pc-auth__back-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M12.5 4.5 7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M7.5 10H16" stroke-linecap="round" />
+                    </svg>
+                    <span>{{ t('back_home') }}</span>
+                </Link>
             </div>
         </form>
     </div>

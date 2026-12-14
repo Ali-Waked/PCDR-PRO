@@ -51,17 +51,17 @@ const skipLabel = computed(() => t('ui.skip_to_content', locale.value === 'ar' ?
         <div class="wrap">
           <h2 id="work-areas-title" class="sr-only">{{ page.title }}</h2>
           <div v-if="items.length" class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem;">
-            <article v-for="item in items" :key="item.id" class="card" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1.25rem;">
+            <article v-for="item in items" :key="item.id" class="card" style="background:var(--surface,#fff);border:1px solid var(--line,#e6e2da);border-radius:16px;padding:1.25rem;">
               <div style="display:flex;gap:.75rem;align-items:flex-start;">
-                <span v-if="item.icon" aria-hidden="true" style="font-size:1.5rem;line-height:1;color:#3E5172;">{{ item.icon }}</span>
+                <span v-if="item.icon" aria-hidden="true" style="font-size:1.5rem;line-height:1;color:var(--ink,#3E5172);">{{ item.icon }}</span>
                 <div>
-                  <h3 style="margin:0 0 .5rem;font-size:1.1rem;color:#3E5172;">{{ item.title }}</h3>
-                  <p v-if="item.summary" style="margin:0;color:#4b5563;line-height:1.75;">{{ item.summary }}</p>
+                  <h3 style="margin:0 0 .5rem;font-size:1.1rem;color:var(--ink,#3E5172);">{{ item.title }}</h3>
+                  <p v-if="item.summary" style="margin:0;color:var(--ink-soft,#4b5563);line-height:1.75;">{{ item.summary }}</p>
                 </div>
               </div>
             </article>
           </div>
-          <p v-else style="color:#6b7280;">{{ locale === 'ar' ? 'لا توجد مجالات عمل منشورة حالياً.' : 'No published work areas yet.' }}</p>
+          <p v-else style="color:var(--ink-soft,#6b7280);">{{ locale === 'ar' ? 'لا توجد مجالات عمل منشورة حالياً.' : 'No published work areas yet.' }}</p>
         </div>
       </section>
     </main>

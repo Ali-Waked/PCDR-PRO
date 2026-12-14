@@ -55,8 +55,8 @@ const facts = computed(() => [
 
       <section class="sec">
         <div class="wrap" style="display:grid;gap:1.25rem;">
-          <nav :aria-label="ar ? 'مسار التنقل' : 'Breadcrumb'" style="font-size:.9rem;color:#6b7280;">
-            <Link :href="localPath('funding-opportunities')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'فرص التمويل والشراكة' : 'Funding & Partnership Opportunities' }}</Link>
+          <nav :aria-label="ar ? 'مسار التنقل' : 'Breadcrumb'" style="font-size:.9rem;color:var(--ink-soft,#6b7280);">
+            <Link :href="localPath('funding-opportunities')" style="color:var(--ink,#3E5172);font-weight:700;text-decoration:none;">{{ ar ? 'فرص التمويل والشراكة' : 'Funding & Partnership Opportunities' }}</Link>
             <span aria-hidden="true"> / </span>
             <span>{{ record.title }}</span>
           </nav>
@@ -65,31 +65,31 @@ const facts = computed(() => [
             {{ record.isOpen ? (ar ? 'الفرصة مفتوحة' : 'Open') : (ar ? 'الفرصة مغلقة' : 'Closed') }}
           </span>
 
-          <div v-if="facts.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.85rem;background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1.15rem;">
+          <div v-if="facts.length" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.85rem;background:var(--surface,#fff);border:1px solid var(--line,#e6e2da);border-radius:16px;padding:1.15rem;">
             <div v-for="fact in facts" :key="fact.label" style="display:grid;gap:2px;">
-              <span style="font-size:.78rem;color:#6b7280;font-weight:700;">{{ fact.label }}</span>
-              <span style="color:#3E5172;font-weight:700;">{{ fact.value }}</span>
+              <span style="font-size:.78rem;color:var(--ink-soft,#6b7280);font-weight:700;">{{ fact.label }}</span>
+              <span style="color:var(--ink,#3E5172);font-weight:700;">{{ fact.value }}</span>
             </div>
           </div>
 
-          <article v-if="record.description" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1.25rem;">
-            <h2 style="margin:0 0 .6rem;color:#3E5172;font-size:1.05rem;">{{ ar ? 'الوصف' : 'Description' }}</h2>
-            <p style="margin:0;color:#4b5563;line-height:1.85;white-space:pre-line;">{{ record.description }}</p>
+          <article v-if="record.description" style="background:var(--surface,#fff);border:1px solid var(--line,#e6e2da);border-radius:16px;padding:1.25rem;">
+            <h2 style="margin:0 0 .6rem;color:var(--ink,#3E5172);font-size:1.05rem;">{{ ar ? 'الوصف' : 'Description' }}</h2>
+            <p style="margin:0;color:var(--ink-soft,#4b5563);line-height:1.85;white-space:pre-line;">{{ record.description }}</p>
           </article>
 
-          <article v-if="record.eligibility" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1.25rem;">
-            <h2 style="margin:0 0 .6rem;color:#3E5172;font-size:1.05rem;">{{ ar ? 'شروط الأهلية' : 'Eligibility' }}</h2>
-            <p style="margin:0;color:#4b5563;line-height:1.85;white-space:pre-line;">{{ record.eligibility }}</p>
+          <article v-if="record.eligibility" style="background:var(--surface,#fff);border:1px solid var(--line,#e6e2da);border-radius:16px;padding:1.25rem;">
+            <h2 style="margin:0 0 .6rem;color:var(--ink,#3E5172);font-size:1.05rem;">{{ ar ? 'شروط الأهلية' : 'Eligibility' }}</h2>
+            <p style="margin:0;color:var(--ink-soft,#4b5563);line-height:1.85;white-space:pre-line;">{{ record.eligibility }}</p>
           </article>
 
-          <article v-if="record.howToApply" style="background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:1.25rem;">
-            <h2 style="margin:0 0 .6rem;color:#3E5172;font-size:1.05rem;">{{ ar ? 'آلية التقديم' : 'How to apply' }}</h2>
-            <p style="margin:0;color:#4b5563;line-height:1.85;white-space:pre-line;">{{ record.howToApply }}</p>
+          <article v-if="record.howToApply" style="background:var(--surface,#fff);border:1px solid var(--line,#e6e2da);border-radius:16px;padding:1.25rem;">
+            <h2 style="margin:0 0 .6rem;color:var(--ink,#3E5172);font-size:1.05rem;">{{ ar ? 'آلية التقديم' : 'How to apply' }}</h2>
+            <p style="margin:0;color:var(--ink-soft,#4b5563);line-height:1.85;white-space:pre-line;">{{ record.howToApply }}</p>
           </article>
 
           <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-            <Link :href="localPath('funding-opportunities')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'كل الفرص' : 'All opportunities' }}</Link>
-            <Link :href="localPath('contact')" style="color:#3E5172;font-weight:700;text-decoration:none;">{{ ar ? 'تواصل معنا' : 'Contact us' }}</Link>
+            <Link :href="localPath('funding-opportunities')" style="color:var(--ink,#3E5172);font-weight:700;text-decoration:none;">{{ ar ? 'كل الفرص' : 'All opportunities' }}</Link>
+            <Link :href="localPath('contact')" style="color:var(--ink,#3E5172);font-weight:700;text-decoration:none;">{{ ar ? 'تواصل معنا' : 'Contact us' }}</Link>
           </div>
         </div>
       </section>

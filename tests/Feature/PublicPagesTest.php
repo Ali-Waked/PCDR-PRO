@@ -50,7 +50,7 @@ final class PublicPagesTest extends TestCase
         $expected = [
             '/en/about' => 'Public/About',
             '/en/projects' => 'Public/Editorial/Index',
-            '/en/media' => 'Public/MediaCenter',
+            '/en/indicators' => 'Public/Indicators/Index',
             '/en/contact' => 'Public/Contact',
             '/en/partners' => 'Public/Partners',
         ];
@@ -171,7 +171,7 @@ final class PublicPagesTest extends TestCase
         $this->assertStringNotContainsString('Draft pillar', $serialized);
     }
 
-    public function test_media_center_has_no_publications_and_only_publishes_approved_items(): void
+    public function test_media_child_pages_hide_unapproved_items_and_publications(): void
     {
         $newsCategory = ArticleCategory::query()->create(['slug' => 'news', 'display_order' => 1]);
         $this->categoryTranslation($newsCategory, 'en', 'News');
@@ -216,31 +216,32 @@ final class PublicPagesTest extends TestCase
             'content' => '<p>Hidden body</p>',
         ]);
 
-        $media = $this->props($this->get('/en/media')->assertOk())['media'];
+        $news = $this->props($this->get('/en/media/news')->assertOk());
+        $this->assertArrayHasKey('news', $news['content']);
+        $newsTitles = array_column($news['content']['news'], 'title');
+        $this->assertContains('Latest update', $newsTitles);
+        $this->assertContains('Community workshop', $newsTitles);
+        $this->assertContains('Field visit', $newsTitles);
+        $this->assertArrayNotHasKey('publications', $news['content']);
 
-        $newsTitles = array_column($media['news'], 'title');
-        $activityTitles = array_column($media['activities'], 'title');
-        sort($newsTitles);
-        sort($activityTitles);
-
-        $this->assertSame(['news', 'activities', 'albums', 'stories'], array_keys($media));
-        $this->assertArrayNotHasKey('publications', $media);
-        $this->assertSame(['Latest update', 'Restricted cover'], $newsTitles);
-        $this->assertSame(['Community workshop', 'Field visit'], $activityTitles);
-        $this->assertSame('Photo album', $media['albums']['title']);
-        $this->assertSame('Clinic opening', $media['albums']['items'][0]['title']);
-        $this->assertSame('After the floods', $media['stories']['items'][0]['summary']);
-        $this->assertSame('A family rebuilt', $media['stories']['items'][0]['title']);
-        $this->assertStringContainsString('a-family-rebuilt', (string) ($media['stories']['items'][0]['url'] ?? ''));
-        $latest = collect($media['news'])->firstWhere('title', 'Latest update');
-        $restricted = collect($media['news'])->firstWhere('title', 'Restricted cover');
+        $latest = collect($news['content']['news'])->firstWhere('title', 'Latest update');
+        $restricted = collect($news['content']['news'])->firstWhere('title', 'Restricted cover');
         $this->assertStringContainsString('article-cover.jpg', (string) ($latest['image']['url'] ?? ''));
         $this->assertIsArray($restricted);
         $this->assertArrayHasKey('image', $restricted);
         $this->assertNull($restricted['image']);
         $this->assertStringStartsWith('2026-', (string) ($latest['publishedAt'] ?? ''));
 
-        $serialized = json_encode($media, JSON_THROW_ON_ERROR);
+        $albums = $this->props($this->get('/en/media/albums')->assertOk());
+        $this->assertSame('Photo album', $albums['content']['albums']['title']);
+        $this->assertSame('Clinic opening', $albums['content']['albums']['items'][0]['title']);
+
+        $stories = $this->props($this->get('/en/media/stories')->assertOk());
+        $this->assertSame('A family rebuilt', $stories['content']['stories']['items'][0]['title']);
+        $this->assertSame('After the floods', $stories['content']['stories']['items'][0]['summary']);
+        $this->assertStringContainsString('a-family-rebuilt', (string) ($stories['content']['stories']['items'][0]['url'] ?? ''));
+
+        $serialized = json_encode([$news, $albums, $stories], JSON_THROW_ON_ERROR);
         foreach (['Draft news', 'Future news', 'Hidden photo', 'Hidden story'] as $hidden) {
             $this->assertStringNotContainsString($hidden, $serialized);
         }

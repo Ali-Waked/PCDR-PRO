@@ -32,7 +32,6 @@ use App\Http\Controllers\Cms\GalleryController as CmsGalleryController;
 use App\Http\Controllers\Cms\IndicatorController as CmsIndicatorController;
 use App\Http\Controllers\Cms\InquiryController;
 use App\Http\Controllers\Cms\MapController as CmsMapController;
-use App\Http\Controllers\Cms\MapLayerController as CmsMapLayerController;
 use App\Http\Controllers\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Cms\MediaPickerController;
 use App\Http\Controllers\Cms\PillarController as CmsPillarController;
@@ -61,7 +60,6 @@ use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\HomepageApiController;
 use App\Http\Controllers\Public\KnowledgeCenterController;
 use App\Http\Controllers\Public\MapsController;
-use App\Http\Controllers\Public\MediaCenterController;
 use App\Http\Controllers\Public\MediaChildController;
 use App\Http\Controllers\Public\MediaController;
 use App\Http\Controllers\Public\ParticipationController;
@@ -141,7 +139,8 @@ Route::prefix('{locale}')
         // generates the identical localized URL.
         Route::match(['HEAD'], '/about/board', [PublicBoardController::class, 'index'])
             ->name('public.about.board');
-        Route::get('/media', [MediaCenterController::class, 'index'])->name('public.media.center');
+        Route::get('/media', fn (string $locale) => redirect()->route('public.media.news', ['locale' => $locale]))
+            ->name('public.media.legacy');
         Route::get('/media/news', [MediaChildController::class, 'news'])->name('public.media.news');
         Route::get('/media/albums', [PublicGalleryController::class, 'index'])->name('public.media.albums');
         Route::get('/media/stories', [MediaChildController::class, 'stories'])->name('public.media.stories');
@@ -165,7 +164,7 @@ Route::prefix('{locale}')
         Route::get('/programs/{program}', [ProgramsController::class, 'show'])->name('public.programs.show');
         Route::get('/reports', [KnowledgeCenterController::class, 'reports'])->name('public.reports.index');
         Route::get('/reports/{slug}', [KnowledgeCenterController::class, 'reportShow'])->name('public.reports.show');
-        Route::get('/information-center', [KnowledgeCenterController::class, 'informationCenter'])->name('public.information-center');
+        Route::get('/indicators', [KnowledgeCenterController::class, 'indicators'])->name('public.indicators');
         Route::get('/maps', [MapsController::class, 'index'])->name('public.maps.index');
         Route::get('/maps/{slug}', [MapsController::class, 'show'])
             ->where('slug', '[A-Za-z0-9_-]+')
@@ -361,16 +360,6 @@ Route::prefix('{locale}')
                     Route::delete('/maps/{record}', [CmsMapController::class, 'destroy'])->name('maps.destroy');
                     Route::post('/maps/{record}/status', [CmsMapController::class, 'status'])->name('maps.status');
                     Route::get('/maps/{record}/preview', [CmsMapController::class, 'preview'])->name('maps.preview');
-                });
-
-                Route::middleware('cms:map_layers.view')->group(function (): void {
-                    Route::get('/map-layers', [CmsMapLayerController::class, 'index'])->name('map-layers.index');
-                    Route::get('/map-layers/create', [CmsMapLayerController::class, 'create'])->name('map-layers.create');
-                    Route::post('/map-layers', [CmsMapLayerController::class, 'store'])->name('map-layers.store');
-                    Route::get('/map-layers/{record}/edit', [CmsMapLayerController::class, 'edit'])->name('map-layers.edit');
-                    Route::put('/map-layers/{record}', [CmsMapLayerController::class, 'update'])->name('map-layers.update');
-                    Route::delete('/map-layers/{record}', [CmsMapLayerController::class, 'destroy'])->name('map-layers.destroy');
-                    Route::post('/map-layers/{record}/status', [CmsMapLayerController::class, 'status'])->name('map-layers.status');
                 });
 
                 // Funding opportunities CMS is consolidated into Partner Directory (nav removed).

@@ -38,8 +38,13 @@ final class AdminNavigationReorganizationTest extends TestCase
         'board_terms' => 'admin.board.terms.index',
         'board_members' => 'admin.board.members.index',
         'achievements' => 'admin.achievements.index',
+        'programs' => 'cms.programs.index',
         'projects' => 'cms.projects.index',
         'news' => 'cms.news.index',
+        'publications' => 'cms.publications.index',
+        'indicators' => 'cms.indicators.index',
+        'maps' => 'cms.maps.index',
+        'volunteer_opportunities' => 'cms.volunteer-opportunities.index',
         'success_stories' => 'cms.success-stories.index',
         'partner_directory' => 'cms.partner-directory.index',
         'gallery' => 'cms.gallery.index',
@@ -76,8 +81,13 @@ final class AdminNavigationReorganizationTest extends TestCase
                 ['pillars', '/cms/pillars'],
                 ['board_terms', '/admin/board/terms'],
                 ['achievements', '/admin/achievements'],
+                ['programs', '/cms/programs'],
                 ['projects', '/cms/projects'],
                 ['news', '/cms/news'],
+                ['publications', '/cms/publications'],
+                ['indicators', '/cms/indicators'],
+                ['maps', '/cms/maps'],
+                ['volunteer_opportunities', '/cms/volunteer-opportunities'],
                 ['success_stories', '/cms/success-stories'],
                 ['partner_directory', '/cms/partner-directory'],
                 ['gallery', '/cms/gallery'],
@@ -117,7 +127,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             }
         }
 
-        $this->assertCount(22, $allKeys);
+        $this->assertCount(27, $allKeys);
         $this->assertSame($allKeys, array_values(array_unique($allKeys)));
         $this->assertSame($allPaths, array_values(array_unique($allPaths)));
     }
@@ -171,7 +181,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['نظرة عامة', 'المحتوى والموقع', 'التواصل', 'الهوية والأمان', 'النظام'],
                 'items' => [
                     'overview' => ['لوحة التحكم'],
-                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الرؤية والرسالة', 'الأهداف الاستراتيجية', 'دورات المجلس', 'الإنجازات السنوية', 'المشاريع', 'الأخبار', 'قصص النجاح', 'الشركاء', 'ألبوم الصور', 'مكتبة الوسائط', 'إعدادات الموقع'],
+                    'content' => ['لوحة المحتوى', 'إدارة محتوى الموقع', 'الرؤية والرسالة', 'الأهداف الاستراتيجية', 'دورات المجلس', 'الإنجازات السنوية', 'البرامج', 'المشاريع', 'الأخبار', 'الدراسات والتقارير', 'المؤشرات', 'الخرائط', 'فرص التطوع', 'قصص النجاح', 'الشركاء', 'المكتبة الإعلامية', 'مكتبة الوسائط', 'إعدادات الموقع'],
                     'communications' => ['الاستفسارات', 'الإشعارات', 'قوالب البريد الإلكتروني'],
                     'identity' => ['الأدوار والصلاحيات', 'المستخدمون', 'سجلات التدقيق', 'أرشيف سجلات التدقيق'],
                     'system' => ['إعدادات المنصة'],
@@ -182,7 +192,7 @@ final class AdminNavigationReorganizationTest extends TestCase
                 'groups' => ['Overview', 'Content & Website', 'Communications', 'Identity & Security', 'System'],
                 'items' => [
                     'overview' => ['Dashboard'],
-                    'content' => ['Content dashboard', 'Content Management', 'Vision & Mission', 'Strategic Goals', 'Board terms', 'Annual achievements', 'Projects', 'News', 'Success stories', 'Partners', 'Photo Gallery', 'Media library', 'Site settings'],
+                    'content' => ['Content dashboard', 'Content Management', 'Vision & Mission', 'Strategic Goals', 'Board terms', 'Annual achievements', 'Programs', 'Projects', 'News', 'Studies & Reports', 'Indicators', 'Maps', 'Volunteer opportunities', 'Success stories', 'Partners', 'Photo Gallery', 'Media library', 'Site settings'],
                     'communications' => ['Inquiries', 'Notifications', 'Email templates'],
                     'identity' => ['Roles & Permissions', 'Users', 'Audit logs', 'Audit archives'],
                     'system' => ['Platform settings'],
@@ -233,7 +243,7 @@ final class AdminNavigationReorganizationTest extends TestCase
             'board_members_in_terms' => ['Board members — within board terms', 'أعضاء المجلس — ضمن دورات المجلس'],
             'success_stories' => ['Success stories', 'قصص النجاح'],
             'vision_mission' => ['Vision & Mission', 'الرؤية والرسالة'],
-            'gallery' => ['Photo Gallery', 'ألبوم الصور'],
+            'gallery' => ['Photo Gallery', 'المكتبة الإعلامية'],
             'media' => ['Media library', 'مكتبة الوسائط'],
             'cms_settings' => ['Site settings', 'إعدادات الموقع'],
             'notifications' => ['Notifications', 'الإشعارات'],
