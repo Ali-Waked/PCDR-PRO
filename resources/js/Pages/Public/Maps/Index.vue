@@ -7,6 +7,7 @@ import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSpr
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../../Components/Public/PageHero.vue'
 import PublicEmptyState from '../../../Components/Public/PublicEmptyState.vue'
+import DirectionalIcon from '../../../Components/Public/DirectionalIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -153,7 +154,7 @@ const filtered = computed(() => {
 
           <div v-if="filtered.length" class="maps-grid">
             <article v-for="map in filtered" :key="map.id" class="maps-card">
-              <Link :href="map.url" class="maps-card__link">
+              <Link :href="map.url" class="maps-card__link group">
                 <span class="maps-card__visual">
                   <img
                     v-if="map.static?.url && !map.static.isPdf"
@@ -179,7 +180,10 @@ const filtered = computed(() => {
                   <span v-if="map.mode !== 'static'" class="maps-card__layers">
                     {{ map.layerCount }} {{ ar ? 'طبقة' : 'layers' }}
                   </span>
-                  <span class="maps-card__cta">{{ ar ? 'فتح الخريطة' : 'Open map' }} →</span>
+                  <span class="maps-card__cta">
+                    {{ ar ? 'فتح الخريطة' : 'Open map' }}
+                    <DirectionalIcon :size="15" class="maps-card__cta-arrow" />
+                  </span>
                 </span>
               </Link>
             </article>

@@ -7,6 +7,7 @@ import ProPrototypeSprite from '../../Components/RedesignHome/ProPrototypeSprite
 import ProTopStrip from '../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../Components/Public/PageHero.vue'
 import ImagePlaceholder from '../../Components/Media/ImagePlaceholder.vue'
+import DirectionalIcon from '../../Components/Public/DirectionalIcon.vue'
 import { useI18n } from '../../composables/useI18n'
 import '../../../css/pcdr-prototype.css'
 
@@ -190,7 +191,10 @@ onBeforeUnmount(() => {
                         <span v-if="props.album.formatLabel">· {{ copy.format }}: {{ props.album.formatLabel }}</span>
                     </p>
                     <p v-if="props.album.isDemo" class="album-demo-badge" role="note">{{ copy.demoWarning }}</p>
-                    <Link class="programs-button" :href="localPath('media/albums')">{{ copy.back }}</Link>
+                    <Link class="programs-button group" :href="localPath('media/albums')" style="display:inline-flex;align-items:center;gap:.45rem;">
+                        <DirectionalIcon direction="back" :size="16" />
+                        <span>{{ copy.back }}</span>
+                    </Link>
                 </template>
             </PageHero>
 

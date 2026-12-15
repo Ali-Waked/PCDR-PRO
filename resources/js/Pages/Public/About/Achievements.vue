@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import PageHero from '../../../Components/Public/PageHero.vue'
 import ContentEmptyState from '../../../Components/Public/ContentEmptyState.vue'
+import DirectionalIcon from '../../../Components/Public/DirectionalIcon.vue'
 import ProPillHeader from '../../../Components/RedesignHome/ProPillHeader.vue'
 import ProPrototypeFooter from '../../../Components/RedesignHome/ProPrototypeFooter.vue'
 import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSprite.vue'
@@ -165,7 +166,10 @@ function selectYear(event) {
                         </article>
                     </div>
 
-                    <a class="achievement-home" :href="localPath('')">{{ copy.viewHome }}</a>
+                    <a class="achievement-home group" :href="localPath('')" style="display:inline-flex;align-items:center;gap:.45rem;">
+                        <DirectionalIcon direction="back" :size="16" />
+                        <span>{{ copy.viewHome }}</span>
+                    </a>
                 </div>
             </section>
         </main>

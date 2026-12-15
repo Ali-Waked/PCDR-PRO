@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { LANGUAGE_OPTIONS } from '../../Support/languageSwitcher'
 import ThemeToggle from './ThemeToggle.vue'
 
@@ -17,6 +17,7 @@ const emit = defineEmits(['close'])
 
 const root = ref(null)
 const openGroups = ref({})
+const page = usePage()
 
 function hasChildren(item) {
     return Array.isArray(item?.children) && item.children.length > 0
@@ -26,11 +27,50 @@ function isGroupOpen(key) {
     return openGroups.value[key] === true
 }
 
-// Opening the drawer reveals the section matching the current route; no child
-// is highlighted unless the route actually matches it.
-watch(() => props.primary, (items) => {
-    const activeGroup = items.find((item) => hasChildren(item) && item.active)
+function normalizePath(value) {
+    if (typeof value !== 'string' || value === '') {
+        return '/'
+    }
+
+    try {
+        return new URL(value, 'https://pcdr.test').pathname.replace(/\/+$/, '') || '/'
+    } catch {
+        return value.replace(/\/+$/, '') || '/'
+    }
+}
+
+function isHomePath(path) {
+    const normalized = normalizePath(path)
+    return normalized === '/ar' || normalized === '/en' || normalized === '/'
+}
+
+function activeChildGroup(items) {
+    const currentPath = normalizePath(page.url || '/')
+
+    // Never auto-expand on the home page; only exact child route matches qualify.
+    if (isHomePath(currentPath)) {
+        return null
+    }
+
+    return items.find((item) => hasChildren(item)
+        && item.children.some((child) => child?.exactActive === true || (
+            !child?.external
+            && typeof child?.url === 'string'
+            && child.url !== ''
+            && child.url !== '#'
+            && normalizePath(child.url) === currentPath
+        )))
+}
+
+function syncOpenGroups() {
+    const activeGroup = props.open ? activeChildGroup(props.primary) : null
     openGroups.value = activeGroup ? { [activeGroup.key]: true } : {}
+}
+
+// Collapsed by default. When the menu opens, expand only the group whose child
+// exactly matches the current route (never on the home page). Reset on close.
+watch(() => props.open, () => {
+    syncOpenGroups()
 }, { immediate: true })
 
 function closeMenu() {

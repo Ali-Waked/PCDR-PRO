@@ -8,6 +8,7 @@ import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../../Components/Public/PageHero.vue'
 import PublicEmptyState from '../../../Components/Public/PublicEmptyState.vue'
 import LeafletMap from '../../../Components/Public/LeafletMap.vue'
+import DirectionalIcon from '../../../Components/Public/DirectionalIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -291,7 +292,10 @@ const visibleLegends = computed(() => layers.value
           </section>
 
           <p v-if="!hasContent && !attachments.length" class="map-back">
-            <Link :href="localPath('maps')" class="programs-button">{{ ar ? 'العودة إلى الخرائط' : 'Back to maps' }}</Link>
+            <Link :href="localPath('maps')" class="programs-button group" style="display:inline-flex;align-items:center;gap:.45rem;">
+              <DirectionalIcon direction="back" :size="16" />
+              <span>{{ ar ? 'العودة إلى الخرائط' : 'Back to maps' }}</span>
+            </Link>
           </p>
         </div>
       </section>

@@ -8,6 +8,7 @@ import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSpr
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../../Components/Public/PageHero.vue'
 import SmartImage from '../../../Components/Media/SmartImage.vue'
+import DirectionalIcon from '../../../Components/Public/DirectionalIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -206,7 +207,7 @@ onBeforeUnmount(() => {
 
                     <div v-else class="public-gallery__grid">
                         <article v-for="album in albums" :key="album.id" class="public-gallery__card">
-                            <Link v-if="album.url" :href="album.url" class="public-gallery__link">
+                            <Link v-if="album.url" :href="album.url" class="public-gallery__link group">
                                 <span class="public-gallery__media">
                                     <SmartImage
                                         class="public-gallery__image"
@@ -227,7 +228,10 @@ onBeforeUnmount(() => {
                                         {{ imageCount(album) }}
                                         <template v-if="album.formatLabel"> · {{ album.formatLabel }}</template>
                                     </small>
-                                    <span class="public-gallery__cta">{{ t('ui.gallery_view_album') }} →</span>
+                                    <span class="public-gallery__cta">
+                                        {{ t('ui.gallery_view_album') }}
+                                        <DirectionalIcon :size="15" class="public-gallery__cta-arrow" />
+                                    </span>
                                 </span>
                             </Link>
                         </article>

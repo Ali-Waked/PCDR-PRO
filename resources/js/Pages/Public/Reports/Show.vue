@@ -6,6 +6,7 @@ import ProPrototypeFooter from '../../../Components/RedesignHome/ProPrototypeFoo
 import ProPrototypeSprite from '../../../Components/RedesignHome/ProPrototypeSprite.vue'
 import ProTopStrip from '../../../Components/RedesignHome/ProTopStrip.vue'
 import PageHero from '../../../Components/Public/PageHero.vue'
+import DirectionalIcon from '../../../Components/Public/DirectionalIcon.vue'
 import { useI18n } from '../../../composables/useI18n'
 import '../../../../css/pcdr-prototype.css'
 
@@ -103,7 +104,10 @@ function detailUrl(item) {
       <section class="sec rd-sec">
         <div class="wrap">
           <p class="rd-back">
-            <Link :href="localPath('reports')">{{ ar ? '→ العودة إلى الدراسات والتقارير' : '← Back to Studies & Reports' }}</Link>
+            <Link :href="localPath('reports')" class="group rd-back__link">
+              <DirectionalIcon direction="back" :size="16" />
+              <span>{{ ar ? 'العودة إلى الدراسات والتقارير' : 'Back to Studies & Reports' }}</span>
+            </Link>
           </p>
 
           <div class="rd-layout">
