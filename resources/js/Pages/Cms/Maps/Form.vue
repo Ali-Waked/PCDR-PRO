@@ -8,6 +8,7 @@ import UiIcon from '../../../Components/Dashboard/UiIcon.vue'
 import MapCreationGuide from '../../../Components/Cms/MapCreationGuide.vue'
 import MapPreviewDialog from '../../../Components/Cms/MapPreviewDialog.vue'
 import MediaPickerModal from '../../../Components/Cms/MediaPickerModal.vue'
+import PublicUrlField from '../../../Components/Cms/PublicUrlField.vue'
 import { useI18n } from '../../../composables/useI18n'
 
 const props = defineProps({
@@ -94,6 +95,38 @@ const pickerOpen = ref(false)
 const submitted = ref(false)
 
 const previewUrl = computed(() => (isEdit.value ? localPath(`${props.path}/${props.record.id}/preview`) : ''))
+
+const hasPublicSlug = computed(() => props.publicSlugPath !== ''
+    && props.translationFields.some((field) => field.key === 'slug'))
+
+const sharedSlug = computed({
+    get: () => form.translations?.[locale.value]?.slug
+        || form.translations?.en?.slug
+        || form.translations?.ar?.slug
+        || '',
+    set: (value) => {
+        for (const code of props.locales) {
+            if (form.translations?.[code]) {
+                form.translations[code].slug = value
+            }
+        }
+    },
+})
+
+const titlePair = computed(() => ({
+    ar: form.translations?.ar?.title || '',
+    en: form.translations?.en?.title || '',
+}))
+
+const slugErrors = computed(() => {
+    const errors = {}
+
+    for (const code of props.locales) {
+        errors[code] = form.errors?.[`translations.${code}.slug`] || ''
+    }
+
+    return errors
+})
 
 const mapTypeOptions = computed(() => fieldMap.value.map_type?.options || [])
 const modeOptions = computed(() => fieldMap.value.publication_mode?.options || [])
@@ -341,21 +374,16 @@ function submit() {
                                 <span v-if="translationError('title')" class="pc-hint pc-hint--error">{{ translationError('title') }}</span>
                             </label>
 
-                            <label class="pc-field">
-                                <span class="pc-label">{{ translationFieldLabel('slug', 'الرابط اللطيف', 'Slug') }}</span>
-                                <input
-                                    v-model="form.translations[activeLocale].slug"
-                                    type="text"
-                                    maxlength="180"
-                                    class="pc-input"
-                                    :dir="activeLocale === 'ar' ? 'rtl' : 'ltr'"
-                                >
-                                <span class="pc-hint">
-                                    {{ tr('يُنشأ تلقائياً من العنوان إذا تُرك فارغاً.', 'Generated from the title when left empty.') }}
-                                    <template v-if="publicSlugPath"> · /{{ publicSlugPath }}/…</template>
-                                </span>
-                                <span v-if="translationError('slug')" class="pc-hint pc-hint--error">{{ translationError('slug') }}</span>
-                            </label>
+                            <PublicUrlField
+                                v-if="hasPublicSlug"
+                                v-model="sharedSlug"
+                                :titles="titlePair"
+                                :path-prefix="publicSlugPath"
+                                :locales="locales"
+                                :active-locale="activeLocale"
+                                :errors="slugErrors"
+                                :disabled="form.processing"
+                            />
 
                             <label class="pc-field pc-field--full">
                                 <span class="pc-label">{{ translationFieldLabel('description', 'وصف الخريطة', 'Map description') }}</span>

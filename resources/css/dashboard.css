@@ -5,14 +5,14 @@
 :root,
 .pc-app,
 .pc-auth {
-    --pc-bg: var(--pcdr-bg);
-    --pc-surface: var(--pcdr-surface);
-    --pc-surface-2: var(--pcdr-surface-2);
-    --pc-surface-elevated: var(--pcdr-surface-elevated);
-    --pc-sidebar: var(--pcdr-sidebar);
+    --pc-bg: var(--pcdr-id-surface-canvas);
+    --pc-surface: var(--pcdr-id-surface);
+    --pc-surface-2: var(--pcdr-id-surface-sunken);
+    --pc-surface-elevated: var(--pcdr-id-surface-modal);
+    --pc-sidebar: var(--pcdr-id-surface-sidebar);
     --pc-sidebar-brand: var(--pcdr-accent-soft);
-    --pc-border: var(--pcdr-border);
-    --pc-border-strong: var(--pcdr-border-strong);
+    --pc-border: var(--pcdr-id-border);
+    --pc-border-strong: var(--pcdr-id-border-strong);
     --pc-text: var(--pcdr-text);
     --pc-text-soft: var(--pcdr-text-soft);
     --pc-muted: var(--pcdr-text-secondary);
@@ -984,9 +984,9 @@
 
 .pc-card {
     background: var(--pc-surface);
-    border: 1px solid var(--pc-border);
+    border: 1px solid var(--pc-border-strong);
     border-radius: var(--pc-radius);
-    box-shadow: var(--pc-shadow-sm);
+    box-shadow: var(--pcdr-id-shadow-md);
     overflow: hidden;
 }
 
@@ -1334,13 +1334,15 @@ html .pc-app :is(.pc-btn--primary, .pc-btn--secondary, .pc-btn--ghost, .pc-btn--
 .pc-form-section {
     display: grid;
     gap: 16px;
-    padding-block: 22px;
-    border-block-start: 1px solid var(--pc-border);
+    padding: 20px;
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-border-strong);
+    border-radius: var(--pc-radius);
+    box-shadow: var(--pc-shadow-sm);
 }
 
-.pc-form-section:first-child {
-    border-block-start: 0;
-    padding-block-start: 0;
+.pc-form-section + .pc-form-section {
+    margin-block-start: 0;
 }
 
 .pc-form-section__head {
@@ -1349,18 +1351,22 @@ html .pc-app :is(.pc-btn--primary, .pc-btn--secondary, .pc-btn--ghost, .pc-btn--
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
+    padding-block-end: 14px;
+    border-block-end: 1px solid var(--pc-border);
 }
 
 .pc-form-section__title {
     margin: 0;
-    font-size: 0.92rem;
-    font-weight: 730;
+    font-size: 0.96rem;
+    font-weight: 760;
+    color: var(--pc-text);
 }
 
 .pc-form-section__hint {
-    margin: 3px 0 0;
-    font-size: 0.76rem;
-    color: var(--pc-muted);
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: var(--pc-text-soft);
+    line-height: 1.6;
 }
 
 .pc-form-actions {

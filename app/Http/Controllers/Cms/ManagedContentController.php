@@ -14,8 +14,10 @@ use App\Services\SlugHistoryService;
 use App\Services\SlugService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -278,10 +280,7 @@ abstract class ManagedContentController extends Controller
         $modelClass = $this->modelClass;
         $record = new $modelClass;
 
-        $this->fillMain($record, $data, $request);
-        $record->save();
-        $this->syncTranslations($record, $data);
-        $this->afterSave($record, $data, $request);
+        $this->persistRecord($request, $record, $data);
         $this->flushPublicContent();
 
         return redirect()->route($this->routeName.'.index', ['locale' => app()->getLocale()])
@@ -316,10 +315,7 @@ abstract class ManagedContentController extends Controller
         $oldSlugs = $this->slugSnapshot($model);
         $wasPublished = $this->isPubliclyVisible($model);
 
-        $this->fillMain($model, $data, $request);
-        $model->save();
-        $this->syncTranslations($model, $data);
-        $this->afterSave($model, $data, $request);
+        $this->persistRecord($request, $model, $data);
         $this->rememberSlugChanges($model, $oldSlugs, $wasPublished);
         $this->flushPublicContent();
 
@@ -478,6 +474,66 @@ abstract class ManagedContentController extends Controller
             'json' => [...$base, 'string', 'max:'.(int) ($field['max'] ?? 2000000)],
             default => [...$base, 'string', 'max:'.(int) ($field['max'] ?? 255)],
         };
+    }
+
+    /**
+     * @param  array<string,mixed>  $data
+     */
+    private function persistRecord(Request $request, Model $record, array $data): void
+    {
+        try {
+            DB::transaction(function () use ($request, $record, $data): void {
+                $this->fillMain($record, $data, $request);
+                $record->save();
+                $this->syncTranslations($record, $data);
+                $this->afterSave($record, $data, $request);
+            });
+        } catch (QueryException $exception) {
+            if ($this->isSlugUniqueViolation($exception)) {
+                throw ValidationException::withMessages(
+                    $this->slugConflictErrors($data),
+                );
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string,mixed>  $data
+     * @return array<string, string>
+     */
+    private function slugConflictErrors(array $data): array
+    {
+        $translations = is_array($data['translations'] ?? null) ? $data['translations'] : [];
+        $errors = [];
+
+        foreach ($this->locales as $locale) {
+            $slug = trim((string) data_get($translations, "{$locale}.slug", ''));
+
+            if ($slug !== '') {
+                $errors["translations.{$locale}.slug"] = __('website.cms.slug_taken');
+            }
+        }
+
+        if ($errors === []) {
+            $errors['translations.'.$this->defaultLocale.'.slug'] = __('website.cms.slug_taken');
+        }
+
+        return $errors;
+    }
+
+    private function isSlugUniqueViolation(QueryException $exception): bool
+    {
+        if (! in_array('slug', array_column($this->translationFields(), 'key'), true)) {
+            return false;
+        }
+
+        $message = mb_strtolower($exception->getMessage());
+
+        return str_contains($message, 'slug')
+            && (str_contains($message, 'unique')
+                || str_contains($message, 'duplicate'));
     }
 
     /**

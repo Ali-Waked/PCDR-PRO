@@ -603,11 +603,11 @@ body.pc-dialog-open {
     justify-content: flex-end;
     gap: 8px;
     padding: 12px 14px;
-    border: 1px solid var(--pc-border);
+    border: 1px solid var(--pc-border-strong);
+    border-block-start: 3px solid var(--pcdr-id-brand-teal);
     border-radius: var(--pc-radius);
-    background: color-mix(in srgb, var(--pc-surface) 92%, transparent);
-    backdrop-filter: blur(10px);
-    box-shadow: var(--pc-shadow-sm);
+    background: var(--pc-surface);
+    box-shadow: 0 -8px 20px color-mix(in srgb, var(--pcdr-navy-900) 10%, transparent), var(--pcdr-id-shadow-md);
 }
 
 .pc-form-layout__actions .pc-btn {
@@ -626,7 +626,7 @@ body.pc-dialog-open {
 .pc-lang-tab {
     min-inline-size: 84px;
     padding: 6px 14px;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 999px;
     background: transparent;
     color: var(--pc-text-soft);
@@ -637,9 +637,15 @@ body.pc-dialog-open {
 }
 
 .pc-lang-tab.is-active {
-    background: var(--pc-surface);
-    color: var(--pc-navy);
+    background: var(--pcdr-id-form-selected-soft);
+    color: var(--pcdr-id-form-selected);
+    border-color: var(--pcdr-id-form-selected);
     box-shadow: var(--pc-shadow-sm);
+}
+
+.pc-lang-tab:focus-visible {
+    outline: 2px solid var(--pcdr-id-focus-ring);
+    outline-offset: 2px;
 }
 
 .pc-form-summary {

@@ -43,8 +43,8 @@
 
     /* Border. */
     --pcdr-id-border-subtle: var(--pcdr-navy-100);
-    --pcdr-id-border: var(--pcdr-border);
-    --pcdr-id-border-strong: var(--pcdr-border);
+    --pcdr-id-border: #cfd8e3;
+    --pcdr-id-border-strong: #7d8da0;
     --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 45%, var(--pcdr-white));
     --pcdr-id-border-on-dark: color-mix(in srgb, var(--pcdr-teal) 25%, transparent);
 
@@ -192,8 +192,8 @@ html.dark {
     --pcdr-id-text-link: var(--pcdr-teal);
 
     --pcdr-id-border-subtle: color-mix(in srgb, var(--pcdr-white) 12%, transparent);
-    --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 18%, transparent);
-    --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 28%, transparent);
+    --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 24%, transparent);
+    --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 42%, transparent);
     --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 48%, transparent);
 
     --pcdr-id-state-danger: color-mix(in srgb, var(--pcdr-danger) 55%, var(--pcdr-white));
@@ -261,8 +261,8 @@ html.dark {
         --pcdr-id-text-link: var(--pcdr-teal);
 
         --pcdr-id-border-subtle: color-mix(in srgb, var(--pcdr-white) 12%, transparent);
-        --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 18%, transparent);
-        --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 28%, transparent);
+        --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 24%, transparent);
+        --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 42%, transparent);
         --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 48%, transparent);
 
         --pcdr-id-state-danger: color-mix(in srgb, var(--pcdr-danger) 55%, var(--pcdr-white));
@@ -330,8 +330,8 @@ html.light {
     --pcdr-id-text-link: var(--pcdr-teal-ink);
 
     --pcdr-id-border-subtle: var(--pcdr-navy-100);
-    --pcdr-id-border: var(--pcdr-border);
-    --pcdr-id-border-strong: var(--pcdr-border);
+    --pcdr-id-border: #cfd8e3;
+    --pcdr-id-border-strong: #7d8da0;
     --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 45%, var(--pcdr-white));
 
     --pcdr-id-state-danger: var(--pcdr-danger);
