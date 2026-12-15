@@ -28,9 +28,6 @@ const activeMode = ref('all')
 const items = computed(() => (Array.isArray(props.maps?.maps) ? props.maps.maps : []))
 const types = computed(() => (Array.isArray(props.maps?.types) ? props.maps.types : []))
 const totals = computed(() => props.maps?.totals || { all: items.value.length, interactive: 0, static: 0 })
-const demoWarning = computed(() => props.maps?.demo
-  ? (ar.value ? 'بيانات تجريبية — ليست بيانات ميدانية فعلية' : 'Demo data — not verified field data')
-  : '')
 
 const modes = computed(() => [
   { key: 'all', label: ar.value ? 'الكل' : 'All', count: Number(totals.value.all || items.value.length) },
@@ -102,7 +99,6 @@ const filtered = computed(() => {
             </p>
           </div>
 
-          <p v-if="demoWarning" class="maps-demo" role="note">{{ demoWarning }}</p>
 
           <div class="maps-toolbar">
             <label class="maps-search">
