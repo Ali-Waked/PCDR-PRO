@@ -438,3 +438,50 @@
     transition: none !important;
   }
 }
+
+/*
+ * Desktop scroll behaviour (>= 1024px only; the mobile layout keeps its fixed
+ * strip and header). The date/time strip is a normal in-flow element that
+ * scrolls away with the page. The header is sticky: it starts right below
+ * the strip and pins to the top of the viewport once the strip has scrolled
+ * out, without a jump. Its negative bottom margin (the measured pill height,
+ * published by SiteHeader.vue as --header-h-real) keeps the floating pill
+ * over the hero, which now starts below the strip. Offsets that used to
+ * include the strip height (--header-offset) now only reserve the header.
+ * The `html` prefix outranks the base rules in pcdr-prototype.css regardless
+ * of stylesheet order.
+ */
+@media (min-width: 1024px) {
+  html .pcdr-prototype .topbar {
+    position: relative;
+    top: auto;
+  }
+
+  html .pcdr-prototype .head {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    margin-block-end: calc(-1 * var(--header-h-real, 84px));
+  }
+
+  html .pcdr-prototype.is-home .slide .wrap {
+    padding-block-start: calc(var(--header-h-real, 84px) + 40px);
+  }
+
+  html .pcdr-prototype:not(.is-home) .page-hero {
+    padding-block-start: calc(var(--header-h-real, 84px) + 44px);
+  }
+
+  html .pcdr-prototype:not(.is-home) .page-hero--compact {
+    padding-block-start: calc(var(--header-h-real, 84px) + 32px);
+  }
+
+  html .pcdr-prototype:not(.is-home) main#top > :first-child:not(.page-hero):not(.hero) {
+    margin-block-start: calc(var(--header-h-real, 84px) + 16px);
+  }
+
+  /* Anchor and scrollIntoView targets land below the pinned header. */
+  html .pcdr-prototype [id],
+  html .pcdr-prototype .sec[id] {
+    scroll-margin-block-start: calc(var(--header-h-real, 84px) + 16px);
+  }
+}
