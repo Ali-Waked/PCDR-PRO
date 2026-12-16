@@ -13,6 +13,7 @@
     --pc-sidebar-brand: var(--pcdr-accent-soft);
     --pc-border: var(--pcdr-id-border);
     --pc-border-strong: var(--pcdr-id-border-strong);
+    --pc-border-control: var(--pcdr-id-border-control);
     --pc-text: var(--pcdr-text);
     --pc-text-soft: var(--pcdr-text-soft);
     --pc-muted: var(--pcdr-text-secondary);
@@ -191,6 +192,13 @@
     overflow-x: hidden;
     overscroll-behavior: contain;
     padding: 18px 12px 12px;
+    /* The nav still scrolls by wheel, touch and keyboard; only the bar is hidden. */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.pc-sidebar__scroll::-webkit-scrollbar {
+    display: none;
 }
 
 .pc-nav-find {
@@ -380,6 +388,14 @@
     inline-size: 44px;
     block-size: 44px;
     border-radius: 12px;
+}
+
+/* The drawer toggle only acts below the 1100px breakpoint where DashboardChrome
+   switches the sidebar to a permanent column (see its matchMedia query). */
+@media (min-width: 1100px) {
+    .pc-topbar [data-topbar-toggle] {
+        display: none;
+    }
 }
 
 .pc-topbar__context {
@@ -1144,7 +1160,7 @@
 html .pc-app .pc-btn:disabled,
 html .pc-app .pc-btn[aria-disabled='true'] {
     background: var(--pcdr-id-surface);
-    border-color: var(--pcdr-id-border-strong);
+    border-color: var(--pcdr-id-border-control);
     color: var(--pcdr-id-text);
     box-shadow: none;
     opacity: 1;
@@ -1163,7 +1179,7 @@ html .pc-app .pc-btn[aria-disabled='true'] {
 
 .pc-btn--secondary {
     background: var(--pc-surface);
-    border-color: var(--pc-border-strong);
+    border-color: var(--pcdr-id-border-control);
     color: var(--pc-text);
 }
 
@@ -1213,7 +1229,7 @@ html .pc-app .pc-btn--primary:hover {
 html .pc-app .pc-btn--secondary,
 html .pc-app .pc-btn--secondary:focus-visible {
     background: var(--pcdr-id-surface);
-    border-color: var(--pcdr-id-border-strong);
+    border-color: var(--pcdr-id-border-control);
     color: var(--pcdr-id-text);
 }
 
@@ -2827,7 +2843,7 @@ a.pc-page-link:hover {
     inline-size: 100%;
     block-size: 32px;
     padding-inline: 9px;
-    border: 1px solid var(--pc-border-strong);
+    border: 1px solid var(--pc-border-control);
     border-radius: 7px;
     background: var(--pc-surface);
     color: var(--pc-text);
@@ -4604,7 +4620,7 @@ html[lang='ar'] .auth-intro__region {
     gap: 7px;
     min-block-size: 40px;
     padding: 0 15px;
-    border: 1px solid var(--pc-border-strong);
+    border: 1px solid var(--pc-border-control);
     border-radius: 10px;
     background: var(--pc-surface);
     color: var(--pc-text);

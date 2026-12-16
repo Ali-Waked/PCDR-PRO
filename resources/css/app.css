@@ -3,6 +3,7 @@
 @import './pcdr-identity-tokens.css';
 @import './motion.css';
 @import './form-controls.css';
+@import './scrollbars.css';
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 

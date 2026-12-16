@@ -43,8 +43,9 @@
 
     /* Border. */
     --pcdr-id-border-subtle: var(--pcdr-navy-100);
-    --pcdr-id-border: #cfd8e3;
-    --pcdr-id-border-strong: #7d8da0;
+    --pcdr-id-border: #e1e6ed;
+    --pcdr-id-border-strong: #d3dae3;
+    --pcdr-id-border-control: #b9c3cf;
     --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 45%, var(--pcdr-white));
     --pcdr-id-border-on-dark: color-mix(in srgb, var(--pcdr-teal) 25%, transparent);
 
@@ -143,8 +144,8 @@
     --pcdr-id-form-surface-hover: color-mix(in srgb, var(--pcdr-id-brand-sand) 8%, var(--pcdr-id-surface));
     --pcdr-id-form-surface-readonly: color-mix(in srgb, var(--pcdr-id-brand-sand) 12%, var(--pcdr-id-surface));
     --pcdr-id-form-surface-disabled: var(--pcdr-id-surface-sunken);
-    --pcdr-id-form-border: var(--pcdr-id-border-strong);
-    --pcdr-id-form-border-hover: color-mix(in srgb, var(--pcdr-id-brand-navy) 35%, var(--pcdr-id-border));
+    --pcdr-id-form-border: var(--pcdr-id-border-control);
+    --pcdr-id-form-border-hover: color-mix(in srgb, var(--pcdr-id-brand-navy) 40%, var(--pcdr-id-border-control));
     --pcdr-id-form-focus: var(--pcdr-id-brand-navy);
     --pcdr-id-form-focus-ring: color-mix(in srgb, var(--pcdr-id-brand-navy) 22%, transparent);
     --pcdr-id-form-text: var(--pcdr-id-text);
@@ -191,9 +192,10 @@ html.dark {
     --pcdr-id-text-on-teal: color-mix(in srgb, var(--pcdr-teal) 82%, var(--pcdr-white));
     --pcdr-id-text-link: var(--pcdr-teal);
 
-    --pcdr-id-border-subtle: color-mix(in srgb, var(--pcdr-white) 12%, transparent);
-    --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 24%, transparent);
-    --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 42%, transparent);
+    --pcdr-id-border-subtle: color-mix(in srgb, var(--pcdr-white) 7%, transparent);
+    --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 11%, transparent);
+    --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 16%, transparent);
+    --pcdr-id-border-control: color-mix(in srgb, var(--pcdr-white) 26%, transparent);
     --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 48%, transparent);
 
     --pcdr-id-state-danger: color-mix(in srgb, var(--pcdr-danger) 55%, var(--pcdr-white));
@@ -260,9 +262,10 @@ html.dark {
         --pcdr-id-text-on-teal: color-mix(in srgb, var(--pcdr-teal) 82%, var(--pcdr-white));
         --pcdr-id-text-link: var(--pcdr-teal);
 
-        --pcdr-id-border-subtle: color-mix(in srgb, var(--pcdr-white) 12%, transparent);
-        --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 24%, transparent);
-        --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 42%, transparent);
+        --pcdr-id-border-subtle: color-mix(in srgb, var(--pcdr-white) 7%, transparent);
+        --pcdr-id-border: color-mix(in srgb, var(--pcdr-white) 11%, transparent);
+        --pcdr-id-border-strong: color-mix(in srgb, var(--pcdr-white) 16%, transparent);
+        --pcdr-id-border-control: color-mix(in srgb, var(--pcdr-white) 26%, transparent);
         --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 48%, transparent);
 
         --pcdr-id-state-danger: color-mix(in srgb, var(--pcdr-danger) 55%, var(--pcdr-white));
@@ -330,8 +333,9 @@ html.light {
     --pcdr-id-text-link: var(--pcdr-teal-ink);
 
     --pcdr-id-border-subtle: var(--pcdr-navy-100);
-    --pcdr-id-border: #cfd8e3;
-    --pcdr-id-border-strong: #7d8da0;
+    --pcdr-id-border: #e1e6ed;
+    --pcdr-id-border-strong: #d3dae3;
+    --pcdr-id-border-control: #b9c3cf;
     --pcdr-id-border-accent: color-mix(in srgb, var(--pcdr-teal) 45%, var(--pcdr-white));
 
     --pcdr-id-state-danger: var(--pcdr-danger);

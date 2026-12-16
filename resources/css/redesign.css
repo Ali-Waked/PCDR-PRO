@@ -457,7 +457,7 @@ body.pc-dialog-open {
 .pc-map-filters select {
     min-block-size: 38px;
     padding: 7px 10px;
-    border: 1px solid var(--pc-border-strong);
+    border: 1px solid var(--pc-border-control);
     border-radius: 9px;
     background: var(--pc-surface);
     color: var(--pc-text);
@@ -745,7 +745,7 @@ body.pc-dialog-open {
 .pc-notif-filters select {
     min-block-size: 36px;
     padding: 6px 10px;
-    border: 1px solid var(--pc-border-strong);
+    border: 1px solid var(--pc-border-control);
     border-radius: 9px;
     background: var(--pc-surface);
     color: var(--pc-text);

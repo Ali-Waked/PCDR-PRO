@@ -1,0 +1,46 @@
+/* Thin, theme-aware scrollbars for every inner scroll container (dialogs,
+   drawers, dropdowns, overflowing tables). The document's own scrollbar is
+   left native. Rules use :where() so component-specific scrollbar styles
+   (for example the notification panel) keep precedence. The thumb derives
+   from --pcdr-id-text-muted, so it follows light/dark automatically, and
+   browsers place vertical scrollbars on the correct side in RTL. */
+
+:root {
+    --pcdr-scrollbar-size: 8px;
+    --pcdr-scrollbar-thumb: color-mix(in srgb, var(--pcdr-id-text-muted) 38%, transparent);
+    --pcdr-scrollbar-thumb-hover: color-mix(in srgb, var(--pcdr-id-text-muted) 62%, transparent);
+}
+
+/* Firefox, and Chromium 121+ (standard properties take precedence there). */
+:where(body *) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pcdr-scrollbar-thumb) transparent;
+}
+
+:where(body *):hover {
+    scrollbar-color: var(--pcdr-scrollbar-thumb-hover) transparent;
+}
+
+/* Safari and older Chromium. */
+:where(body *)::-webkit-scrollbar {
+    inline-size: var(--pcdr-scrollbar-size);
+    block-size: var(--pcdr-scrollbar-size);
+    width: var(--pcdr-scrollbar-size);
+    height: var(--pcdr-scrollbar-size);
+}
+
+:where(body *)::-webkit-scrollbar-track,
+:where(body *)::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+:where(body *)::-webkit-scrollbar-thumb {
+    background-color: var(--pcdr-scrollbar-thumb);
+    background-clip: padding-box;
+    border: 1px solid transparent;
+    border-radius: 999px;
+}
+
+:where(body *)::-webkit-scrollbar-thumb:hover {
+    background-color: var(--pcdr-scrollbar-thumb-hover);
+}
